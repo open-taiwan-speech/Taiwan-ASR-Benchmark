@@ -33,7 +33,7 @@ packages = ["src/twasr"]
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-extend-exclude = ["src/twasr/normalize/_openasr"]
+extend-exclude = ["src/twasr/normalize/_openasr", "docs/reviews"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
