@@ -36,6 +36,7 @@ uv run twasr --help     # CLI
 
 ## Invariants
 
+- **Never commit model transcripts of the benchmark audio.** A good engine's output is close to a verbatim copy of the broadcast, so predictions and per-utterance alignments are handled like the references: kept in the git-ignored `runs/` folder and in the gated results dataset, never in git, a PR or an issue. Scores and aggregate counts are public.
 - **Never commit audio, subtitle text or tokens.** The source broadcasts belong to PTS, Hakka TV and TaiwanPlus. Git holds only video IDs, timestamps and hashes of reference text. Audio and references live in the gated Hugging Face dataset.
 - **Rights information has one home:** `dataset/sources.yaml`. Other code reads it from there.
 - **A scoring change is a version change.** Changing normalisation or a metric requires bumping the normaliser version, updating the golden tests, and rescoring every leaderboard entry.
@@ -46,6 +47,7 @@ uv run twasr --help     # CLI
 ## Working rules
 
 - Ask before downloading the full dataset or model weights.
+- References are broadcaster captions with no human verification (owner decision, 2026-12-25). Say so wherever a score is shown.
 - Never report a score you did not run. Label claims as measured, inferred or guessed.
 - Before trusting a number, check it measured what you think: coverage, normaliser version, model revision.
 - A rights holder's takedown request outranks every other task. The procedure is in `dataset/README.md`.
