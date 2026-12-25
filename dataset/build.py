@@ -20,6 +20,7 @@ import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,10 +34,19 @@ except ImportError:  # Windows has no flock: one build per data directory is the
     fcntl = None
 
 from dataset import media
-from dataset.captions import CLEANING_VERSION, CleanCue, clean_cues, parse_vtt
+from dataset.captions import CLEANING_VERSION, CleanCue, Residue, clean_cues, parse_vtt, residue
 from dataset.manifest import MANIFEST_DIR, Manifest, Row, check_compatible, compare, read_manifest, write_manifest
 from dataset.registry import REGISTRY_PATH, Language, Registry, Source, load_registry
-from dataset.segments import MAX_SEGMENT_MS, Span, cues_in, plan_spans, reference, segment_id, text_sha256
+from dataset.review import REVIEW_PATH, Entry, Status, load_review, scored, status_fields
+from dataset.segments import (
+    MAX_SEGMENT_MS,
+    Span,
+    cues_in,
+    plan_spans,
+    reference,
+    segment_id,
+    text_sha256,
+)
 
 
 @dataclass(frozen=True)
@@ -46,6 +56,7 @@ class Segment:
     span: Span
     text: str
     text_raw: str
+    status: Status | None
 
 
 @dataclass(frozen=True)
@@ -64,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--update-manifest", action="store_true", help="also rewrite the committed manifest")
     parser.add_argument("--registry", type=Path, default=REGISTRY_PATH, help=argparse.SUPPRESS)
     parser.add_argument("--manifest-dir", type=Path, default=MANIFEST_DIR, help=argparse.SUPPRESS)
+    parser.add_argument("--review", type=Path, default=REVIEW_PATH, help=argparse.SUPPRESS)
     parser.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1), help="parallel audio cuts")
     args = parser.parse_args(argv)
 
@@ -71,13 +83,18 @@ def main(argv: list[str] | None = None) -> int:
     with _lock(args.data_dir):
         if args.verify:
             return verify(registry, read_manifest(args.manifest_dir), args.data_dir, args.jobs)
-        return build(registry, args.data_dir, args.jobs, args.manifest_dir if args.update_manifest else None)
+        review = load_review(args.review)
+        return build(registry, args.data_dir, args.jobs, args.manifest_dir if args.update_manifest else None, review)
 
 
-def build(registry: Registry, data_dir: Path, jobs: int, manifest_dir: Path | None) -> int:
+def build(registry: Registry, data_dir: Path, jobs: int, manifest_dir: Path | None, review: Mapping[str, Entry]) -> int:
     def segment(source: Source, prep: Prepared) -> list[Segment]:
-        spans = plan_spans(prep.cues)
-        return [Segment(segment_id(source.video_id, span), source, span, *reference(prep.cues, span)) for span in spans]
+        spans = plan_spans(prep.cues, media.frame_energy(prep.flac))
+        ids = [segment_id(source.video_id, span) for span in spans]
+        return [
+            Segment(i, source, span, *reference(prep.cues, span), review[i].status if i in review else None)
+            for i, span in zip(ids, spans, strict=True)
+        ]
 
     prepared, failed, segments = _produce(registry.sources, data_dir, jobs, segment)
     manifest = Manifest(
@@ -94,6 +111,7 @@ def build(registry: Registry, data_dir: Path, jobs: int, manifest_dir: Path | No
 
     report = _report("build", registry, prepared, failed, segments)
     report["segmentation_losses"] = _segmentation_losses(prepared, segments)
+    report["review_rows_without_segment"] = sorted(set(review) - {s.id for s in segments})
     _write_report(data_dir, report)
     return 1 if failed else 0
 
@@ -117,7 +135,7 @@ def verify(registry: Registry, manifest: Manifest, data_dir: Path, jobs: int) ->
             text, text_raw = reference(prep.cues, row.span)
             rebuilt[row.id] = text_sha256(text)
             if rebuilt[row.id] == row.text_sha256:
-                matched.append(Segment(row.id, source, row.span, text, text_raw))
+                matched.append(Segment(row.id, source, row.span, text, text_raw, row.status))
         return matched
 
     sources = [by_video[vid] for vid in manifest.subtitle_tracks]
@@ -210,7 +228,7 @@ def _write_dataset(data_dir: Path, segments: list[Segment]) -> None:
 
 def _row(seg: Segment) -> Row:
     s = seg.source
-    return Row(seg.id, s.video_id, seg.span, s.language, s.reference_type, text_sha256(seg.text))
+    return Row(seg.id, s.video_id, seg.span, s.language, s.reference_type, text_sha256(seg.text), seg.status)
 
 
 def _record(seg: Segment) -> dict:
@@ -221,8 +239,9 @@ def _record(seg: Segment) -> dict:
         "file_name": f"audio/{seg.id}.flac",
         "text": seg.text,
         "text_raw": seg.text_raw,
-        "language": str(s.language),  # the programme's language: not yet checked per segment
+        "language": str(s.language),  # the programme's language config; spoken_language says where it differs
         "reference_type": str(s.reference_type),
+        **status_fields(seg.status),
         "duration": (seg.span.end_ms - seg.span.start_ms) / 1000,
         "source_video_id": s.video_id,
         "start": seg.span.start_ms / 1000,
@@ -264,13 +283,18 @@ def _report(
             edited.update(str(e) for e in cue.edits)
     languages = {}
     for language in Language:
-        durations = sorted((s.span.end_ms - s.span.start_ms) / 1000 for s in segments if s.source.language == language)
-        videos = {s.source.video_id for s in segments if s.source.language == language}
+        mine = [s for s in segments if s.source.language == language]
+        durations = sorted(_seconds(s) for s in mine)
+        counted = [s for s in mine if scored(s.status)]
         languages[str(language)] = {
-            "videos": len(videos),
+            "videos": len({s.source.video_id for s in mine}),
             "segments": len(durations),
             "hours": round(sum(durations) / 3600, 3),
             "duration_s": _quantiles(durations),
+            "scored_segments": len(counted),
+            "scored_hours": round(sum(map(_seconds, counted)) / 3600, 3),
+            "excluded": dict(Counter(str(s.status.flag) for s in mine if not scored(s.status))),
+            "reference_residue": {str(kind): sorted(s.id for s in mine if kind in residue(s.text)) for kind in Residue},
         }
     return {
         "mode": mode,
@@ -308,6 +332,10 @@ def _segmentation_losses(prepared: dict[str, Prepared], segments: list[Segment])
     return dict(losses)
 
 
+def _seconds(seg: Segment) -> float:
+    return (seg.span.end_ms - seg.span.start_ms) / 1000
+
+
 def _quantiles(values: list[float]) -> dict:
     if not values:
         return {}
@@ -330,7 +358,10 @@ def _write_report(data_dir: Path, report: dict) -> None:
     v = report["videos"]
     print(f"videos retrieved: {v['retrieved']}/{v['attempted']}")
     for language, stats in report["languages"].items():
-        print(f"  {language:7} {stats['videos']:3} videos {stats['segments']:5} segments {stats['hours']:6.2f} h")
+        print(
+            f"  {language:7} {stats['videos']:3} videos {stats['segments']:5} segments {stats['hours']:6.2f} h,"
+            f" scored {stats['scored_segments']:5} segments {stats['scored_hours']:6.2f} h"
+        )
     if "verify" in report:
         r = report["verify"]
         print(f"segments matched: {r['matched']}/{r['manifest_segments']}")

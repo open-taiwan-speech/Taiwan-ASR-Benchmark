@@ -1,7 +1,7 @@
 # Every cue text in this file is invented for the tests. Never paste real caption lines here.
 import pytest
 
-from dataset.captions import CleanCue, Cue, Drop, Edit, clean_cues, clean_text, parse_vtt
+from dataset.captions import CleanCue, Cue, Drop, Edit, Residue, clean_cues, clean_text, parse_vtt, residue
 
 VTT = """WEBVTT
 Kind: captions
@@ -25,6 +25,57 @@ def test_parse_vtt_reads_times_and_payloads():
     assert cues[0].raw == "第一行字幕"
     assert cues[1].raw == "tagged words\xa0and&more"
     assert cues[2].raw == "上面一行\n下面一行"
+
+
+# An uploader's SRT file lost a blank line, so cue 19 was pasted into cue 18 with its arrow escaped.
+PASTED_SRT = """WEBVTT
+
+00:00:42.108 --> 00:00:44.444
+第十八句
+19
+00:00:47,047 --&gt; 00:00:44,944
+
+00:00:50.000 --> 00:00:52.000
+前一句
+7
+00:00:52,000 --&gt; 00:00:53,500
+後一句
+
+00:01:47.924 --> 00:01:49.425
+1983
+"""
+
+
+def test_srt_cue_pasted_into_a_payload_is_not_caption_text():
+    cues = parse_vtt(PASTED_SRT)
+    assert [(c.start_ms, c.end_ms, c.raw) for c in cues] == [
+        (42_108, 44_444, "第十八句"),
+        (47_047, 44_944, ""),
+        (50_000, 52_000, "前一句"),
+        (52_000, 53_500, "後一句"),
+        (107_924, 109_425, "1983"),
+    ]
+    kept = [c for c in clean_cues(cues, duration_ms=200_000) if c.drop is None]
+    assert [c.text for c in kept] == ["第十八句", "前一句", "後一句", "1983"]
+    assert not any(residue(c.text) for c in kept)
+
+
+@pytest.mark.parametrize(
+    ("text", "kinds"),
+    [
+        ("最後一句 19 00:00:47,047 --> 00:00:44,944", {Residue.TIMING}),
+        ("<i>slanted</i> words", {Residue.TAG}),
+        ("{\\an8}moved up", {Residue.TAG}),
+        ("fish &amp; chips", {Residue.ENTITY}),
+        ("zero\u200bwidth", {Residue.INVISIBLE}),
+        ("bell\x07", {Residue.INVISIBLE}),
+        ("字\ue011字", {Residue.PRIVATE_USE}),
+        ("plain words, 12:30 and 3.5% and a -> b", set()),
+        ("數字 1983 年", set()),
+    ],
+)
+def test_residue_names_text_that_is_not_speech(text, kinds):
+    assert residue(text) == kinds
 
 
 @pytest.mark.parametrize(

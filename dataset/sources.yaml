@@ -20,7 +20,7 @@
 # Bump `version` whenever the set of segments changes, including a takedown.
 # Takedown procedure: dataset/README.md.
 
-version: "0.1.0"
+version: "0.2.0"
 
 sources:
   - video_id: KRKnBpB00UU

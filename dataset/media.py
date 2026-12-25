@@ -14,10 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import deno
+import numpy as np
 import yt_dlp
 
 from dataset.registry import Source
-from dataset.segments import Span
+from dataset.segments import FRAME_MS, Span
 
 # Prefer the track YouTube marks original: four of the 37 videos also carry AI-dubbed tracks.
 AUDIO_FORMAT = "bestaudio[format_note*=original]/bestaudio"
@@ -108,6 +109,15 @@ def decode_16k(src: Path, dst: Path) -> None:
 def num_samples(path: Path) -> int:
     cmd = ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration_ts", "-of", "csv=p=0"]
     return int(subprocess.run([*cmd, str(path)], capture_output=True, text=True, check=True).stdout.strip())
+
+
+def frame_energy(path: Path) -> np.ndarray:
+    """Sum of squared samples in each FRAME_MS frame of a 16 kHz mono FLAC, as exact integers."""
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-f", "s16le", "-ac", "1", "-"]
+    pcm = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, dtype="<i2")
+    frame = SAMPLE_RATE * FRAME_MS // 1000
+    squares = np.square(pcm[: len(pcm) // frame * frame].astype(np.int32))
+    return squares.reshape(-1, frame).sum(axis=1, dtype=np.int64)
 
 
 def cut(src: Path, dst: Path, span: Span) -> None:

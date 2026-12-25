@@ -1385,6 +1385,8 @@ dependencies = [
 [package.dev-dependencies]
 dataset = [
     { name = "deno" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pyyaml" },
     { name = "yt-dlp", extra = ["default"] },
 ]
@@ -1406,6 +1408,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dataset = [
     { name = "deno", specifier = ">=2.3" },
+    { name = "numpy", specifier = ">=2" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "yt-dlp", extras = ["default"], specifier = ">=2026.12.12" },
 ]

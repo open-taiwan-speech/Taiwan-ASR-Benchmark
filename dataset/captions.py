@@ -10,8 +10,11 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
+from itertools import pairwise
 
-CLEANING_VERSION = "1"
+import regex
+
+CLEANING_VERSION = "2"
 
 
 class Drop(StrEnum):
@@ -47,7 +50,10 @@ class CleanCue:
     edits: frozenset[Edit]
 
 
-_TIMING = re.compile(r"((?:\d+:)?\d{2}:\d{2}\.\d{3})\s+-->\s+((?:\d+:)?\d{2}:\d{2}\.\d{3})")
+# WebVTT writes milliseconds after a dot, SRT after a comma. Both forms are matched because an SRT
+# cue pasted into a caption file shows up inside another cue's payload, with its arrow entity-escaped.
+_TIMING = re.compile(r"((?:\d+:)?\d{2}:\d{2}[.,]\d{3})\s*-->\s*((?:\d+:)?\d{2}:\d{2}[.,]\d{3})")
+_CUE_NUMBER = re.compile(r"\s*\d+\s*")
 _TAG = re.compile(r"<[^>]*>")
 
 _MUSIC = re.compile(r"[♪♫♬]")
@@ -63,21 +69,25 @@ _WHITESPACE = re.compile(r"\s+")
 
 
 def parse_vtt(text: str) -> list[Cue]:
+    """Cues of a WebVTT file. A timing line inside a payload starts a new cue, as in the WebVTT parser,
+    and a bare number just before it is that cue's SRT index, not caption text."""
     cues = []
     for block in re.split(r"\n[ \t]*\n", text.replace("\r\n", "\n")):
-        lines = block.strip("\n").split("\n")
-        for i, line in enumerate(lines):
-            if m := _TIMING.search(line):
-                payload = html.unescape(_TAG.sub("", "\n".join(lines[i + 1 :]))).strip("\n")
-                cues.append(Cue(_timestamp_ms(m.group(1)), _timestamp_ms(m.group(2)), payload))
-                break
+        lines = [html.unescape(_TAG.sub("", line)) for line in block.strip("\n").split("\n")]
+        starts = [i for i, line in enumerate(lines) if _TIMING.search(line)]
+        for i, end in pairwise([*starts, len(lines)]):
+            payload = lines[i + 1 : end]
+            if end < len(lines) and payload and _CUE_NUMBER.fullmatch(payload[-1]):
+                payload.pop()
+            m = _TIMING.search(lines[i])
+            cues.append(Cue(_timestamp_ms(m.group(1)), _timestamp_ms(m.group(2)), "\n".join(payload).strip("\n")))
     return sorted(cues, key=lambda c: (c.start_ms, c.end_ms))
 
 
 def _timestamp_ms(value: str) -> int:
     *hm, sec = value.split(":")
     hours, minutes = (int(hm[0]), int(hm[1])) if len(hm) == 2 else (0, int(hm[0]))
-    seconds, millis = sec.split(".")
+    seconds, millis = re.split(r"[.,]", sec)
     return ((hours * 60 + minutes) * 60 + int(seconds)) * 1000 + int(millis)
 
 
@@ -107,6 +117,29 @@ def clean_text(raw: str) -> tuple[str, Drop | None, frozenset[Edit]]:
     if not text:
         return "", Drop.EMPTY, frozenset(edits)
     return text, None, frozenset(edits)
+
+
+class Residue(StrEnum):
+    """Text in a cleaned reference that no speaker said and no system should write."""
+
+    TIMING = "timing"  # a cue timing line or timestamp
+    TAG = "tag"  # markup such as <i>, <c.colour> or {\an8}
+    ENTITY = "entity"  # an HTML entity left encoded
+    INVISIBLE = "invisible"  # a control, zero-width or other format character
+    PRIVATE_USE = "private_use"  # a code point a broadcaster font maps to a glyph: no system can output it
+
+
+_RESIDUE = {
+    Residue.TIMING: regex.compile(r"-->|\d{1,2}:\d{2}(?::\d{2})?[.,]\d{3}"),
+    Residue.TAG: regex.compile(r"<[^<>]*>|\{\\[^}]*\}"),
+    Residue.ENTITY: regex.compile(r"&(?:[a-zA-Z][a-zA-Z0-9]*|#[0-9]+|#[xX][0-9a-fA-F]+);"),
+    Residue.INVISIBLE: regex.compile(r"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]"),
+    Residue.PRIVATE_USE: regex.compile(r"\p{Co}"),
+}
+
+
+def residue(text: str) -> frozenset[Residue]:
+    return frozenset(kind for kind, pattern in _RESIDUE.items() if pattern.search(text))
 
 
 def clean_cues(cues: Iterable[Cue], *, duration_ms: int, exclude: Iterable[tuple[int, int]] = ()) -> list[CleanCue]:

@@ -1,6 +1,6 @@
 # Every cue text in this file is invented for the tests. Never paste real caption lines here.
 from dataset.captions import CleanCue, Drop
-from dataset.segments import Span, plan_spans, reference, segment_id, text_sha256
+from dataset.segments import FRAME_MS, Span, plan_spans, reference, repeated_cues, segment_id, text_sha256
 
 
 def cue(start_s: float, end_s: float, text: str = "字", drop: Drop | None = None) -> CleanCue:
@@ -82,3 +82,35 @@ def test_ids_and_hashes_are_stable_and_ids_ignore_text():
     hashes = [text_sha256(reference(cues, s)[0]) for s in first]
     assert hashes == [text_sha256(reference(cues, s)[0]) for s in again]
     assert hashes != [text_sha256(reference(retexted, s)[0]) for s in other]
+
+
+def energy(total_s: float, quiet: list[tuple[float, float]]) -> list[int]:
+    """Loud audio (one energy value per frame) except silence over each (start_s, end_s) stretch."""
+    frames = [1000] * round(total_s * 1000 / FRAME_MS)
+    for start_s, end_s in quiet:
+        for f in range(round(start_s * 1000 / FRAME_MS), round(end_s * 1000 / FRAME_MS)):
+            frames[f] = 0
+    return frames
+
+
+def test_segment_ends_at_the_touching_boundary_where_the_audio_is_quiet():
+    cues = back_to_back(0, 20, 2.0)  # 40 s of touching cues
+    assert seconds(plan_spans(cues)) == [(0, 30), (30, 40)]  # without audio the longest segment wins
+    assert seconds(plan_spans(cues, energy(41, [(23.95, 24.05)]))) == [(0, 24), (24, 40)]
+
+
+def test_a_quiet_moment_away_from_every_caption_boundary_moves_no_cut():
+    cues = back_to_back(0, 20, 2.0)
+    assert seconds(plan_spans(cues, energy(41, [(25.0, 25.1)]))) == [(0, 30), (30, 40)]
+
+
+def test_a_pause_in_the_captions_still_beats_a_quiet_touching_boundary():
+    cues = [*back_to_back(0, 10, 2.0), *back_to_back(20.2, 10, 2.0)]  # 200 ms caption pause at 20 s
+    assert seconds(plan_spans(cues)) == [(0, 20), (20.2, 40.2)]
+    assert seconds(plan_spans(cues, energy(41, [(26.15, 26.25)]))) == [(0, 20), (20.2, 40.2)]  # boundary at 26.2 s
+
+
+def test_a_cue_that_repeats_the_one_before_it_is_counted():
+    cues = [cue(0, 2, "甲乙"), cue(2, 4, "甲乙"), cue(4, 6, "丙丁"), cue(6, 8, "甲乙"), cue(8, 9, "", Drop.MUSIC)]
+    assert repeated_cues(cues, Span(0, 8000)) == 1
+    assert repeated_cues(cues, Span(1500, 8000)) == 0  # the first cue's midpoint is outside the span

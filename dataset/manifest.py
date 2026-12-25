@@ -13,10 +13,23 @@ from pathlib import Path
 from dataset.captions import CLEANING_VERSION
 from dataset.media import AUDIO_FORMAT, SAMPLE_RATE, write_atomic
 from dataset.registry import Language, ReferenceType
-from dataset.segments import MAX_GAP_MS, MAX_SEGMENT_MS, MIN_SEGMENT_MS, Span
+from dataset.review import Flag, Review, Status, status_fields
+from dataset.segments import MAX_GAP_MS, MAX_SEGMENT_MS, MIN_SEGMENT_MS, PAUSE_FRAMES, TOUCH_MS, Span
 
 MANIFEST_DIR = Path(__file__).with_name("rebuild_manifest")
-ROW_KEYS = ("id", "video_id", "start", "end", "language", "reference_type", "text_sha256")
+ROW_KEYS = (
+    "id",
+    "video_id",
+    "start",
+    "end",
+    "language",
+    "spoken_language",
+    "reference_type",
+    "scored",
+    "flag",
+    "review",
+    "text_sha256",
+)
 
 
 @dataclass(frozen=True)
@@ -27,15 +40,21 @@ class Row:
     language: Language
     reference_type: ReferenceType
     text_sha256: str
+    status: Status | None = None  # from dataset/review.tsv; None: nothing doubts the segment
 
     def to_json(self) -> dict:
+        status = status_fields(self.status)
         return {
             "id": self.id,
             "video_id": self.video_id,
             "start": self.span.start_ms / 1000,
             "end": self.span.end_ms / 1000,
             "language": str(self.language),
+            "spoken_language": status["spoken_language"],
             "reference_type": str(self.reference_type),
+            "scored": status["scored"],
+            "flag": status["flag"],
+            "review": status["review"],
             "text_sha256": self.text_sha256,
         }
 
@@ -43,6 +62,11 @@ class Row:
     def from_json(cls, d: dict) -> "Row":
         if tuple(d) != ROW_KEYS:
             raise ValueError(f"manifest row has keys {sorted(d)}, expected {list(ROW_KEYS)}")
+        status = None
+        if d["flag"] is not None or d["review"] is not None:
+            status = Status(Flag(d["flag"]), Review(d["review"]), d["spoken_language"])
+        if {k: d[k] for k in ("spoken_language", "scored", "flag", "review")} != status_fields(status):
+            raise ValueError(f"manifest row {d['id']}: inconsistent status fields")
         return cls(
             id=d["id"],
             video_id=d["video_id"],
@@ -50,6 +74,7 @@ class Row:
             language=Language(d["language"]),
             reference_type=ReferenceType(d["reference_type"]),
             text_sha256=d["text_sha256"],
+            status=status,
         )
 
 
@@ -70,7 +95,13 @@ def write_manifest(directory: Path, manifest: Manifest) -> None:
         "dataset_version": manifest.dataset_version,
         "cleaning_version": manifest.cleaning_version,
         "text_sha256": "SHA-256 of the UTF-8 reference text after cleaning (the `text` field)",
-        "segmentation": {"min_segment_ms": MIN_SEGMENT_MS, "max_segment_ms": MAX_SEGMENT_MS, "max_gap_ms": MAX_GAP_MS},
+        "segmentation": {
+            "min_segment_ms": MIN_SEGMENT_MS,
+            "max_segment_ms": MAX_SEGMENT_MS,
+            "max_gap_ms": MAX_GAP_MS,
+            "touch_ms": TOUCH_MS,
+            "pause_frames": PAUSE_FRAMES,
+        },
         "audio": {"yt_dlp_format": AUDIO_FORMAT, "sample_rate": SAMPLE_RATE, "channels": 1, "codec": "flac"},
         "videos": {
             vid: {"subtitle_track": track, "segments": counts.get(vid, 0)}

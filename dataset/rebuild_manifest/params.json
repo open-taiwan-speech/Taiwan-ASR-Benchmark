@@ -1,11 +1,13 @@
 {
-  "dataset_version": "0.1.0",
-  "cleaning_version": "1",
+  "dataset_version": "0.2.0",
+  "cleaning_version": "2",
   "text_sha256": "SHA-256 of the UTF-8 reference text after cleaning (the `text` field)",
   "segmentation": {
     "min_segment_ms": 5000,
     "max_segment_ms": 30000,
-    "max_gap_ms": 1000
+    "max_gap_ms": 1000,
+    "touch_ms": 100,
+    "pause_frames": 10
   },
   "audio": {
     "yt_dlp_format": "bestaudio[format_note*=original]/bestaudio",
@@ -16,47 +18,47 @@
   "videos": {
     "3W2YrUfMxIY": {
       "subtitle_track": "en-US",
-      "segments": 76
+      "segments": 75
     },
     "6FuNkDAf5mo": {
       "subtitle_track": "zh",
-      "segments": 75
+      "segments": 76
     },
     "9wj_XpKIyV0": {
       "subtitle_track": "zh",
-      "segments": 99
+      "segments": 103
     },
     "A7MWY9lOn3E": {
       "subtitle_track": "zh-TW",
-      "segments": 25
+      "segments": 34
     },
     "CS9gbgFOjDI": {
       "subtitle_track": "zh-TW",
-      "segments": 31
+      "segments": 43
     },
     "CyDnQAoT1vc": {
       "subtitle_track": "zh",
-      "segments": 58
+      "segments": 60
     },
     "E5UG2XFAvDw": {
       "subtitle_track": "zh-TW",
-      "segments": 31
+      "segments": 41
     },
     "E_cGvcUsyaI": {
       "subtitle_track": "en-US",
-      "segments": 64
+      "segments": 88
     },
     "F8QY8oPtM-Y": {
       "subtitle_track": "zh-TW",
-      "segments": 42
+      "segments": 43
     },
     "KLg6i7_dcK4": {
       "subtitle_track": "en",
-      "segments": 75
+      "segments": 97
     },
     "KRKnBpB00UU": {
       "subtitle_track": "zh-TW",
-      "segments": 28
+      "segments": 40
     },
     "KXJFMTp-bZA": {
       "subtitle_track": "en",
@@ -72,7 +74,7 @@
     },
     "Lqvxe7WCLHI": {
       "subtitle_track": "zh-TW",
-      "segments": 50
+      "segments": 52
     },
     "Q0Do_tJmsX8": {
       "subtitle_track": "zh-TW",
@@ -80,11 +82,11 @@
     },
     "Rfyuzu1Zgj8": {
       "subtitle_track": "zh-TW",
-      "segments": 45
+      "segments": 46
     },
     "T0OfjoNCLlg": {
       "subtitle_track": "en",
-      "segments": 15
+      "segments": 16
     },
     "V-QgQZ1nV_4": {
       "subtitle_track": "zh",
@@ -92,15 +94,15 @@
     },
     "YenAKXjslWk": {
       "subtitle_track": "zh-TW",
-      "segments": 33
+      "segments": 39
     },
     "byfTL4L2GYY": {
       "subtitle_track": "zh-TW",
-      "segments": 25
+      "segments": 31
     },
     "gsHb2m1Zll4": {
       "subtitle_track": "zh",
-      "segments": 126
+      "segments": 135
     },
     "iLLkF_TAgPE": {
       "subtitle_track": "en",
@@ -108,15 +110,15 @@
     },
     "i_e65cD7p7A": {
       "subtitle_track": "zh-TW",
-      "segments": 37
+      "segments": 41
     },
     "im1Pao8X05k": {
       "subtitle_track": "zh-TW",
-      "segments": 28
+      "segments": 33
     },
     "nn7WZCnIeNg": {
       "subtitle_track": "zh-TW",
-      "segments": 54
+      "segments": 56
     },
     "olDyDWVZ0Uw": {
       "subtitle_track": "zh",
@@ -124,19 +126,19 @@
     },
     "pX48VUVOTD4": {
       "subtitle_track": "zh",
-      "segments": 112
+      "segments": 140
     },
     "qn6eBu5p8zk": {
       "subtitle_track": "zh-TW",
-      "segments": 40
+      "segments": 42
     },
     "tbV6UGvVApQ": {
       "subtitle_track": "en",
-      "segments": 56
+      "segments": 80
     },
     "vA7BJAxuSbc": {
       "subtitle_track": "zh",
-      "segments": 38
+      "segments": 39
     },
     "vGs003-AZZ0": {
       "subtitle_track": "zh-TW",
@@ -152,15 +154,15 @@
     },
     "xR-j-YZKLqE": {
       "subtitle_track": "zh-TW",
-      "segments": 30
+      "segments": 34
     },
     "zCo8jLSZbw8": {
       "subtitle_track": "zh-TW",
-      "segments": 41
+      "segments": 42
     },
     "zyQy2cHhrhw": {
       "subtitle_track": "zh-TW",
-      "segments": 32
+      "segments": 35
     }
   }
 }

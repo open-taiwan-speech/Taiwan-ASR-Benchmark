@@ -2,20 +2,29 @@
 import json
 import re
 
+import pytest
+
 from dataset.captions import CLEANING_VERSION
 from dataset.manifest import MANIFEST_DIR, ROW_KEYS, Manifest, Row, check_compatible, compare, read_manifest
 from dataset.manifest import write_manifest as write
 from dataset.registry import Language, ReferenceType, load_registry
+from dataset.review import Flag, Review, Status, load_review
 from dataset.segments import Span, segment_id, text_sha256
 
 HAN = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
 SECRET = "這句參考答案不能出現在清單裡"
 
 
-def row(start_ms: int, end_ms: int, text: str = SECRET) -> Row:
+def row(start_ms: int, end_ms: int, text: str = SECRET, status: Status | None = None) -> Row:
     span = Span(start_ms, end_ms)
     return Row(
-        segment_id("abcDEF12345", span), "abcDEF12345", span, Language.ZH_TW, ReferenceType.VERBATIM, text_sha256(text)
+        segment_id("abcDEF12345", span),
+        "abcDEF12345",
+        span,
+        Language.ZH_TW,
+        ReferenceType.VERBATIM,
+        text_sha256(text),
+        status,
     )
 
 
@@ -30,6 +39,25 @@ def test_written_manifest_holds_hashes_and_never_text(tmp_path):
     assert [r.id for r in back.rows] == ["abcDEF12345_0000000_0005000", "abcDEF12345_0005000_0020000"]
     assert back.rows[1] == row(5000, 20_000)
     assert back.subtitle_tracks == {"abcDEF12345": "zh"}
+
+
+def test_review_status_survives_the_manifest_and_a_contradiction_is_refused(tmp_path):
+    flagged = row(0, 6000, status=Status(Flag.LANGUAGE_MISMATCH, Review.AUTO, "nan-TW"))
+    write(tmp_path, Manifest("0.0.1", "2", {"abcDEF12345": "zh"}, (flagged, row(6000, 12_000))))
+    back = read_manifest(tmp_path)
+    assert back.rows == (flagged, row(6000, 12_000))
+    lines = (tmp_path / "segments.jsonl").read_text(encoding="utf-8").splitlines()
+    d = json.loads(lines[0])
+    assert (d["language"], d["spoken_language"], d["scored"], d["flag"], d["review"]) == (
+        "zh-TW",
+        "nan-TW",
+        False,
+        "language_mismatch",
+        "auto",
+    )
+    (tmp_path / "segments.jsonl").write_text(json.dumps(d | {"scored": True}) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="inconsistent"):
+        read_manifest(tmp_path)
 
 
 def test_compare_reports_matches_mismatches_and_missing_segments():
@@ -61,6 +89,14 @@ def test_committed_manifest_matches_the_registry():
         assert (r.language, r.reference_type) == (source.language, source.reference_type)
         assert r.id == segment_id(r.video_id, r.span)
         assert 5000 <= r.span.end_ms - r.span.start_ms <= 30_000
+
+
+def test_committed_manifest_carries_the_statuses_of_review_tsv():
+    review = load_review()
+    rows = {r.id: r for r in read_manifest().rows}
+    assert set(review) <= set(rows), "review.tsv names segments the manifest lacks"
+    stale = [i for i, r in rows.items() if r.status != (review[i].status if i in review else None)]
+    assert not stale, f"run `uv run python -m dataset.review` to copy review.tsv into the manifest: {stale[:5]}"
 
 
 def test_manifest_from_other_code_or_registry_is_refused():
