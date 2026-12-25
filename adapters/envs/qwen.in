@@ -1,0 +1,4 @@
+# Qwen3-ASR through the vendor's qwen-asr package, which pins transformers==4.57.6 and so cannot
+# share the hf environment. Edit this file, then run: bash adapters/envs/qwen.sh --compile
+qwen-asr==0.0.6
+torch==2.16.0

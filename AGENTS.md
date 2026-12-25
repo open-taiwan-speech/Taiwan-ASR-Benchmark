@@ -32,6 +32,7 @@ uv run pytest -q        # tests
 uv run ruff check       # lint
 uv run ruff format      # format
 uv run twasr --help     # CLI
+uv run python -m adapters list   # reference models; see adapters/README.md
 ```
 
 ## Invariants

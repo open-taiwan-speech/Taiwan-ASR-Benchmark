@@ -1,0 +1,19 @@
+# FireRedASR2-AED and FireRedASR2-LLM through the vendor's FireRedASR2S code.
+# Edit this file, then run: bash adapters/envs/firered.sh --compile
+#
+# These are the pins of the vendor's pyproject.toml at the commit firered.sh checks out, except that
+# torch comes from PyPI: its cu118 extra index has no build of torch 2.10.0.
+torch==2.10.0
+torchaudio==2.10.0
+transformers==5.1.0
+numpy==2.4.2
+cn2an==0.5.23
+kaldiio==2.18.1
+sentencepiece==0.2.1
+soundfile==0.13.1
+textgrid==1.6.1
+# The vendor code imports these, but its pyproject.toml leaves them out. requirements.txt lists them
+# unpinned or at versions with no Python 3.12 wheel, so they are pinned to the releases current when
+# the vendor published FireRedASR2S (2026-02).
+kaldi-native-fbank==1.22.3
+peft==0.18.1

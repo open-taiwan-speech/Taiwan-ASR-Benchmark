@@ -1,0 +1,101 @@
+name = "blackbear-asr"
+model_id = "OpenFormosa/blackbear-asr"
+revision = "fb9e3fb4b2fa596eb7222d17755205b800ac83ce"
+adapter = "adapters.blackbear"
+env = "blackbear"
+access = "open-weights"
+license = "Apache-2.0"
+license_note = "Code, documentation and weights are Apache-2.0 (LICENSE, NOTICE and model card at this revision). Downloading needs an access form and agreement to the OpenFormosa Acceptable Use Policy (https://openformosa.com/acceptable-use/, marked draft, last updated 2026-11-28); approval is automatic. The policy does not mention benchmarking or publishing evaluation results. Its speech recognition rules forbid recording and transcribing other people's conversations without notice or consent, and mass surveillance of individuals or groups; neither covers scoring the model on published broadcasts."
+gated = true
+params_b = 1.34
+output_script = "Hant"
+max_audio_s = 30
+long_form = "The package cuts audio longer than 30 s at its quietest pauses into windows of at most 25 s, transcribes each window and joins the texts."
+no_hint_language = "auto"
+caveats = [
+  "Taigi (language nan) comes out as Mandarin subtitles in Han characters, not Taigi Han characters or romanisation; the model card says so.",
+  "Hakka (language hak) is experimental; the model card calls its results unreliable.",
+  "The model card calls whole-sentence English unusable (49.0% WER on Common Voice en), so en is marked unsupported; English words inside a Mandarin or Taigi sentence work.",
+  "With the language hint withheld the adapter passes auto and the model decides the language.",
+  "For audio it hears no speech in, the model answers a fixed no-speech message; the adapter returns an empty transcript instead.",
+  "The model card implies the training data includes Taigi TV drama subtitles, the benchmark's own source domain: treat Taigi scores as possibly contaminated.",
+]
+
+[decoding]
+# Keyword arguments of BlackBearASR.transcribe(), passed as written: the package's documented defaults.
+punctuation = true
+hotwords = []
+json_output = false
+normalize = false
+max_new_tokens = 448
+# Passed to BlackBearASR.from_pretrained(). On CUDA the package runs the model under bfloat16 autocast.
+device = "cuda"
+# Fixed by the package at the pinned commit, recorded for readers; the adapter does not set them.
+instruction = "the package's own instruction for the language (blackbear_ice.api.TRANSCRIBE), e.g. 請將這段臺語語音寫成文字。 for nan"
+draft = "none"
+search = "greedy"
+repetition_guard = "on: a stretch of tokens repeated without a break ends the text and is kept once"
+precision = "float32 weights, bfloat16 autocast on CUDA"
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh"
+note = "Taiwan Mandarin, the package's default language."
+
+[languages.nan-TW]
+support = "supported"
+model_language = "nan"
+note = "Output is a Mandarin rendering in Han characters, as the benchmark's references are."
+
+[languages.hak-TW]
+support = "experimental"
+model_language = "hak"
+note = "The package has a Hakka instruction; the model card calls its results unreliable."
+
+[languages.en]
+support = "unsupported"
+model_language = "en"
+note = "The package's English instruction. The model card says whole-sentence English is unusable."
+
+[contamination]
+flag = "high"
+basis = "The model card says the content and sources of the training data are not disclosed. Its unseen Taigi drama test set is a public Taigi drama test set with the sentences that also appear in the training subtitles removed, which implies the training set includes Taigi TV drama subtitles, the same domain as this benchmark's sources."
+
+[[components]]
+kind = "git"
+source = "https://github.com/OpenFormosa/blackbear-asr"
+revision = "55ea058abc3309333370fe75c3e65bd38d71a934"
+purpose = "Inference package blackbear_ice and the mamba-ssm Triton kernels it vendors, installed by adapters/envs/blackbear.sh. The Barbet language model weights are in the model repo itself (barbet/model.safetensors)."
+
+[smoke]
+date = "2026-12-25"
+hardware = "NVIDIA GeForce RTX 3090, 24576 MiB"
+clips = 20
+peak_gpu_mem_mib = 6382
+load_s = 15.2
+s_per_clip = 4.957
+rtfx = 3.98
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "sensible"

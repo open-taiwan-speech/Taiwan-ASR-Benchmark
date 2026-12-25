@@ -1,0 +1,83 @@
+name = "whisper-large-v3-turbo"
+model_id = "openai/whisper-large-v3-turbo"
+revision = "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
+adapter = "adapters.whisper_hf"
+env = "hf"
+access = "open-weights"
+license = "MIT"
+gated = false
+params_b = 0.809
+output_script = "Hant"
+max_audio_s = 30
+long_form = "None: a clip longer than 30 s gets an error instead of a transcript."
+no_hint_language = ""
+caveats = [
+    "Decoding is the card's plain Transformers default: greedy, one 30 s window, no timestamps, no prompt.",
+    "Whisper has no Taigi or Hakka token: the adapter passes zh for nan-TW and hak-TW. With the hint withheld, Whisper detects the language itself.",
+    "Weights are stored and run in float16.",
+    "Taigi and Hakka are not claimed. On the smoke set Hakka decoded as zh was mostly wrong, partly in Simplified script, and one of 5 clips looped to the token limit.",
+]
+
+[decoding]
+dtype = "float16"
+task = "transcribe"
+num_beams = 1
+do_sample = false
+return_timestamps = false
+max_length = 448
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh"
+note = "One of Whisper's 99 languages; no Taiwan-specific training is claimed."
+
+[languages.nan-TW]
+support = "unsupported"
+model_language = "zh"
+note = "No Taigi token or claim; decoded as zh."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = "zh"
+note = "No Hakka token or claim; decoded as zh."
+
+[languages.en]
+support = "supported"
+model_language = "en"
+
+[contamination]
+flag = "possible"
+basis = "Trained on undisclosed web audio; YouTube is widely assumed, so Taiwan TV uploads may have been seen."
+
+[smoke]
+date = "2026-12-26"
+hardware = "1x RTX 3090 24 GB"
+clips = 20
+peak_gpu_mem_mib = 2078
+load_s = 17.8
+s_per_clip = 1.3
+rtfx = 15.19
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "mixed"
+verdict = "poor"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "sensible"

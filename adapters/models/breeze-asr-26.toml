@@ -1,0 +1,86 @@
+name = "breeze-asr-26"
+model_id = "MediaTek-Research/Breeze-ASR-26"
+revision = "7b992682e7f5ceedd0a41ebec240f01ba469d19e"
+adapter = "adapters.whisper_hf"
+env = "hf"
+access = "open-weights"
+license = "Apache-2.0"
+gated = false
+params_b = 1.543
+output_script = "Hant"
+max_audio_s = 30
+long_form = "None: a clip longer than 30 s gets an error instead of a transcript."
+no_hint_language = ""
+caveats = [
+    "Taigi audio comes out as a Mandarin rendering in Han characters, not Taigi orthography; the card says so.",
+    "The model card gives no inference code, so decoding is the plain Transformers default: greedy, one 30 s window, no timestamps, no prompt.",
+    "Whisper has no Taigi or Hakka token: the adapter passes zh for nan-TW and hak-TW. With the hint withheld, Whisper detects the language itself.",
+    "Upstream discussion 4 reports 320 of 1259 tensors all zero and empty output. Not reproduced at this revision: 0 of 1259 tensors are all zero, encoder layers 11-19 hold trained weights, and 20 of 20 smoke clips returned text.",
+    "English is not a claimed language: forced to en, the model mostly translates into Mandarin, and one of 5 smoke clips looped to the token limit.",
+    "Weights are stored in float32 and run in float16.",
+]
+
+[decoding]
+dtype = "float16"
+task = "transcribe"
+num_beams = 1
+do_sample = false
+return_timestamps = false
+max_length = 448
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh"
+note = "The card's language tags are nan and zh; its training data includes Taigi-Mandarin code-switching."
+
+[languages.nan-TW]
+support = "supported"
+model_language = "zh"
+note = "The model's purpose. Output is a Mandarin rendering in Han characters."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = "zh"
+note = "No Hakka training data is claimed; decoded as zh."
+
+[languages.en]
+support = "unsupported"
+model_language = "en"
+note = "Not in the card's languages; the large-v2 base supports it."
+
+[contamination]
+flag = "unknown"
+basis = "About 10,000 h of synthetic Taigi speech; the text source and the TTS training data are not disclosed. The large-v2 base was trained on undisclosed web audio."
+
+[smoke]
+date = "2026-12-25"
+hardware = "1x RTX 3090 24 GB"
+clips = 20
+peak_gpu_mem_mib = 3866
+load_s = 55.9
+s_per_clip = 2.617
+rtfx = 7.54
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "poor"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "garbage"

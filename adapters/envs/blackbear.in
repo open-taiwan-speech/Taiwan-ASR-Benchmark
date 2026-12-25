@@ -1,0 +1,16 @@
+# BlackBear-ASR's own package, blackbear_ice. These are the dependencies of its pyproject.toml at the
+# commit blackbear.sh checks out, with the vendor's pins: every number on the model card was measured
+# with them. Edit this file, then run: bash adapters/envs/blackbear.sh --compile
+torch==2.11.0
+transformers==5.14.1
+safetensors==0.8.0
+tokenizers==0.22.2
+huggingface-hub==1.24.0
+numpy
+scipy
+soundfile
+pyyaml
+opencc
+# Not declared by the vendor, but its vendored mamba-ssm Triton kernels import it. Without it Barbet
+# silently falls back to a slow reference scan.
+einops

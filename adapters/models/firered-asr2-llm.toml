@@ -1,0 +1,74 @@
+name = "firered-asr2-llm"
+model_id = "FireRedTeam/FireRedASR2-LLM"
+revision = "2c5e0f415b9afb8f67cb8b00ea4c54959f70e824"
+adapter = "adapters.firered_asr2"
+env = "firered"
+access = "open-weights"
+license = "Apache-2.0"
+license_note = "The bundled Qwen2-7B-Instruct weights are also Apache-2.0 (their LICENSE file in the snapshot)."
+gated = false
+params_b = 8.52
+output_script = "Hans"
+max_audio_s = 40
+long_form = "None: the adapter decodes the whole clip in one pass. The vendor supports up to 40 s and calls longer input untested."
+no_hint_language = ""
+caveats = [
+    "Runs in bfloat16, not the vendor's float32. The documented recipe (checkpoint use_fp16 = 0, use_half off) holds 8.52 B parameters in float32, 34 GB, which cannot fit a 24 GB card. The adapter turns on the vendor's own use_half switch, which casts the whole model to bfloat16 (17 GB): the Qwen2-7B-Instruct weights ship in bfloat16 and are unchanged, while the float32 speech encoder, projector and LoRA weights are rounded. On 10 smoke clips also decoded in float32 on CPU, 9 transcripts were identical and the tenth differed by 2 characters.",
+    "Decoding follows the Python API and example script in the vendor's GitHub README (repetition_penalty 3.0, llm_length_penalty 1.0, 3 beams, no sampling). The Hugging Face model card's example uses repetition_penalty 1.0 and llm_length_penalty 0.0 instead.",
+    "The prompt (decoding.prompt, a Mandarin instruction to transcribe the audio, after the audio in the user turn) is fixed in the vendor code. The model takes no language setting, so every clip is decoded the same way, with or without the hint.",
+    "Only the ASR model runs, through the vendor's FireRedAsr2 API: no FireRedVAD, FireRedLID or FireRedPunc. Output has no punctuation and is lower-case, as that API returns it.",
+    "Taigi speech comes out as Hokkien written in Simplified Han characters, not as a Mandarin translation, so its Hokkien wording counts as errors against the Mandarin-rendering references. Numbers come out as spoken Chinese numerals.",
+    "The vendor's file loader reads only WAV. The adapter reads each FLAC clip as 16-bit samples in memory and passes them as the vendor's own FireRedAsr2System does, so the samples are unchanged.",
+    "Environment follows the vendor pyproject pins (torch 2.10.0, transformers 5.1.0, numpy 2.4.2) on Python 3.12, with torch from PyPI (CUDA 12.8) because the cu118 index it names has no torch 2.10.0. kaldi-native-fbank 1.22.3 and peft 0.18.1 are added: the code imports them and the pyproject omits them.",
+]
+
+[decoding]
+dtype = "bfloat16"
+beam_size = 3
+decode_max_len = 0         # 0: up to one token per speech frame given to the LLM
+decode_min_len = 0
+repetition_penalty = 3.0
+llm_length_penalty = 1.0
+temperature = 1.0          # no effect: the vendor code turns sampling off
+prompt = "请转写音频为文字"
+
+[languages.zh-TW]
+support = "supported"
+model_language = ""
+
+[languages.nan-TW]
+support = "supported"
+model_language = ""
+note = "The vendor lists Minnan among its 20+ supported Chinese dialects, though none of its 19 dialect test sets is Minnan. There is no language setting."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = ""
+note = "Hakka is not among the listed dialects. Decoded like every other clip."
+
+[languages.en]
+support = "supported"
+model_language = ""
+
+[contamination]
+flag = "unknown"
+basis = "Undisclosed industrial training corpus (docs/research/04-models.md, section 3)."
+
+[[components]]
+kind = "git"
+source = "https://github.com/FireRedTeam/FireRedASR2S"
+revision = "4e7d9aaf4482a47cec1724807026b9b151926eb5"
+purpose = "Vendor inference code: fbank features with the model's CMVN, speech encoder, projector, LoRA wrapping, prompt and generation."
+
+[smoke]
+date = "2026-12-26"
+hardware = "NVIDIA GeForce RTX 3090, 24576 MiB"
+clips = 20
+peak_gpu_mem_mib = 17396
+load_s = 90.5
+s_per_clip = 3.458
+rtfx = 5.71
+languages.zh-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "sensible" }
+languages.nan-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "sensible" }
+languages.hak-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "poor" }
+languages.en = { clips = 5, nonempty = 5, script = "Latn", verdict = "sensible" }

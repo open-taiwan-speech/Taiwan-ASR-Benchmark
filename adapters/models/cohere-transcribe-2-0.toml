@@ -1,0 +1,82 @@
+name = "cohere-transcribe-2-0"
+model_id = "CohereLabs/cohere-transcribe-2.0"
+revision = "e7a14c47621a0b2f905fe22e42f601ac0e218201"
+adapter = "adapters.cohere_transcribe"
+env = "hf"
+access = "open-weights"
+license = "Apache-2.0"
+gated = false
+params_b = 2.15
+output_script = "Hans"
+max_audio_s = 35
+long_form = "The processor splits audio over 35 s at quiet points and the adapter rejoins the chunk transcripts."
+no_hint_language = ""
+caveats = [
+    "No Taigi or Hakka mode: nan-TW and hak-TW are decoded with the Mandarin (zh) setting.",
+    "Mandarin comes out in Simplified characters.",
+    "With the hint withheld the model detects the language itself (language=None); the card advises passing the language on clips under 4 s.",
+]
+
+[decoding]
+use_hub_kernels = false
+dtype = "bfloat16"
+transcript_mode = "verbatim"
+num_beams = 1
+do_sample = false
+max_length = 512
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh"
+note = "The card's Chinese is Mandarin; it names no Taiwan variety."
+
+[languages.nan-TW]
+support = "unsupported"
+model_language = "zh"
+note = "Not among the 14 languages; decoded as Mandarin."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = "zh"
+note = "Not among the 14 languages; decoded as Mandarin."
+
+[languages.en]
+support = "supported"
+model_language = "en"
+
+[contamination]
+flag = "unknown"
+basis = "Training data undisclosed (docs/research/04-models.md section 3)."
+
+[smoke]
+date = "2026-12-26"
+hardware = "NVIDIA GeForce RTX 3090, 24576 MiB"
+clips = 20
+peak_gpu_mem_mib = 4662
+load_s = 7.3
+s_per_clip = 1.73
+rtfx = 11.41
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hans"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hans"
+verdict = "poor"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "Hans"
+verdict = "poor"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "sensible"

@@ -1,0 +1,103 @@
+name = "taiwan-tongues-asr-ce"
+model_id = "adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0"
+revision = "377a5ad846a925b37caea7e4f3973181b76671d0"
+adapter = "adapters.faster_whisper"
+env = "hf"
+access = "open-weights"
+license = "Apache-2.0"
+license_note = "README metadata and LICENSE at this revision both say Apache-2.0. The companion -pretrained-v1.0 repo was relicensed from TRAIL v0.1 to Apache-2.0 on 2026-12-16."
+gated = false
+params_b = 1.55
+output_script = "Hant"
+max_audio_s = 30
+long_form = "faster-whisper drops non-speech with Silero VAD, then decodes the remaining speech in 30 s windows, each conditioned on the previous window's text."
+no_hint_language = ""
+caveats = [
+    "Whisper large-v2 fine-tune in CTranslate2 format, by Taiwan's Ministry of Digital Affairs and Taiwan Mobile.",
+    "Decoding follows the vendor's evaluate_asr.py (beam 5, VAD, condition on previous text, empty initial prompt, float16) without its post-processing (phrase replacement, OpenCC s2tw, cn2an, punctuation removal).",
+    "The empty initial prompt is not a no-op in faster-whisper: it becomes a one-space previous-text prompt, as in the vendor recipe.",
+    "The vocabulary has no Taigi or Hakka language token, so Taigi and Hakka audio is decoded with the Mandarin token, as the vendor script does for every language.",
+    "With the hint withheld, language detection chose Mandarin for all 20 smoke clips, English included; English audio still came out in English.",
+    "Taigi and Hakka audio comes out as a Mandarin rendering in Traditional Han characters, not as Taigi or Hakka orthography (smoke run).",
+    "Raw output has almost no punctuation and English is mostly lower-case: the fine-tune's training text appears normalised.",
+    "Temperature fallback is faster-whisper's default; CTranslate2 is reseeded before every clip so sampled fallbacks repeat exactly. No smoke clip needed a fallback.",
+    "Training data for the released model is undisclosed.",
+]
+
+[decoding]
+compute_type = "float16"
+sampling_seed = 0
+task = "transcribe"
+beam_size = 5
+best_of = 5
+temperature = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+compression_ratio_threshold = 2.4
+log_prob_threshold = -1.0
+no_speech_threshold = 0.6
+condition_on_previous_text = true
+initial_prompt = ""
+without_timestamps = false
+word_timestamps = false
+vad_filter = true
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh"
+
+[languages.nan-TW]
+support = "supported"
+model_language = "zh"
+note = "The card lists nan; there is no nan token, so the Mandarin token is used, as in the vendor script."
+
+[languages.hak-TW]
+support = "supported"
+model_language = "zh"
+note = "The card lists hak; there is no hak token, so the Mandarin token is used, as in the vendor script."
+
+[languages.en]
+support = "supported"
+model_language = "en"
+note = "The vendor script passes zh for every language. On the five English smoke clips en and zh gave almost the same output; en is used because the card lists English."
+
+[contamination]
+flag = "unknown"
+basis = "The training corpus of the released model is undisclosed; the vendor says only that its published sample corpora were not used (docs/research/04-models.md section 3)."
+
+[[components]]
+kind = "git"
+source = "https://github.com/adi-gov-tw/Taiwan-Tongues-ASR-CE"
+revision = "c4b2c275ab46b2ba85cac9c3a54c1d11849ca4b0"
+purpose = "Vendor inference recipe (evaluate_asr.py) that the decoding settings follow. Not installed or run."
+
+[smoke]
+date = "2026-12-25"
+hardware = "NVIDIA GeForce RTX 3090, 24576 MiB"
+clips = 20
+peak_gpu_mem_mib = 3762
+load_s = 2.4
+s_per_clip = 0.674
+rtfx = 29.29
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "sensible"

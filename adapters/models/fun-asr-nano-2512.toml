@@ -1,0 +1,81 @@
+name = "fun-asr-nano-2512"
+model_id = "FunAudioLLM/Fun-ASR-Nano-2512-hf"
+revision = "63678b612a268c0617e1f33bff43024d06b58935"
+adapter = "adapters.fun_asr_nano"
+env = "hf"
+access = "open-weights"
+license = "Apache-2.0"
+gated = false
+params_b = 0.83
+output_script = "Hans"
+max_audio_s = 60
+long_form = "None: the vendor CLI accepts at most 60 s per file, and the adapter passes the whole clip in one request."
+no_hint_language = ""
+caveats = [
+    "Transformers-native checkpoint run with Transformers alone; the FunASR toolkit and the Fun-ASR repository are not used.",
+    "Min and Hakka are claimed as Chinese dialect groups with no setting of their own, so nan-TW and hak-TW are decoded with the Chinese setting; the card does not say which varieties were trained.",
+    "Mandarin comes out in Simplified characters; Taigi output mixes in Taigi-specific Han characters.",
+    "With the hint withheld the instruction names no language and the model chooses.",
+]
+
+[decoding]
+use_hub_kernels = false
+dtype = "float32"
+do_sample = false
+max_new_tokens = 256
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh"
+note = "Chinese; the card names no Taiwan variety."
+
+[languages.nan-TW]
+support = "supported"
+model_language = "zh"
+note = "The original model card lists Min among seven Chinese dialect groups; decoded with the Chinese setting."
+
+[languages.hak-TW]
+support = "supported"
+model_language = "zh"
+note = "The original model card lists Hakka among seven Chinese dialect groups; decoded with the Chinese setting."
+
+[languages.en]
+support = "supported"
+model_language = "en"
+
+[contamination]
+flag = "unknown"
+basis = "Tens of millions of hours of undisclosed industrial data (docs/research/04-models.md section 3)."
+
+[smoke]
+date = "2026-12-26"
+hardware = "NVIDIA GeForce RTX 3090, 24576 MiB"
+clips = 20
+peak_gpu_mem_mib = 3722
+load_s = 7.6
+s_per_clip = 1.764
+rtfx = 11.19
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hans"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "mixed"
+verdict = "sensible"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "Hans"
+verdict = "poor"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "sensible"

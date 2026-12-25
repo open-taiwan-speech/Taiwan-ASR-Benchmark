@@ -1,0 +1,13 @@
+# Xiaomi MiMo-V2.5-ASR through its own inference code. Edit this file, then run: bash adapters/envs/mimo.sh --compile
+# Pins follow the vendor's requirements.txt and README at the commit mimo.sh checks out. Left out:
+# gradio, fastapi, uvicorn and pydantic (demo server only), librosa, scipy and zhon (not imported
+# by the inference code).
+torch==2.6.0
+torchaudio==2.6.0
+transformers==4.49.0
+triton==3.2.0
+accelerate>=1.9.0
+# The prebuilt wheel the vendor README links, built for CUDA 12, torch 2.6, Python 3.12.
+flash-attn @ https://github.com/Dao-AILab/flash-attention/releases/download/v2.7.4.post1/flash_attn-2.7.4.post1+cu12torch2.6cxx11abiFALSE-cp312-cp312-linux_x86_64.whl
+# Not in the vendor's list: the backend torchaudio.load needs for the benchmark's FLAC clips.
+soundfile

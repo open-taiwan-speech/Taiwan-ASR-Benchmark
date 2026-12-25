@@ -1,0 +1,87 @@
+name = "qwen3-asr-1-7b"
+model_id = "Qwen/Qwen3-ASR-1.7B"
+revision = "7278e1e70fe206f11671096ffdd38061171dd6e5"
+adapter = "adapters.qwen_asr"
+env = "qwen"
+access = "open-weights"
+license = "Apache-2.0"
+gated = false
+params_b = 2.349
+output_script = "Hans"
+max_audio_s = 1200
+long_form = "qwen-asr cuts audio over 1200 s at low-energy points and joins the parts, but max_new_tokens caps each part's transcript, so long audio would be truncated."
+no_hint_language = ""
+caveats = [
+    "Run through the vendor's qwen-asr 0.0.6 package (Transformers backend, transformers 4.57.6), not the -hf Transformers-native mirror.",
+    "qwen-asr accepts language names, not dialects: Minnan is one of the card's Chinese dialects, so nan-TW is passed as Chinese. The model has no Hakka; hak-TW is also passed as Chinese.",
+    "With the hint withheld the model detects the language itself and writes it before the transcript; qwen-asr removes that tag.",
+    "qwen-asr collapses any run repeated more than 20 times to one copy before returning the text.",
+    "Output for Mandarin is Simplified Chinese; the scorer's script folding decides how much that costs.",
+    "Taigi audio comes out as Minnan written in Simplified Han characters, not as a Mandarin rendering, so it is scored against a reference in a different register.",
+    "Hakka audio comes out as a mix of Mandarin and Cantonese-style writing.",
+]
+
+[decoding]
+backend = "transformers"
+dtype = "bfloat16"
+attn_implementation = "sdpa"
+max_new_tokens = 256
+search = "greedy"
+context = ""
+repetition_collapse = "qwen-asr default: a run repeated more than 20 times becomes one copy"
+
+[languages.zh-TW]
+support = "supported"
+model_language = "Chinese"
+note = "Card lists Chinese (Mandarin); trained for mainland usage."
+
+[languages.nan-TW]
+support = "supported"
+model_language = "Chinese"
+note = "Card lists Minnan among 22 Chinese dialects, recognised under Chinese."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = "Chinese"
+note = "No Hakka on the card; decoded as Chinese."
+
+[languages.en]
+support = "supported"
+model_language = "English"
+
+[contamination]
+flag = "unknown"
+basis = "Trained on tens of millions of hours of pseudo-labelled web-scale speech; sources undisclosed."
+
+[smoke]
+date = "2026-12-26"
+hardware = "NVIDIA GeForce RTX 3090, 24576 MiB"
+clips = 20
+peak_gpu_mem_mib = 4876
+load_s = 9.3
+s_per_clip = 3.234
+rtfx = 6.1
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hans"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hans"
+verdict = "sensible"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "Hans"
+verdict = "poor"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "sensible"

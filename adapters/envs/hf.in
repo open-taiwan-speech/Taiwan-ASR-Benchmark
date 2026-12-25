@@ -1,0 +1,9 @@
+# Transformers-native models and faster-whisper. Edit this file, then run: bash adapters/envs/hf.sh --compile
+torch==2.16.0
+torchaudio==2.11.1
+transformers[audio]==5.27.1
+accelerate
+faster-whisper==1.2.1
+soundfile
+sentencepiece
+protobuf

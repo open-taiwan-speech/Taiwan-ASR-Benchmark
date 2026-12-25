@@ -1,0 +1,71 @@
+name = "firered-asr2-aed"
+model_id = "FireRedTeam/FireRedASR2-AED"
+revision = "2304afed56eacfee6256dee5937ed22ffa0b64ec"
+adapter = "adapters.firered_asr2"
+env = "firered"
+access = "open-weights"
+license = "Apache-2.0"
+gated = false
+params_b = 1.18
+output_script = "Hans"
+max_audio_s = 60
+long_form = "None: the adapter decodes the whole clip in one pass. The vendor supports up to 60 s; longer input may hallucinate, and over 200 s breaks the positional encoding."
+no_hint_language = ""
+caveats = [
+    "Only the ASR model runs, through the vendor's FireRedAsr2 API: no FireRedVAD, FireRedLID or FireRedPunc. Output has no punctuation and is lower-case, as that API returns it.",
+    "The model takes no language or prompt setting. Every clip is decoded the same way, with or without the hint.",
+    "Taigi speech comes out as Hokkien written in Simplified Han characters, not as a Mandarin translation, so its Hokkien wording counts as errors against the Mandarin-rendering references. Numbers come out as spoken Chinese numerals.",
+    "The vendor's file loader reads only WAV. The adapter reads each FLAC clip as 16-bit samples in memory and passes them as the vendor's own FireRedAsr2System does, so the samples are unchanged.",
+    "Decoding follows the Python API in the vendor README, which matches the FireRedAsr2Config defaults. The README's example shell script also caps output at 300 tokens (decode_max_len) and batches 64 clips.",
+    "Environment follows the vendor pyproject pins (torch 2.10.0, transformers 5.1.0, numpy 2.4.2) on Python 3.12, with torch from PyPI (CUDA 12.8) because the cu118 index it names has no torch 2.10.0. kaldi-native-fbank 1.22.3 and peft 0.18.1 are added: the code imports them and the pyproject omits them.",
+]
+
+[decoding]
+dtype = "float32"
+beam_size = 3
+nbest = 1
+decode_max_len = 0         # 0: up to one token per encoder frame
+softmax_smoothing = 1.25
+aed_length_penalty = 0.6
+eos_penalty = 1.0
+
+[languages.zh-TW]
+support = "supported"
+model_language = ""
+
+[languages.nan-TW]
+support = "supported"
+model_language = ""
+note = "The vendor lists Minnan among its 20+ supported Chinese dialects, though none of its 19 dialect test sets is Minnan. There is no language setting."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = ""
+note = "Hakka is not among the listed dialects. Decoded like every other clip."
+
+[languages.en]
+support = "supported"
+model_language = ""
+
+[contamination]
+flag = "unknown"
+basis = "Undisclosed industrial training corpus (docs/research/04-models.md, section 3)."
+
+[[components]]
+kind = "git"
+source = "https://github.com/FireRedTeam/FireRedASR2S"
+revision = "4e7d9aaf4482a47cec1724807026b9b151926eb5"
+purpose = "Vendor inference code: fbank features with the model's CMVN, model classes, tokenizer and beam search."
+
+[smoke]
+date = "2026-12-25"
+hardware = "NVIDIA GeForce RTX 3090, 24576 MiB"
+clips = 20
+peak_gpu_mem_mib = 5634
+load_s = 31.3
+s_per_clip = 1.792
+rtfx = 11.02
+languages.zh-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "sensible" }
+languages.nan-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "sensible" }
+languages.hak-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "poor" }
+languages.en = { clips = 5, nonempty = 5, script = "Latn", verdict = "sensible" }

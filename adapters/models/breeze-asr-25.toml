@@ -1,0 +1,84 @@
+name = "breeze-asr-25"
+model_id = "MediaTek-Research/Breeze-ASR-25"
+revision = "cffe7ccb404d025296a00758d0a33468bec3a9d0"
+adapter = "adapters.whisper_hf"
+env = "hf"
+access = "open-weights"
+license = "Apache-2.0"
+gated = false
+params_b = 1.543
+output_script = "Hant"
+max_audio_s = 30
+long_form = "None: a clip longer than 30 s gets an error instead of a transcript."
+no_hint_language = ""
+caveats = [
+    "Decoding follows the card's Transformers recipe: greedy, return_timestamps on, one 30 s window, no prompt. Timestamp tokens are dropped from the text.",
+    "Whisper has no Taigi or Hakka token: the adapter passes zh for nan-TW and hak-TW. With the hint withheld, Whisper detects the language itself.",
+    "Weights are stored in bfloat16 and run in float16. The snapshot also holds optimizer and scheduler state, which the adapter never loads.",
+    "With timestamps on, the model emits segments with no space between them, so English sentences can run together at segment boundaries (the raw text is kept).",
+]
+
+[decoding]
+dtype = "float16"
+task = "transcribe"
+num_beams = 1
+do_sample = false
+return_timestamps = true
+max_length = 448
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh"
+note = "Optimised for Taiwan Mandarin and Mandarin-English code-switching."
+
+[languages.nan-TW]
+support = "unsupported"
+model_language = "zh"
+note = "No Taigi training data; decoded as zh."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = "zh"
+note = "No Hakka training data; decoded as zh."
+
+[languages.en]
+support = "supported"
+model_language = "en"
+note = "Trained on CommonVoice 17 English and code-switched speech."
+
+[contamination]
+flag = "clean"
+basis = "Fine-tune data fully listed: synthetic Mandarin (FineWeb2 text, BreezyVoice TTS), CommonVoice 17 English, NTU ML2021. No broadcast or YouTube TV data. The large-v2 base was trained on undisclosed web audio."
+
+[smoke]
+date = "2026-12-25"
+hardware = "1x RTX 3090 24 GB"
+clips = 20
+peak_gpu_mem_mib = 3832
+load_s = 55.8
+s_per_clip = 1.816
+rtfx = 10.87
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "sensible"

@@ -1,0 +1,86 @@
+name = "nutn-taiwanese-v0-5"
+model_id = "NUTN-KWS/Whisper-Taiwanese-model-v0.5"
+revision = "5e4d8823fe7efe25ecfc4d3a548b45022710ebef"
+adapter = "adapters.whisper_hf"
+env = "hf"
+access = "open-weights"
+license = "CC-BY-NC-4.0"
+license_note = "Non-commercial use only."
+gated = false
+params_b = 0.809
+output_script = "Hant"
+max_audio_s = 30
+long_form = "None: a clip longer than 30 s gets an error instead of a transcript."
+no_hint_language = ""
+caveats = [
+    "Decoding follows the card's recipe (language zh, task transcribe) with Transformers defaults otherwise: greedy, one 30 s window, no timestamps, no prompt.",
+    "Whisper has no Taigi or Hakka token: the adapter passes zh for nan-TW and hak-TW. With the hint withheld, Whisper detects the language itself.",
+    "Weights are stored in float32 and run in float16.",
+    "Writes Han characters, mostly Mandarin with some Taigi-specific characters and full-width punctuation, never romanisation; the card does not name an orthography. So it can be scored against Mandarin renderings, but scores will mix translation and orthography gaps.",
+    "On the smoke set the output was unusable even for Taigi: hypotheses far shorter than the audio and mostly unrelated. float32 and the card's own pipeline call gave the same result, and cutting audio to 10 s pieces helped only slightly, so this is the model on broadcast speech, not the adapter. It was fine-tuned on about 90 h of teaching material.",
+]
+
+[decoding]
+dtype = "float16"
+task = "transcribe"
+num_beams = 1
+do_sample = false
+return_timestamps = false
+max_length = 448
+
+[languages.zh-TW]
+support = "unsupported"
+model_language = "zh"
+note = "The card's language tags are en and zh, the Whisper tokens it decodes with, but it claims only Taigi recognition."
+
+[languages.nan-TW]
+support = "supported"
+model_language = "zh"
+note = "The model's purpose, decoded with the zh token as the card does."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = "zh"
+note = "No Hakka training data is claimed; decoded as zh."
+
+[languages.en]
+support = "unsupported"
+model_language = "en"
+note = "The card claims only Taigi recognition; the large-v3-turbo base supports English."
+
+[contamination]
+flag = "low"
+basis = "Fine-tune data: about 90 h of JEN-PIN teaching materials, student learning data and the Ministry of Education Taigi dictionary. The large-v3-turbo base was trained on undisclosed web audio."
+
+[smoke]
+date = "2026-12-26"
+hardware = "1x RTX 3090 24 GB"
+clips = 20
+peak_gpu_mem_mib = 2072
+load_s = 47.6
+s_per_clip = 0.494
+rtfx = 39.92
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "poor"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "poor"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "garbage"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "garbage"
