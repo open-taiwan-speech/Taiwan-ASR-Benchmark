@@ -396,6 +396,38 @@ def test_registry_files_hold_no_han_text_outside_decoding_settings():
         assert not smoke.HAN.search(json.dumps(record, ensure_ascii=False)), f"{name}.toml contains Han characters"
 
 
+def test_entries_that_share_weights_are_one_reference_and_its_labelled_experiments():
+    for reference, experiments in _references_and_experiments():
+        for experiment in experiments:
+            assert experiment.name.startswith(reference.name + "-"), f"{experiment.name} must extend {reference.name}"
+
+
+def test_experiments_claim_the_same_support_as_their_reference():
+    for reference, experiments in _references_and_experiments():
+        claims = _support(reference)
+        for experiment in experiments:
+            assert _support(experiment) == claims, f"{experiment.name} changes the support {reference.name} claims"
+
+
+EXPERIMENT = "Experiment, not the reference recipe."
+
+
+def _references_and_experiments() -> list[tuple[registry.Model, list[registry.Model]]]:
+    groups: dict[tuple[str, str], list[registry.Model]] = {}
+    for model in registry.load_all():
+        groups.setdefault((model.model_id, model.revision), []).append(model)
+    pairs = []
+    for models in groups.values():
+        references = [m for m in models if not m.caveats or not m.caveats[0].startswith(EXPERIMENT)]
+        assert len(references) == 1, f"{[m.name for m in models]} run the same weights; exactly one is the reference"
+        pairs.append((references[0], [m for m in models if m is not references[0]]))
+    return pairs
+
+
+def _support(model: registry.Model) -> dict[str, str]:
+    return {code: language.support for code, language in model.languages.items()}
+
+
 def test_list_shows_claimed_support_next_to_the_smoke_verdict(models_dir, capsys):
     smoke_run = """
 [smoke]

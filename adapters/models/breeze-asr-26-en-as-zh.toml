@@ -1,0 +1,50 @@
+name = "breeze-asr-26-en-as-zh"
+model_id = "MediaTek-Research/Breeze-ASR-26"
+revision = "7b992682e7f5ceedd0a41ebec240f01ba469d19e"
+adapter = "adapters.whisper_hf"
+env = "hf"
+access = "open-weights"
+license = "Apache-2.0"
+gated = false
+params_b = 1.543
+output_script = "Hant"
+max_audio_s = 30
+long_form = "None: a clip longer than 30 s gets an error instead of a transcript."
+no_hint_language = ""
+caveats = [
+    "Experiment, not the reference recipe. The owner asked whether the language token changes this model's English result. The fine-tune tagged every training example zh: unforced, the model picks zh for English clips too (579 of 583). This entry sends English clips that token.",
+    "Only difference from breeze-asr-26: English clips are sent zh instead of en. Mandarin, Taigi and Hakka clips get zh, as in the reference, and decoding is greedy, so only the English cell can differ, and only English was run.",
+    "English is not a claimed language. Sent zh, the model wrote no English: of 583 English clips, 568 came out as a Mandarin translation, 13 as a repetition loop and 2 mixed. WER 100.5% against 97.6% for the reference; the paired interval (-13.0 to +18.8 points) holds no measurable difference.",
+    "Taigi audio comes out as a Mandarin rendering in Han characters, not Taigi orthography; the card says so.",
+    "The model card gives no inference code, so decoding is the plain Transformers default: greedy, one 30 s window, no timestamps, no prompt.",
+    "Weights are stored in float32 and run in float16.",
+]
+
+[decoding]
+dtype = "float16"
+task = "transcribe"
+num_beams = 1
+do_sample = false
+return_timestamps = false
+max_length = 448
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh"
+
+[languages.nan-TW]
+support = "supported"
+model_language = "zh"
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = "zh"
+
+[languages.en]
+support = "unsupported"
+model_language = "zh"
+note = "Sent zh, the token the fine-tune used for every example; the reference sends en. Output is a Mandarin translation, not English text."
+
+[contamination]
+flag = "unknown"
+basis = "About 10,000 h of synthetic Taigi speech; the text source and the TTS training data are not disclosed. The large-v2 base was trained on undisclosed web audio."

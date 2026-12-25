@@ -14,9 +14,10 @@ no_hint_language = ""
 caveats = [
     "Taigi audio comes out as a Mandarin rendering in Han characters, not Taigi orthography; the card says so.",
     "The model card gives no inference code, so decoding is the plain Transformers default: greedy, one 30 s window, no timestamps, no prompt.",
-    "Whisper has no Taigi or Hakka token: the adapter passes zh for nan-TW and hak-TW. With the hint withheld, Whisper detects the language itself.",
-    "Upstream discussion 4 reports 320 of 1259 tensors all zero and empty output. Not reproduced at this revision: 0 of 1259 tensors are all zero, encoder layers 11-19 hold trained weights, and 20 of 20 smoke clips returned text.",
-    "English is not a claimed language: forced to en, the model mostly translates into Mandarin, and one of 5 smoke clips looped to the token limit.",
+    "Whisper has no Taigi or Hakka token: the adapter passes zh for nan-TW and hak-TW.",
+    "The fine-tune tagged every training example zh and transcribe, after a doubled start token: unforced, the model writes a second start token (mean P 0.988 to 0.9996 per language, 60 clips each), then zh (P 1.00 among language tokens, English clips included), then transcribe. Transformers detects the language at the step after one start token, where all language tokens together hold under 1%, so with the hint withheld it picks zh for only 31 of 60 Mandarin, 10 of 60 Taigi and 7 of 60 Hakka clips. The output stays Mandarin either way; see breeze-asr-26-autodetect.",
+    "Upstream discussion 4 reports 320 of 1259 tensors all zero and empty output. Not true of this revision: both shards match the Hub's LFS sha256, 0 of 1259 tensors are all zero, none hold NaN or Inf, every encoder and decoder layer (11-19 included) differs from the large-v2 base by 4 to 7%, and 20 of 20 smoke clips returned text.",
+    "English is not a claimed language, and the fine-tune data holds none. On the 583 English clips the language sent changes what comes out but not the score. Sent en (this entry), the model wrote English for 110, a Mandarin translation for 181, a mix for 201 and a repetition loop for 91: WER 97.6%. Sent zh, a translation for 568 and English for none: 100.5% (breeze-asr-26-en-as-zh). Sent nothing, English for 61: 102.1% (breeze-asr-26-autodetect). Neither difference is measurable (paired 95% intervals -13.0 to +18.8 and -0.9 to +9.9 points).",
     "Weights are stored in float32 and run in float16.",
 ]
 
@@ -46,7 +47,7 @@ note = "No Hakka training data is claimed; decoded as zh."
 [languages.en]
 support = "unsupported"
 model_language = "en"
-note = "Not in the card's languages; the large-v2 base supports it."
+note = "Not claimed, and no English in the fine-tune data. en is English's own token, which the large-v2 base supports. Output is mostly a Mandarin translation or a repetition loop; 110 of 583 clips came out as English text."
 
 [contamination]
 flag = "unknown"

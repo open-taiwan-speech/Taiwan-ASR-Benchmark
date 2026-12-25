@@ -1,0 +1,52 @@
+name = "breeze-asr-26-autodetect"
+model_id = "MediaTek-Research/Breeze-ASR-26"
+revision = "7b992682e7f5ceedd0a41ebec240f01ba469d19e"
+adapter = "adapters.whisper_hf"
+env = "hf"
+access = "open-weights"
+license = "Apache-2.0"
+gated = false
+params_b = 1.543
+output_script = "Hant"
+max_audio_s = 30
+long_form = "None: a clip longer than 30 s gets an error instead of a transcript."
+no_hint_language = ""
+caveats = [
+    "Experiment, not the reference recipe. No language is sent for any clip. This is what the snapshot's generation_config.json does when the caller passes none: forced_decoder_ids [[1, null], [2, 50359]] leave the language open and fix the task to transcribe.",
+    "Only difference from breeze-asr-26: every clip is sent no language, so Transformers picks the most likely of Whisper's 99 language tokens at the first decoding step and decodes with it.",
+    "The fine-tune left that step nearly empty: after the start token the model puts on average 98.8 to 99.96% of its probability on a second start token and under 1% on all language tokens together (probe, 60 clips per language). The token Transformers picks from that remainder is often unrelated to the audio.",
+    "English is not a claimed language. Of the 583 English clips, detection picked en for 297, zh for none and 28 unrelated languages for the rest. The model wrote English for 61, a Mandarin translation for 328, a mix for 120 and a repetition loop for 74. WER 102.1% against 97.6% for the reference; the paired interval (-0.9 to +9.9 points) holds no measurable difference.",
+    "Only English was run in full. On 60 clips each of Mandarin, Taigi and Hakka every output stayed Mandarin, and no score moved measurably: zh-TW +0.48, nan-TW +0.41 and hak-TW +8.8 points, every interval across zero.",
+    "Taigi audio comes out as a Mandarin rendering in Han characters, not Taigi orthography; the card says so.",
+    "The model card gives no inference code, so decoding is the plain Transformers default: greedy, one 30 s window, no timestamps, no prompt.",
+    "Weights are stored in float32 and run in float16.",
+]
+
+[decoding]
+dtype = "float16"
+task = "transcribe"
+num_beams = 1
+do_sample = false
+return_timestamps = false
+max_length = 448
+
+[languages.zh-TW]
+support = "supported"
+model_language = ""
+
+[languages.nan-TW]
+support = "supported"
+model_language = ""
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = ""
+
+[languages.en]
+support = "unsupported"
+model_language = ""
+note = "Nothing sent; detection picked en for 297 of 583 English clips and an unrelated language for the rest."
+
+[contamination]
+flag = "unknown"
+basis = "About 10,000 h of synthetic Taigi speech; the text source and the TTS training data are not disclosed. The large-v2 base was trained on undisclosed web audio."
