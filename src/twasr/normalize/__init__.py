@@ -8,7 +8,7 @@ script tables. Any change to their output is a new version.
 from twasr.normalize.english import normalize_english, tokenize_english
 from twasr.normalize.han import ScriptCounts, normalize_han, script_counts, tokenize_han
 
-__version__ = "twasr-norm-1.0"
+__version__ = "twasr-norm-1.1"
 
 __all__ = [
     "ScriptCounts",

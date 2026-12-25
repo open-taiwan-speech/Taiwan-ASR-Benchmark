@@ -44,7 +44,7 @@ Hugging Face 資料集的條件：
 | 台語 | `nan-TW` | 語音 → 華語文字 | CER | chrF |
 | 客語 | `hak-TW` | 語音 → 華語文字 | CER | chrF |
 
-- 各語言分開報告，不做跨語言總分。95% 信賴區間以「集」為單位做 bootstrap。
+- 各語言分開報告，不做跨語言總分。近似 95% 區間以「集」為區塊計算，比較兩個系統時另附符號翻轉檢定（見 `docs/scoring.md`）。
 - 每一句的 `reference_type` 欄位標明參考答案是 `verbatim` 還是 `mandarin_rendering`，之後加入台文／客語漢字逐字稿時不必改結構。
 - Normalization 九個步驟見 `research/03-methodology.md` 第 8 節，版本釘在 `twasr.normalize.__version__`，結果檔會記錄該版本。
 - 音檔：16 kHz 單聲道 FLAC，Parquet。片段 5–30 秒。原始文字照存，計分時才正規化。

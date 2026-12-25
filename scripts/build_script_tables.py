@@ -5,6 +5,8 @@ OpenCC's character tables say so: a Simplified character whose Traditional candi
 do not include itself (国 -> 國) is Simplified-only, and a Traditional character whose
 Simplified candidates do not include itself (國 -> 国) is Traditional-only. Characters
 listed as their own candidate (台 -> 臺 檯 颱 台, 於 -> 于 於) are valid in both scripts.
+OpenCC's base Traditional is not Taiwan's, so Simplified-only characters that Taiwan writes
+(群, 床) are listed under written_in_taiwan instead and count for neither script.
 
 The wheel ships the tables compiled; its own opencc_dict tool turns them back into text.
 Run with `uv run python scripts/build_script_tables.py` after changing the opencc pin.
@@ -20,6 +22,8 @@ import opencc
 
 OPENCC_DIR = Path(opencc.__file__).parent / "clib"
 OUTPUT = Path(__file__).resolve().parents[1] / "src" / "twasr" / "normalize" / "script_chars.json"
+# These four are changed by s2tw yet appear in Taiwan broadcast subtitles.
+WRITTEN_IN_TAIWAN = set("庄晒霉祢")
 
 
 def only_in_one_script(dictionaries: list[str]) -> set[str]:
@@ -51,11 +55,14 @@ def only_in_one_script(dictionaries: list[str]) -> set[str]:
 def main() -> None:
     traditional = only_in_one_script(["TSCharacters", "TSCharactersExt"])
     simplified = only_in_one_script(["STCharacters"])
+    s2tw = opencc.OpenCC("s2tw")
+    taiwan = {char for char in simplified if s2tw.convert(char) == char} | WRITTEN_IN_TAIWAN
     ambiguous = traditional & simplified
     tables = {
         "opencc": version("opencc"),
         "traditional_only": "".join(sorted(traditional - ambiguous)),
-        "simplified_only": "".join(sorted(simplified - ambiguous)),
+        "simplified_only": "".join(sorted(simplified - ambiguous - taiwan)),
+        "written_in_taiwan": "".join(sorted(taiwan - ambiguous)),
     }
     OUTPUT.write_text(json.dumps(tables, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{len(tables['traditional_only'])} traditional-only, {len(tables['simplified_only'])} simplified-only")

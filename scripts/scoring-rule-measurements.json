@@ -1,0 +1,2487 @@
+{
+  "measured_at_utc": "2026-12-25T16:20:49.792472+00:00",
+  "baseline_version": "twasr-norm-1.0",
+  "baseline_commit": "caf3a6b82255b075ae70a6466fcca28735f51752",
+  "current_version": "twasr-norm-1.1",
+  "installed_versions": {
+    "kaldialign": "0.12.0",
+    "rapidfuzz": "4.0.1",
+    "sacrebleu": "2.6.0",
+    "wetext": "0.1.8",
+    "opencc": "1.4.2",
+    "regex": "2026.12.23"
+  },
+  "baseline_definition": "unchanged vendored Open ASR normalisers + v1.0 filler removal + plain Levenshtein",
+  "corpora": [
+    {
+      "manifest": "MODEL_openai-whisper-large-v3_DATASET_hf-audio-open-asr-leaderboard_librispeech_test.clean.jsonl",
+      "sha256": "ecfe433bd9ac37dfed92d280edf196aca9ce8a279a2c9ca0e22f5f9971038e39",
+      "bytes": 870012,
+      "unchanged_during_read": true,
+      "model_label_from_filename": "openai-whisper-large-v3",
+      "model_provenance": "filename label only; model identity and revision are not recorded in the manifest",
+      "model_revision": null,
+      "coverage": "all rows present in this local manifest; dataset revision and expected split IDs unavailable",
+      "unique_audio_ids": 2620,
+      "empty_hypotheses": 0,
+      "duration_seconds": 19452.480625,
+      "language": "en",
+      "reference_type": "verbatim",
+      "utterances": 2620,
+      "before": {
+        "substitutions": 711,
+        "deletions": 227,
+        "insertions": 110,
+        "reference_length": 53000,
+        "errors": 1048,
+        "error_rate": 0.019773584905660377
+      },
+      "after": {
+        "substitutions": 612,
+        "deletions": 163,
+        "insertions": 73,
+        "reference_length": 53000,
+        "error_rate": 0.016,
+        "errors": 848
+      },
+      "delta_percentage_points": -0.37735849056603765,
+      "changed_normalized_references": 6,
+      "changed_normalized_hypotheses": 6,
+      "stages": {
+        "old_normalizer_compound_alignment": {
+          "substitutions": 612,
+          "deletions": 163,
+          "insertions": 73,
+          "reference_length": 53000,
+          "errors": 848,
+          "error_rate": 0.016
+        }
+      }
+    },
+    {
+      "manifest": "MODEL_openai-whisper-large-v3_DATASET_hf-audio-open-asr-leaderboard-multilingual-datasets_fleurs_zh_test.jsonl",
+      "sha256": "d41844c07b515f887ffb230d34f98ed2cc45e799bc760d759a50bb509643128a",
+      "bytes": 329790,
+      "unchanged_during_read": true,
+      "model_label_from_filename": "openai-whisper-large-v3",
+      "model_provenance": "filename label only; model identity and revision are not recorded in the manifest",
+      "model_revision": null,
+      "coverage": "all rows present in this local manifest; dataset revision and expected split IDs unavailable",
+      "unique_audio_ids": 945,
+      "empty_hypotheses": 0,
+      "duration_seconds": 11065.18,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 945,
+      "before": {
+        "substitutions": 966,
+        "deletions": 203,
+        "insertions": 174,
+        "reference_length": 34116,
+        "errors": 1343,
+        "error_rate": 0.03936569351623871
+      },
+      "after": {
+        "substitutions": 967,
+        "deletions": 198,
+        "insertions": 168,
+        "reference_length": 34113,
+        "error_rate": 0.03907601207750711,
+        "errors": 1333
+      },
+      "delta_percentage_points": -0.028968143873159963,
+      "changed_normalized_references": 105,
+      "changed_normalized_hypotheses": 105,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 967,
+          "deletions": 198,
+          "insertions": 168,
+          "reference_length": 34113,
+          "errors": 1333,
+          "error_rate": 0.03907601207750711
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 967,
+          "deletions": 198,
+          "insertions": 168,
+          "reference_length": 34113,
+          "errors": 1333,
+          "error_rate": 0.03907601207750711
+        }
+      }
+    }
+  ],
+  "synthetic": [
+    {
+      "issue": "compound",
+      "synthetic_reference": "come tomorrow",
+      "synthetic_hypothesis": "come to morrow",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "en",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 1,
+        "reference_length": 2,
+        "errors": 2,
+        "error_rate": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": -100.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "old_normalizer_compound_alignment": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "compound",
+      "synthetic_reference": "ask anyone",
+      "synthetic_hypothesis": "ask any one",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "en",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 1,
+        "reference_length": 2,
+        "errors": 2,
+        "error_rate": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": -100.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "old_normalizer_compound_alignment": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "oclock",
+      "synthetic_reference": "meet at 5 o'clock",
+      "synthetic_hypothesis": "meet at five oclock",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "en",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 2,
+        "error_rate": 0.5
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": -50.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "old_normalizer_compound_alignment": {
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 2,
+          "error_rate": 0.5
+        }
+      }
+    },
+    {
+      "issue": "oclock_false_match",
+      "synthetic_reference": "5 o'clock",
+      "synthetic_hypothesis": "50 clock",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "en",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "after": {
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "error_rate": 1.0,
+        "errors": 2
+      },
+      "delta_percentage_points": 100.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "old_normalizer_compound_alignment": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "width_case",
+      "synthetic_reference": "ＨＥＬＬＯ",
+      "synthetic_hypothesis": "hello",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "en",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 1,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 1,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "old_normalizer_compound_alignment": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 1,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "roc_year",
+      "synthetic_reference": "民國114年",
+      "synthetic_hypothesis": "民國一百一十四年",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 2,
+        "reference_length": 6,
+        "errors": 4,
+        "error_rate": 0.6666666666666666
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 8,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": -66.66666666666666,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 8,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 8,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "roc_year_digits",
+      "synthetic_reference": "114年",
+      "synthetic_hypothesis": "一一四年",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 2,
+        "error_rate": 0.5
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": -50.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 1,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "western_year",
+      "synthetic_reference": "2026年",
+      "synthetic_hypothesis": "二零二六年",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 5,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 5,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 5,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 5,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "separators",
+      "synthetic_reference": "1,000",
+      "synthetic_hypothesis": "一千",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 2,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 3,
+        "error_rate": 0.75
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": -75.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "classifier",
+      "synthetic_reference": "24個",
+      "synthetic_hypothesis": "二十四個",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "percentage",
+      "synthetic_reference": "3.5%",
+      "synthetic_hypothesis": "百分之三點五",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "two_variant",
+      "synthetic_reference": "兩個",
+      "synthetic_hypothesis": "二個",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "errors": 1,
+        "error_rate": 0.5
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": -50.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "number_difference",
+      "synthetic_reference": "114年",
+      "synthetic_hypothesis": "115年",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 3,
+        "deletions": 0,
+        "insertions": 2,
+        "reference_length": 4,
+        "errors": 5,
+        "error_rate": 1.25
+      },
+      "after": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.16666666666666666,
+        "errors": 1
+      },
+      "delta_percentage_points": -108.33333333333333,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        }
+      }
+    },
+    {
+      "issue": "percentage_difference",
+      "synthetic_reference": "3.5%",
+      "synthetic_hypothesis": "35%",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "errors": 1,
+        "error_rate": 0.16666666666666666
+      },
+      "after": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.16666666666666666,
+        "errors": 1
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        }
+      }
+    },
+    {
+      "issue": "retained_filler",
+      "synthetic_reference": "嗯我知道",
+      "synthetic_hypothesis": "我知道",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 4,
+        "error_rate": 0.25,
+        "errors": 1
+      },
+      "delta_percentage_points": 25.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "retained_negation",
+      "synthetic_reference": "我唔去",
+      "synthetic_hypothesis": "我去",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.3333333333333333,
+        "errors": 1
+      },
+      "delta_percentage_points": 33.33333333333333,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "variant",
+      "synthetic_reference": "台灣裡面",
+      "synthetic_hypothesis": "臺灣裏面",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "taiwan_variant",
+      "synthetic_reference": "看著他",
+      "synthetic_hypothesis": "看着他",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 1,
+        "error_rate": 0.3333333333333333
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": -33.33333333333333,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 1,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 1,
+          "error_rate": 0.3333333333333333
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "width_case",
+      "synthetic_reference": "使用ＡＩ",
+      "synthetic_hypothesis": "使用ai",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 0,
+        "error_rate": 0.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.0,
+        "errors": 0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "particle",
+      "synthetic_reference": "你來吧",
+      "synthetic_hypothesis": "你來",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "zh-TW",
+      "reference_type": "verbatim",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 1,
+        "error_rate": 0.3333333333333333
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.3333333333333333,
+        "errors": 1
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 1,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 1,
+          "error_rate": 0.3333333333333333
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 1,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 1,
+          "error_rate": 0.3333333333333333
+        }
+      }
+    },
+    {
+      "issue": "roc_year",
+      "synthetic_reference": "民國114年",
+      "synthetic_hypothesis": "民國一百一十四年",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 2,
+        "reference_length": 6,
+        "errors": 4,
+        "error_rate": 0.6666666666666666,
+        "chrf": 0.1659125188536953
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 8,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": -66.66666666666666,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 8,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 8,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "roc_year_digits",
+      "synthetic_reference": "114年",
+      "synthetic_hypothesis": "一一四年",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 2,
+        "error_rate": 0.5,
+        "chrf": 0.20833333333333331
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": -50.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 1,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "western_year",
+      "synthetic_reference": "2026年",
+      "synthetic_hypothesis": "二零二六年",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 5,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 5,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 5,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 5,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "separators",
+      "synthetic_reference": "1,000",
+      "synthetic_hypothesis": "一千",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 2,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 3,
+        "error_rate": 0.75,
+        "chrf": 0.1388888888888889
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": -75.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "classifier",
+      "synthetic_reference": "24個",
+      "synthetic_hypothesis": "二十四個",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "percentage",
+      "synthetic_reference": "3.5%",
+      "synthetic_hypothesis": "百分之三點五",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "two_variant",
+      "synthetic_reference": "兩個",
+      "synthetic_hypothesis": "二個",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "errors": 1,
+        "error_rate": 0.5,
+        "chrf": 0.25
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": -50.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "number_difference",
+      "synthetic_reference": "114年",
+      "synthetic_hypothesis": "115年",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 3,
+        "deletions": 0,
+        "insertions": 2,
+        "reference_length": 4,
+        "errors": 5,
+        "error_rate": 1.25,
+        "chrf": 0.056818181818181816
+      },
+      "after": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.16666666666666666,
+        "errors": 1,
+        "chrf": 0.37777777777777777
+      },
+      "delta_percentage_points": -108.33333333333333,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        }
+      }
+    },
+    {
+      "issue": "percentage_difference",
+      "synthetic_reference": "3.5%",
+      "synthetic_hypothesis": "35%",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "errors": 1,
+        "error_rate": 0.16666666666666666,
+        "chrf": 0.37777777777777777
+      },
+      "after": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.16666666666666666,
+        "errors": 1,
+        "chrf": 0.37777777777777777
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        }
+      }
+    },
+    {
+      "issue": "retained_filler",
+      "synthetic_reference": "嗯我知道",
+      "synthetic_hypothesis": "我知道",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 4,
+        "error_rate": 0.25,
+        "errors": 1,
+        "chrf": 0.6886227544910178
+      },
+      "delta_percentage_points": 25.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "retained_negation",
+      "synthetic_reference": "我唔去",
+      "synthetic_hypothesis": "我去",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.3333333333333333,
+        "errors": 1,
+        "chrf": 0.3571428571428571
+      },
+      "delta_percentage_points": 33.33333333333333,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "variant",
+      "synthetic_reference": "台灣裡面",
+      "synthetic_hypothesis": "臺灣裏面",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "taiwan_variant",
+      "synthetic_reference": "看著他",
+      "synthetic_hypothesis": "看着他",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 1,
+        "error_rate": 0.3333333333333333,
+        "chrf": 0.2222222222222222
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": -33.33333333333333,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 1,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 1,
+          "error_rate": 0.3333333333333333
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "width_case",
+      "synthetic_reference": "使用ＡＩ",
+      "synthetic_hypothesis": "使用ai",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "particle",
+      "synthetic_reference": "你來吧",
+      "synthetic_hypothesis": "你來",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "nan-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 1,
+        "error_rate": 0.3333333333333333,
+        "chrf": 0.6363636363636362
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.3333333333333333,
+        "errors": 1,
+        "chrf": 0.6363636363636362
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 1,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 1,
+          "error_rate": 0.3333333333333333
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 1,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 1,
+          "error_rate": 0.3333333333333333
+        }
+      }
+    },
+    {
+      "issue": "roc_year",
+      "synthetic_reference": "民國114年",
+      "synthetic_hypothesis": "民國一百一十四年",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 2,
+        "reference_length": 6,
+        "errors": 4,
+        "error_rate": 0.6666666666666666,
+        "chrf": 0.1659125188536953
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 8,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": -66.66666666666666,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 8,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 8,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "roc_year_digits",
+      "synthetic_reference": "114年",
+      "synthetic_hypothesis": "一一四年",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 2,
+        "error_rate": 0.5,
+        "chrf": 0.20833333333333331
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": -50.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 1,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "western_year",
+      "synthetic_reference": "2026年",
+      "synthetic_hypothesis": "二零二六年",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 5,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 5,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 5,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 5,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "separators",
+      "synthetic_reference": "1,000",
+      "synthetic_hypothesis": "一千",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 2,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 3,
+        "error_rate": 0.75,
+        "chrf": 0.1388888888888889
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": -75.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "classifier",
+      "synthetic_reference": "24個",
+      "synthetic_hypothesis": "二十四個",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "percentage",
+      "synthetic_reference": "3.5%",
+      "synthetic_hypothesis": "百分之三點五",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "two_variant",
+      "synthetic_reference": "兩個",
+      "synthetic_hypothesis": "二個",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "errors": 1,
+        "error_rate": 0.5,
+        "chrf": 0.25
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": -50.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "number_difference",
+      "synthetic_reference": "114年",
+      "synthetic_hypothesis": "115年",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 3,
+        "deletions": 0,
+        "insertions": 2,
+        "reference_length": 4,
+        "errors": 5,
+        "error_rate": 1.25,
+        "chrf": 0.056818181818181816
+      },
+      "after": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.16666666666666666,
+        "errors": 1,
+        "chrf": 0.37777777777777777
+      },
+      "delta_percentage_points": -108.33333333333333,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        }
+      }
+    },
+    {
+      "issue": "percentage_difference",
+      "synthetic_reference": "3.5%",
+      "synthetic_hypothesis": "35%",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "errors": 1,
+        "error_rate": 0.16666666666666666,
+        "chrf": 0.37777777777777777
+      },
+      "after": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 6,
+        "error_rate": 0.16666666666666666,
+        "errors": 1,
+        "chrf": 0.37777777777777777
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 6,
+          "errors": 1,
+          "error_rate": 0.16666666666666666
+        }
+      }
+    },
+    {
+      "issue": "retained_filler",
+      "synthetic_reference": "嗯我知道",
+      "synthetic_hypothesis": "我知道",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 4,
+        "error_rate": 0.25,
+        "errors": 1,
+        "chrf": 0.6886227544910178
+      },
+      "delta_percentage_points": 25.0,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "retained_negation",
+      "synthetic_reference": "我唔去",
+      "synthetic_hypothesis": "我去",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 2,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.3333333333333333,
+        "errors": 1,
+        "chrf": 0.3571428571428571
+      },
+      "delta_percentage_points": 33.33333333333333,
+      "changed_normalized_references": 1,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 2,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "variant",
+      "synthetic_reference": "台灣裡面",
+      "synthetic_hypothesis": "臺灣裏面",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 4,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 4,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "taiwan_variant",
+      "synthetic_reference": "看著他",
+      "synthetic_hypothesis": "看着他",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 1,
+        "error_rate": 0.3333333333333333,
+        "chrf": 0.2222222222222222
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": -33.33333333333333,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 1,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 1,
+          "error_rate": 0.3333333333333333
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "width_case",
+      "synthetic_reference": "使用ＡＩ",
+      "synthetic_hypothesis": "使用ai",
+      "expected_equivalent": true,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 0,
+        "error_rate": 0.0,
+        "chrf": 1.0
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.0,
+        "errors": 0,
+        "chrf": 1.0
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 0,
+          "error_rate": 0.0
+        }
+      }
+    },
+    {
+      "issue": "particle",
+      "synthetic_reference": "你來吧",
+      "synthetic_hypothesis": "你來",
+      "expected_equivalent": false,
+      "expectation_passed": true,
+      "language": "hak-TW",
+      "reference_type": "mandarin_rendering",
+      "utterances": 1,
+      "before": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 3,
+        "errors": 1,
+        "error_rate": 0.3333333333333333,
+        "chrf": 0.6363636363636362
+      },
+      "after": {
+        "substitutions": 0,
+        "deletions": 1,
+        "insertions": 0,
+        "reference_length": 3,
+        "error_rate": 0.3333333333333333,
+        "errors": 1,
+        "chrf": 0.6363636363636362
+      },
+      "delta_percentage_points": 0.0,
+      "changed_normalized_references": 0,
+      "changed_normalized_hypotheses": 0,
+      "stages": {
+        "current_number_rules_without_tw2t_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 1,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 1,
+          "error_rate": 0.3333333333333333
+        },
+        "current_han_rules_old_filler_deletion": {
+          "substitutions": 0,
+          "deletions": 1,
+          "insertions": 0,
+          "reference_length": 3,
+          "errors": 1,
+          "error_rate": 0.3333333333333333
+        }
+      }
+    }
+  ]
+}

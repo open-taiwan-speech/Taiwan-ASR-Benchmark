@@ -1,0 +1,554 @@
+{
+  "observed_at_utc": "2026-12-25T13:44:37.254954+00:00",
+  "unit": "cached_subtitle_cues_not_benchmark_utterances",
+  "languages": {
+    "zh-TW": {
+      "videos": 10,
+      "snapshots": [
+        {
+          "file": "cache/6FuNkDAf5mo/subtitles.zh.vtt",
+          "bytes": 29826,
+          "sha256": "6279fb4134e2770b31b5f7b4b37414a16bd068c48d220688e6675d98ba1245ed",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/9wj_XpKIyV0/subtitles.zh.vtt",
+          "bytes": 39632,
+          "sha256": "ea769258875f8aaefaec9b93873ff476144145762df36d6e5e350c74b4909a3d",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/CyDnQAoT1vc/subtitles.zh.vtt",
+          "bytes": 22215,
+          "sha256": "c8c1750805ccee41a5376c9dcffe42200a1830d45065e3b490b91b83d9ca241d",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/KdyS5_POtCA/subtitles.zh.vtt",
+          "bytes": 15650,
+          "sha256": "5a5456c6182d45d390667c7af778563d80afaab4f496f716567d1bd218f6c15b",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/LHg1No31S8Y/subtitles.zh.vtt",
+          "bytes": 45773,
+          "sha256": "ae445c615e0743aeb0617f9b22930a4ce73669cf024b48460e384027e7ba9d53",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/V-QgQZ1nV_4/subtitles.zh.vtt",
+          "bytes": 24265,
+          "sha256": "b0fdce4a8e66572c214626e0730dbbe6e2f9a1a2b5f486ca5cff36cb00a3fadb",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/gsHb2m1Zll4/subtitles.zh.vtt",
+          "bytes": 56414,
+          "sha256": "57b904ffb73fdedd10635afdcbefdd2e448e5b2968dcab19b7a387a79261ee22",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/olDyDWVZ0Uw/subtitles.zh.vtt",
+          "bytes": 29311,
+          "sha256": "9d56551efd8312f0b8c85a021efd5ca01739c3cf499228246f208e6d02f1176a",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/vA7BJAxuSbc/subtitles.zh.vtt",
+          "bytes": 14852,
+          "sha256": "6201756eb8e9dded5b638e2086d759d9d75e76b62cb79b3a84d9aa3e8c238eaa",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/w92wxoJ0ydI/subtitles.zh.vtt",
+          "bytes": 19364,
+          "sha256": "b43b98c48e551278cd37fc8232e5c095c866bdc9e8779529e62aeb4cbed4f990",
+          "unchanged_during_read": true
+        }
+      ],
+      "raw_characters": 47977,
+      "pattern_occurrences": {
+        "roc_year": 0,
+        "short_digit_year": 2,
+        "western_year_candidate": 33,
+        "digit_run": 197,
+        "long_digit_run": 63,
+        "percentage": 11,
+        "decimal": 21,
+        "thousands_separator": 2,
+        "date_candidate": 5,
+        "ordinal": 64,
+        "digit_measure": 17,
+        "latin_word": 80,
+        "editorial_bracket_span": 100,
+        "oclock": 0,
+        "latin_in_han": 79,
+        "fullwidth": 11
+      },
+      "character_occurrences": {
+        "兩": 57,
+        "两": 0,
+        "二": 41,
+        "幺": 0,
+        "一": 783,
+        "台": 56,
+        "臺": 0,
+        "裡": 167,
+        "裏": 0,
+        "著": 58,
+        "着": 0,
+        "呃": 0,
+        "嗯": 0,
+        "唔": 0,
+        "啊": 14,
+        "喔": 10,
+        "欸": 0,
+        "吧": 8,
+        "啦": 1,
+        "囉": 10,
+        "耶": 0
+      },
+      "cues": 4895,
+      "pattern_cues": {
+        "roc_year": 0,
+        "short_digit_year": 2,
+        "western_year_candidate": 32,
+        "digit_run": 144,
+        "long_digit_run": 61,
+        "percentage": 8,
+        "decimal": 21,
+        "thousands_separator": 1,
+        "date_candidate": 5,
+        "ordinal": 55,
+        "digit_measure": 16,
+        "latin_word": 68,
+        "editorial_bracket_span": 100,
+        "oclock": 0,
+        "latin_in_han": 67,
+        "fullwidth": 8
+      },
+      "character_cues": {
+        "兩": 57,
+        "两": 0,
+        "二": 40,
+        "幺": 0,
+        "一": 733,
+        "台": 55,
+        "臺": 0,
+        "裡": 167,
+        "裏": 0,
+        "著": 58,
+        "着": 0,
+        "呃": 0,
+        "嗯": 0,
+        "唔": 0,
+        "啊": 14,
+        "喔": 9,
+        "欸": 0,
+        "吧": 8,
+        "啦": 1,
+        "囉": 10,
+        "耶": 0
+      }
+    },
+    "en": {
+      "videos": 3,
+      "snapshots": [
+        {
+          "file": "cache/3W2YrUfMxIY/subtitles.en-US.vtt",
+          "bytes": 31489,
+          "sha256": "8b83f708472e8bdcd6a880f77e9c4b5efecb0d47432f45d28db6ff86267b6605",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/E_cGvcUsyaI/subtitles.en-US.vtt",
+          "bytes": 31485,
+          "sha256": "7842d30edb18b861b4781249aed3a1c7af0c0a1aa66b277b021ec62087595c04",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/wN3ZJPyOJdA/subtitles.en-US.vtt",
+          "bytes": 27377,
+          "sha256": "dfa7acc78f11c66bfd4a1d42ad6198edf56ae9662450807eaf6fcb972054754a",
+          "unchanged_during_read": true
+        }
+      ],
+      "raw_characters": 54056,
+      "pattern_occurrences": {
+        "roc_year": 0,
+        "short_digit_year": 0,
+        "western_year_candidate": 46,
+        "digit_run": 106,
+        "long_digit_run": 58,
+        "percentage": 6,
+        "decimal": 1,
+        "thousands_separator": 4,
+        "date_candidate": 0,
+        "ordinal": 0,
+        "digit_measure": 0,
+        "latin_word": 9589,
+        "editorial_bracket_span": 5,
+        "oclock": 0,
+        "latin_in_han": 0,
+        "fullwidth": 0
+      },
+      "character_occurrences": {
+        "兩": 0,
+        "两": 0,
+        "二": 0,
+        "幺": 0,
+        "一": 0,
+        "台": 0,
+        "臺": 0,
+        "裡": 0,
+        "裏": 0,
+        "著": 0,
+        "着": 0,
+        "呃": 0,
+        "嗯": 0,
+        "唔": 0,
+        "啊": 0,
+        "喔": 0,
+        "欸": 0,
+        "吧": 0,
+        "啦": 0,
+        "囉": 0,
+        "耶": 0
+      },
+      "cues": 1121,
+      "pattern_cues": {
+        "roc_year": 0,
+        "short_digit_year": 0,
+        "western_year_candidate": 41,
+        "digit_run": 88,
+        "long_digit_run": 53,
+        "percentage": 5,
+        "decimal": 1,
+        "thousands_separator": 4,
+        "date_candidate": 0,
+        "ordinal": 0,
+        "digit_measure": 0,
+        "latin_word": 1121,
+        "editorial_bracket_span": 5,
+        "oclock": 0,
+        "latin_in_han": 0,
+        "fullwidth": 0
+      },
+      "character_cues": {
+        "兩": 0,
+        "两": 0,
+        "二": 0,
+        "幺": 0,
+        "一": 0,
+        "台": 0,
+        "臺": 0,
+        "裡": 0,
+        "裏": 0,
+        "著": 0,
+        "着": 0,
+        "呃": 0,
+        "嗯": 0,
+        "唔": 0,
+        "啊": 0,
+        "喔": 0,
+        "欸": 0,
+        "吧": 0,
+        "啦": 0,
+        "囉": 0,
+        "耶": 0
+      }
+    },
+    "nan-TW": {
+      "videos": 10,
+      "snapshots": [
+        {
+          "file": "cache/A7MWY9lOn3E/subtitles.zh-TW.vtt",
+          "bytes": 15991,
+          "sha256": "aca325a0cd04c6755c8b77826f0fe7da3ed41bb44c0de1c0a77ef67cd6c64243",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/CS9gbgFOjDI/subtitles.zh-TW.vtt",
+          "bytes": 17438,
+          "sha256": "6a7131dc6c3273bf7ab88cc56a55d4bd669db1f1bab531925678eac6b8eff7a7",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/E5UG2XFAvDw/subtitles.zh-TW.vtt",
+          "bytes": 17850,
+          "sha256": "0d175c17610e2ffa1bea96e9d3cdb68d50cded7c881a4a94c223eb9da2ebe7d4",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/KRKnBpB00UU/subtitles.zh-TW.vtt",
+          "bytes": 18477,
+          "sha256": "164e4b1594ef20cd90cbcef39ed34d674612dd0059138c125b8422a098612036",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/YenAKXjslWk/subtitles.zh-TW.vtt",
+          "bytes": 16805,
+          "sha256": "7b376c5a9941e506d76533c7edaed77487cf159ec807a23432f52386486a2d57",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/byfTL4L2GYY/subtitles.zh-TW.vtt",
+          "bytes": 15934,
+          "sha256": "a42542deef1cf0f4716a00a69c34f8ae95cf0983eb0f6c225ac545a7973f26e4",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/i_e65cD7p7A/subtitles.zh-TW.vtt",
+          "bytes": 20454,
+          "sha256": "c86a016dae0342908b9391feca12e237db99f3349145422b930e7842e0912ac3",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/im1Pao8X05k/subtitles.zh-TW.vtt",
+          "bytes": 14117,
+          "sha256": "3c4fc01feffccb961e1efea1b753dd9e3c665844331a9ed43095e6d6aa6d0cae",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/xR-j-YZKLqE/subtitles.zh-TW.vtt",
+          "bytes": 17505,
+          "sha256": "aaf13bef5d7c6a9c7a2dd1145fc11b2eadd2cec89783498a56801eb0b49af8ff",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/zyQy2cHhrhw/subtitles.zh-TW.vtt",
+          "bytes": 17075,
+          "sha256": "e261f30815949871efc25e4652ce34a4c89baad12b32d2d20aff63c62fd23312",
+          "unchanged_during_read": true
+        }
+      ],
+      "raw_characters": 27658,
+      "pattern_occurrences": {
+        "roc_year": 0,
+        "short_digit_year": 18,
+        "western_year_candidate": 42,
+        "digit_run": 195,
+        "long_digit_run": 76,
+        "percentage": 12,
+        "decimal": 5,
+        "thousands_separator": 0,
+        "date_candidate": 6,
+        "ordinal": 36,
+        "digit_measure": 22,
+        "latin_word": 18,
+        "editorial_bracket_span": 23,
+        "oclock": 0,
+        "latin_in_han": 16,
+        "fullwidth": 2
+      },
+      "character_occurrences": {
+        "兩": 21,
+        "两": 0,
+        "二": 22,
+        "幺": 0,
+        "一": 415,
+        "台": 89,
+        "臺": 0,
+        "裡": 141,
+        "裏": 1,
+        "著": 26,
+        "着": 0,
+        "呃": 0,
+        "嗯": 0,
+        "唔": 0,
+        "啊": 17,
+        "喔": 9,
+        "欸": 0,
+        "吧": 4,
+        "啦": 27,
+        "囉": 1,
+        "耶": 0
+      },
+      "cues": 2824,
+      "pattern_cues": {
+        "roc_year": 0,
+        "short_digit_year": 18,
+        "western_year_candidate": 42,
+        "digit_run": 167,
+        "long_digit_run": 76,
+        "percentage": 11,
+        "decimal": 4,
+        "thousands_separator": 0,
+        "date_candidate": 6,
+        "ordinal": 34,
+        "digit_measure": 22,
+        "latin_word": 16,
+        "editorial_bracket_span": 23,
+        "oclock": 0,
+        "latin_in_han": 15,
+        "fullwidth": 1
+      },
+      "character_cues": {
+        "兩": 21,
+        "两": 0,
+        "二": 21,
+        "幺": 0,
+        "一": 385,
+        "台": 88,
+        "臺": 0,
+        "裡": 138,
+        "裏": 1,
+        "著": 25,
+        "着": 0,
+        "呃": 0,
+        "嗯": 0,
+        "唔": 0,
+        "啊": 16,
+        "喔": 7,
+        "欸": 0,
+        "吧": 4,
+        "啦": 26,
+        "囉": 1,
+        "耶": 0
+      }
+    },
+    "hak-TW": {
+      "videos": 9,
+      "snapshots": [
+        {
+          "file": "cache/F8QY8oPtM-Y/subtitles.zh-TW.vtt",
+          "bytes": 22078,
+          "sha256": "94027a3e4b9ce66764067210b593f19e6c9026868c373343221e1c056ce7eb9c",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/Lqvxe7WCLHI/subtitles.zh-TW.vtt",
+          "bytes": 22223,
+          "sha256": "fe7fa6e1f15d99b62240bc200063bc75c293a87fd5f5ae34e54e5958cc0b129d",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/Q0Do_tJmsX8/subtitles.zh-TW.vtt",
+          "bytes": 10208,
+          "sha256": "d64a4af26c01b5e3280adf70fc4a402567f5571ea78e89819849e03f0f3d5f6c",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/Rfyuzu1Zgj8/subtitles.zh-TW.vtt",
+          "bytes": 20604,
+          "sha256": "0bea2d82a4fa4f23eb6ee44e7fa3270e19e6c3f1719da2ad1f9c0d39b360ac32",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/nn7WZCnIeNg/subtitles.zh-TW.vtt",
+          "bytes": 27170,
+          "sha256": "85884d510b88868f06ac5b7874e03a8b4081c295cf7ec1ce63ece0701c0a11da",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/pX48VUVOTD4/subtitles.zh.vtt",
+          "bytes": 85270,
+          "sha256": "751036418b5992faab00171a4adcbea610990db3b6fe06893c762c20d0655843",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/qn6eBu5p8zk/subtitles.zh-TW.vtt",
+          "bytes": 18468,
+          "sha256": "0dbbdeacb002eea59d76a7264788a60ade395fa651a2ce37d0c80b4b5e8134b8",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/vGs003-AZZ0/subtitles.zh-TW.vtt",
+          "bytes": 22036,
+          "sha256": "c157f184926893081a6334a9aaf3e4e30c723b7552f80d9dcc7ba3489d6981eb",
+          "unchanged_during_read": true
+        },
+        {
+          "file": "cache/zCo8jLSZbw8/subtitles.zh-TW.vtt",
+          "bytes": 17552,
+          "sha256": "a2c753cf9b0638250167ed6b8798278f47e0951cfe8e6eede824df5c40a3db08",
+          "unchanged_during_read": true
+        }
+      ],
+      "raw_characters": 35917,
+      "pattern_occurrences": {
+        "roc_year": 3,
+        "short_digit_year": 17,
+        "western_year_candidate": 36,
+        "digit_run": 283,
+        "long_digit_run": 102,
+        "percentage": 16,
+        "decimal": 7,
+        "thousands_separator": 9,
+        "date_candidate": 17,
+        "ordinal": 49,
+        "digit_measure": 49,
+        "latin_word": 24,
+        "editorial_bracket_span": 42,
+        "oclock": 0,
+        "latin_in_han": 24,
+        "fullwidth": 0
+      },
+      "character_occurrences": {
+        "兩": 47,
+        "两": 0,
+        "二": 25,
+        "幺": 0,
+        "一": 480,
+        "台": 19,
+        "臺": 153,
+        "裡": 89,
+        "裏": 0,
+        "著": 54,
+        "着": 0,
+        "呃": 0,
+        "嗯": 0,
+        "唔": 0,
+        "啊": 15,
+        "喔": 2,
+        "欸": 0,
+        "吧": 5,
+        "啦": 5,
+        "囉": 0,
+        "耶": 0
+      },
+      "cues": 4397,
+      "pattern_cues": {
+        "roc_year": 3,
+        "short_digit_year": 17,
+        "western_year_candidate": 36,
+        "digit_run": 215,
+        "long_digit_run": 98,
+        "percentage": 15,
+        "decimal": 7,
+        "thousands_separator": 9,
+        "date_candidate": 17,
+        "ordinal": 48,
+        "digit_measure": 49,
+        "latin_word": 20,
+        "editorial_bracket_span": 40,
+        "oclock": 0,
+        "latin_in_han": 20,
+        "fullwidth": 0
+      },
+      "character_cues": {
+        "兩": 47,
+        "两": 0,
+        "二": 25,
+        "幺": 0,
+        "一": 457,
+        "台": 18,
+        "臺": 152,
+        "裡": 89,
+        "裏": 0,
+        "著": 53,
+        "着": 0,
+        "呃": 0,
+        "嗯": 0,
+        "唔": 0,
+        "啊": 15,
+        "喔": 2,
+        "欸": 0,
+        "吧": 5,
+        "啦": 4,
+        "囉": 0,
+        "耶": 0
+      }
+    }
+  }
+}

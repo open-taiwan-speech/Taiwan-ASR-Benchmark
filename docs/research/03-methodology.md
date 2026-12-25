@@ -94,7 +94,7 @@ English: Whisper's English normaliser removes bracketed text, the fillers `hmm, 
 
 - Chinese practice is to verbalise: digits become Chinese numerals. AISHELL-1 transcripts were normalised that way at source ("123 are normalized to yi1 er4 san1"). [V][S9] The leaderboard and SpeechIO both do it at scoring time. [V][S2][S11] Breeze Taigi names "五千 v.s. 5000" as its first source of unfairness and normalises it. [V][S15]
 - English practice is the opposite direction: words to digits. [V][S5]
-- Tools: `wetext` 0.2.1 (the runtime the leaderboard uses) and WeTextProcessing (TN and ITN for zh, en, ja, ko, de, vi), which credits NeMo Text Processing's Chinese TN and SpeechIO's `chinese_text_normalization` as upstream. [V][S46] `cn2an` converts in both directions with `strict`, `normal`, `smart` and `direct` modes; it is a numeral converter, not a context-aware normaliser. [V][S47]
+- Tools: `wetext` 0.1.8 (the version the leaderboard pins in `requirements/requirements_jobs.txt`, which gives the same output as 0.2.1 on 4,579 test texts) and WeTextProcessing (TN and ITN for zh, en, ja, ko, de, vi), which credits NeMo Text Processing's Chinese TN and SpeechIO's `chinese_text_normalization` as upstream. [V][S46] `cn2an` converts in both directions with `strict`, `normal`, `smart` and `direct` modes; it is a numeral converter, not a context-aware normaliser. [V][S47]
 - The need is real in this data: `YenAKXjslWk` writes the same number of years in digits at 00:02:21 and in Chinese numerals at 00:02:51 `[S51]`. An invented pair of the same kind, not quoted from the captions: `每35年換一次` and `每三十五年就換一次`.
 - Pitfalls [I]: readings are ambiguous without audio (`110` as 一百一十 or 一一零; `2026年` digit by digit; `2個` as 兩個); `兩` versus `二`; `〇` versus `零` (the leaderboard folds this one [V][S2]); TN rules were written for Mandarin and are untested on 台文/客語 text.
 
@@ -102,7 +102,7 @@ English: Whisper's English normaliser removes bracketed text, the fillers `hmm, 
 
 - OpenCC's Taiwan variant table maps `裏→裡`, `着→著`, `爲→為`, `羣→群`, `峯→峰`, `啓→啟`, `麪→麵`, `牀→床`, `衆→眾`. It has **no `臺→台` rule**. [V][S45, `TWVariants.txt`]
 - Both `台` and `臺` occur in the candidate subtitles (客家新聞 uses 臺, 公視 uses 台) `[S51]`.
-- After `t2s`, `臺/台`, `裡/裏`, `著/着`, `為/爲` each collapse to one character, so folding to Simplified also solves most variants. [V for the mappings][S45], [I] for the conclusion.
+- After `t2s`, `臺/台`, `裡/裏` and `為/爲` each collapse to one character, so folding to Simplified also solves most variants. `著/着` does not collapse, so twasr folds it separately (see `docs/scoring.md`). [V for the mappings][S45], [I] for the conclusion.
 - FSR-2023 Track 1 states that synonymous characters are handled before scoring ("同義字也會先處理"). [V][S18] That is the Taiwan precedent for an explicit equivalence table.
 
 **Fillers and particles.**
@@ -134,7 +134,7 @@ Two normalisers, both applied identically to reference and hypothesis at scoring
 | 3 | OpenCC `t2s` (pin `opencc` 1.4.2) | leaderboard [S2]; SpeechIO [S11] | **contested**, see below |
 | 4 | Lowercase | leaderboard [S2]; Whisper [S5] | settled |
 | 5 | Remove whitespace next to Han characters | leaderboard [S2] | settled |
-| 6 | Digits to Chinese numerals with `wetext` 0.2.1 `Normalizer(lang="zh", operator="tn")`; then `〇→零` | leaderboard [S2]; SpeechIO [S11]; AISHELL-1 [S9] | **contested** in the details |
+| 6 | Digits to Chinese numerals with `wetext` 0.1.8 `Normalizer(lang="zh", operator="tn")`; then `〇→零` | leaderboard [S2]; SpeechIO [S11]; AISHELL-1 [S9] | **contested** in the details |
 | 7 | Remove a closed filler list from both sides: `呃 嗯 唔` and Latin `uh um hmm mm mhm mmm` | Whisper list [S5]; SpeechIO [S11] | **contested** |
 | 8 | Replace punctuation and symbols with a space; collapse whitespace | all three [S2][S5][S11] | settled |
 | 9 | Tokenise: each Han character is one token; each maximal run of Latin letters or digits is one token | MER definition [S10][S12][S14] | differs from leaderboard, see below |
@@ -200,7 +200,7 @@ Options for a meaning-level companion:
 
 | Metric | For | Against |
 |---|---|---|
-| chrF (character n-gram F-score) [S43] | no tokeniser needed for Chinese; deterministic; cheap; used with BLEU for 台文↔華語 MT [S23] | still surface-based |
+| chrF (character n-gram F-score) [S43] | no tokeniser needed for Chinese; deterministic; cheap; its chrF++ form is used with BLEU for 台文↔華語 MT [S23] | still surface-based |
 | BLEU via sacreBLEU [S43] | the standard in speech translation [S24][S25] | Chinese needs a declared tokeniser; unstable on 10-character segments [I] |
 | BERTScore / SemDist [S42] | captures paraphrase | depends on model, layer and pooling [S42]; no validation for Taiwan Mandarin [I] |
 | LLM judge | highest human agreement in [S42] | not reproducible unless the judge is pinned; cost; the leaderboard's only judge-based score (VoiceCodeBench CTEM) is "reported separately from WER" and never averaged [V][S2] |
@@ -208,7 +208,7 @@ Options for a meaning-level companion:
 ### 3.4 Recommendation
 
 1. **Name the task honestly.** Publish the 台語 and 客語 columns as "speech → Mandarin text (translation-style references)". Precedent: FSR-2020 Track 1, SDS-200. [V][S17][S25] This also matches the owner's stated expectation that the output be 中文表述. [I]
-2. **Report two numbers side by side: CER (the MER form) and chrF**, on identically normalised text, pooled per language. CER keeps continuity with Breeze Taigi and FSR-2020; chrF is the least-assumption meaning-leaning metric. [I], precedents [V][S15][S23][S24][S25]
+2. **Report two numbers side by side: CER (the MER form) and chrF**, on identically normalised text, pooled per language. CER keeps continuity with Breeze Taigi and FSR-2020; chrF is the least-assumption meaning-leaning metric. [I], precedents [V][S15][S23][S24][S25]. [S23] reports chrF++, which adds word n-grams, so its figures are not on chrF's scale. [V]
 3. **Print the caveat next to the table**: the CER floor is above zero and absolute values are not comparable with the 繁體中文 column. Wording precedent: Breeze Taigi. [V][S15]
 4. **Never pool reference types.** Tag every utterance `reference_type` ∈ {`verbatim`, `mandarin_rendering`}. Mandarin-language interview segments inside 台語/客語 programmes are verbatim Mandarin and belong in a different bucket; the probe flags this mix `[S51]`. [I]
 5. **Do not translate hypotheses inside the scorer.** Breeze Taigi translated 台文 outputs with the system's own model. [V][S15] A system that emits 台文 may declare a translation stage as part of the system; the official scorer stays text-in, score-out. [I]
@@ -311,7 +311,7 @@ Proposed schema (section 8) is [I] built from those precedents plus the needs in
 
 ### 6.1 Confidence intervals
 
-- **Bootstrap over utterances.** Bisani and Ney, ICASSP 2004, is the standard reference: resample utterances with replacement, recompute WER on pooled counts, read the interval off the replicates; for two systems on the same data, bootstrap the paired difference to get a "probability of improvement". [V for the reference and method outline][S34][S35]
+- **Bootstrap over segments.** Bisani and Ney, ICASSP 2004, is the standard reference: resample segments with replacement, recompute WER on pooled counts, read the interval off the replicates; for two systems on the same data, bootstrap the paired difference to get a "probability of improvement". For speaker-independent recognition they make all of one speaker's utterances a segment, and call sentence-level intervals "too optimistic". [V][S34][S35]
 - **Blocks, not utterances, when errors are correlated.** Liu et al. show errors are correlated for utterances "from the same speaker" or similar content, which makes plain bootstrap intervals "much narrower than what they should be"; they resample non-overlapping blocks such as speakers. [V][S35]
 - For this benchmark the block is the **episode** (or programme where there are enough). [I]
 - **MAPSSWE** (Gillick and Cox 1989) is the classic paired test; NIST's `sc_stats` implements it alongside McNemar, sign and Wilcoxon tests. [V, secondary descriptions][S36] The paired block bootstrap answers the same question without sclite's segment format, so make it the default and offer MAPSSWE as an option. [I]
@@ -466,7 +466,7 @@ Sizes are [G] anchored on the table in 6.2 and on existing test sets (2–9 h is
 
 - The primary FSR-2020 paper (Liao et al.) was not opened; track definitions come from two participant papers. [S17]
 - No official subtitle policy for 公視台語台 or 客家電視 was found; channel-level statements rest on Wikipedia and news reports. [S50]
-- Bisani and Ney, Gillick and Cox, and Guyon et al. were confirmed at bibliographic and abstract level, and through papers that describe them, not from full text. [S34][S36][S37]
+- Gillick and Cox, and Guyon et al. were confirmed at bibliographic and abstract level, and through papers that describe them, not from full text. [S36][S37] The Bisani and Ney full text was read in December 2026. [S34]
 - Whether `wetext` number normalisation behaves well on 台文 or 客語 text is untested. Not relevant while references are Mandarin renderings.
 - The codec stored inside the leaderboard's Parquet files was not inspected.
 
@@ -517,7 +517,7 @@ Sizes are [G] anchored on the table in 6.2 and on existing test sets (2–9 h is
 - **[S43]** Popović, "chrF: character n-gram F-score for automatic MT evaluation", WMT 2015, https://aclanthology.org/W15-3049/ ; Post, "A Call for Clarity in Reporting BLEU Scores" (sacreBLEU), arXiv:1804.08771, https://arxiv.org/abs/1804.08771
 - **[S44]** Manohar and Pillai, "What is lost in Normalization? Exploring Pitfalls in Multilingual ASR Model Evaluations", arXiv:2409.02449. https://arxiv.org/abs/2409.02449
 - **[S45]** OpenCC, commit `553a89715d`: README configuration list; `data/dictionary/TWVariants.txt`, `TWPhrases.txt`, `TSCharacters.txt`. https://github.com/BYVoid/OpenCC — PyPI `opencc` 1.4.2
-- **[S46]** WeTextProcessing, `tn/chinese/normalizer.py` and README, https://github.com/wenet-e2e/WeTextProcessing ; `wetext` 0.2.1, https://github.com/pengzhendong/wetext ; NeMo Text Processing, https://github.com/NVIDIA/NeMo-text-processing
+- **[S46]** WeTextProcessing, `tn/chinese/normalizer.py` and README, https://github.com/wenet-e2e/WeTextProcessing ; `wetext` 0.1.8, https://github.com/pengzhendong/wetext ; NeMo Text Processing, https://github.com/NVIDIA/NeMo-text-processing
 - **[S47]** cn2an. https://github.com/Ailln/cn2an
 - **[S48]** Hugging Face Hub documentation: "Audio Dataset", https://huggingface.co/docs/hub/en/datasets-audio ; "Dataset Cards", https://huggingface.co/docs/hub/en/datasets-cards
 - **[S49]** Gebru et al., "Datasheets for Datasets", arXiv:1803.09010. https://arxiv.org/abs/1803.09010

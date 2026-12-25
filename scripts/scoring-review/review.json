@@ -1,0 +1,60 @@
+{
+  "status": "complete",
+  "verdict": "Ready to merge",
+  "scope": {
+    "base": "caf3a6b82255b075ae70a6466fcca28735f51752",
+    "branch": "fix/scoring-rules",
+    "head_sha": "caf3a6b82255b075ae70a6466fcca28735f51752",
+    "pr_url": null,
+    "files_changed": 19
+  },
+  "intent": "Align ASR scoring with verified professional practice, fix incorrect numeric/compound equivalences, retain meaningful distinctions, and document measured effects and unresolved owner choices.",
+  "intent_confidence": "explicit",
+  "reviewers": [
+    "correctness"
+  ],
+  "findings": [],
+  "actionable_findings": [],
+  "triage_groups": [],
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "learnings": [],
+  "deployment_notes": [],
+  "residual_risks": [
+    "Final benchmark metadata became available and was audited (zh-TW 715, en 513, nan-TW 300, hak-TW 460 references); model revisions and Taiwan prediction manifests remain unavailable. External-manifest score effects are explicitly labelled.",
+    "Some underlying WeText structured numeric rules remain outside the bounded wrapper policy; this review does not establish universal numeric equivalence."
+  ],
+  "testing_gaps": [
+    "Three HTTP integration tests require loopback sockets forbidden by this sandbox; targeted scoring tests run without those sockets."
+  ],
+  "coverage": {
+    "depth": "lite",
+    "criteria": [
+      "AGENTS.md"
+    ],
+    "scope_note": "Tracked diff plus explicitly requested untracked numeric module, tests and aggregate scripts inspected; deterministic helper counts refer to tracked diff.",
+    "validation": "272 targeted scoring/normalisation tests passed; all five review findings independently rechecked fixed; 10,000 random compound alignments agreed with kaldialign edit_distance S/D/I.",
+    "simplification": "Read reuse/quality/efficiency/test-value/comment reviewer rubrics. No behavior-preserving simplification justified expanding this bounded fix.",
+    "not_assessed": [
+      "cross-provider adversarial review",
+      "deployment",
+      "model inference",
+      "external unpublished scoring implementations"
+    ],
+    "reviewed_source_sha256": {
+      "src/twasr/normalize/numbers.py": "7773558be58bc2e918d98d145fa5acc1df2b2116d5e7cb1b695fef4a9e222751",
+      "src/twasr/normalize/han.py": "5f3a39cd7d9ef6a2e98583c667da1b5ce4666fbf7cfb939d35cedc026b6cf4af",
+      "src/twasr/normalize/english.py": "545edfb548dfa329dbef5336ad2c14c26d9c3c2446c5be015b0232a89f4f74ef",
+      "src/twasr/score.py": "954ade4773ae938e3768ec62a96db0c1f13c1621ff67d6f02399c824b07071fc"
+    }
+  },
+  "resolved_during_review": [
+    "Decimal currency symbol loss fixed and independently verified.",
+    "Decimal range separator loss fixed and independently verified.",
+    "Negative decimal percentage word-order mismatch fixed and independently verified.",
+    "Generic integer preconversion caused 32 formerly accepted 二/兩 classifier forms to diverge; all fixed and independently verified.",
+    "Unicode mathematical minus loss repaired in Han and English; ASCII/Unicode/full-width signed numeric cases verified to retain distinction from positive quantities."
+  ],
+  "artifact_path": "/tmp/claude-1000/s/626861372087/scratchpad/codex-scoring/scripts/scoring-review",
+  "run_id": "scoring-rules-final-review"
+}
