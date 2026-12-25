@@ -1,0 +1,351 @@
+# 04 — Candidate engines (open models and APIs)
+
+Survey slice: which ASR engines the Taiwan ASR Benchmark v1 should run, how to run them, and what can go wrong.
+Checked live on 2026-12-25 against the Hugging Face Hub API, model cards, GitHub repos and papers. No weights were downloaded.
+
+Labels used on every claim:
+
+- **[V]** verified, with the URL next to it (or in the row's source list)
+- **[I]** inferred from verified facts (the reasoning is given)
+- **[G]** guess; check before relying on it
+
+"VRAM" figures marked [I] are parameter count × 2 bytes (bf16/fp16) plus 1–4 GB of activations at batch 1–8. They are estimates, not measurements.
+
+---
+
+## 0. Summary
+
+- **All 10 draft ids exist under exactly those names** [V] (`https://huggingface.co/api/models/<id>`). Only `OpenFormosa/blackbear-asr` is gated, with `gated: auto`: you fill in a form, approval is automatic, and you agree to an Acceptable Use Policy. Its weights stay Apache-2.0 [V] (https://huggingface.co/OpenFormosa/blackbear-asr).
+- **The draft points at the wrong Taiwan Tongues repo for inference.** `adi-gov-tw/Taiwan-Tongues-ASR-CE-pretrained-v1.0` is the transformers checkpoint meant for further fine-tuning. The card itself sends inference users to `adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0` (CTranslate2 / faster-whisper) [V] (https://huggingface.co/adi-gov-tw/Taiwan-Tongues-ASR-CE-pretrained-v1.0). Its licence was changed from "TRAIL v0.1" to Apache-2.0 on 2026-12-16 (commit `44a55e62fe`) [V] (https://huggingface.co/api/models/adi-gov-tw/Taiwan-Tongues-ASR-CE-pretrained-v1.0/commits/main). Pin a revision on or after that commit.
+- **No model on the list writes Taigi or Hakka in their own orthography** (台語漢字 / 客語漢字) by design.
+  - The Taiwan-specific models (Breeze-ASR-26, BlackBear, very likely Taiwan Tongues) output a **Mandarin rendering in Han characters**, i.e. a translation [V for Breeze-26 and BlackBear].
+  - The general models have no Taigi or Hakka language at all. Whisper, Breeze-ASR-25 and Cohere Transcribe 2 [V] will produce Mandarin-ish Han text or garbage [I].
+  - Qwen3-ASR lists "Minnan language" as a supported Chinese dialect [V], but it is trained for mainland usage and outputs Simplified script [I].
+  - Meta Omnilingual ASR has `nan_Latn` and `hak_Latn` only, so it writes romanised output [V].
+  - The benchmark's reference convention (Mandarin translation vs 台語漢字 vs 台羅) therefore decides who can score at all. This is the metrics worker's call, but the model side forces it.
+- **Contamination:**
+  - BlackBear-ASR's training data is undisclosed. Its card reports a "公開臺語劇測試集，去掉與訓練字幕重複的句子" (a public Taigi-drama test set, minus the sentences that also appear in the training subtitles), which implies its training data includes **Taigi TV drama subtitles** [I]. That is exactly our planned source domain (PTS / 民視 / YouTube Taigi drama).
+  - Taiwan Tongues ASR CE (moda/Taiwan Mobile) has **undisclosed** training data for the released model. The government statement says only that the published sample corpora were not used [V].
+  - Breeze-ASR-26 is trained on 10k h of *synthetic* Taigi. The source text and the TTS training data are not disclosed [V/I].
+  - Whisper, Qwen3-ASR and Cohere: web-scale data, undisclosed, so treat them as possibly contaminated [I].
+  - Only Breeze-ASR-25 fully lists its data: synthetic Mandarin, CV17-en and NTU ML2021. It is clean with respect to PTS and Hakka TV [V].
+- **Breeze-ASR-26 has an open, unanswered bug report**: 320/1259 tensors in the published safetensors are all zero and the model outputs empty text [V that the report exists] (https://huggingface.co/MediaTek-Research/Breeze-ASR-26/discussions/4). Other users report working Taigi output from the same repo (discussions #3 and #5, and the BlackBear and Guā-hâng comparisons) [V]. Smoke-test it before trusting any number.
+- **Everything in the draft fits a single RTX 3090 (24 GB)** [I]. The largest is Qwen3-ASR-1.7B at about 2.35 B parameters including the audio encoder (~5 GB bf16).
+
+---
+
+## 1. Draft roster, model by model
+
+### 1.1 `adi-gov-tw/Taiwan-Tongues-ASR-CE-pretrained-v1.0` (數發部數產署, built and maintained by 台灣大哥大)
+
+| Item | Finding |
+|---|---|
+| Exists / gated | Yes, not gated [V] (https://huggingface.co/api/models/adi-gov-tw/Taiwan-Tongues-ASR-CE-pretrained-v1.0). Created 2025-10-01, last modified 2026-12-16. |
+| Licence | Apache-2.0 since 2026-12-16; it was "TRAIL v0.1" before [V] (commit list above). The GitHub repo is also Apache-2.0 [V] (https://github.com/adi-gov-tw/Taiwan-Tongues-ASR-CE). Apache-2.0 places no limit on benchmarking or publishing results [I]. |
+| Sibling for inference | `adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0`: CTranslate2 `model.bin`, 3.09 GB, Apache-2.0 [V] (https://huggingface.co/adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0). The card's short links `…/Taiwan-Tongues-ASR-CE` and `…-pretrained` 307-redirect to the `-v1.0` repos [V]. These two are the only models in the org; there is **no separate Hakka- or Taigi-specific Taiwan Tongues model** [V] (https://huggingface.co/api/models?author=adi-gov-tw). |
+| Architecture / size | Whisper large-v2 fine-tune (`WhisperForConditionalGeneration`, 32+32 layers, d_model 1280, vocab 51865, 80 mel bins) [V] (config.json). Safetensors 3.22 GB fp16 [V]. The card's file list says `model.bin` while the repo actually holds `model.safetensors`, so the card is stale [V]. |
+| VRAM / 3090 | The GitHub README recommends ≥10 GB VRAM for GPU inference (RTX 3080 / 4070 Ti class) [V] (README "建議硬體規格"). It fits a 3090 [I]. |
+| Languages | Card tags `zh, nan, hak, en` [V]. The vocabulary has **no `<|nan|>` or `<|hak|>` token**; `lang_to_id` holds the stock Whisper languages only, so of interest just `<|zh|>`/`<|en|>` [V] (generation_config.json, added_tokens.json). The repo's own `evaluate_asr.py` hard-codes `language="zh"` for every input [V] (https://github.com/adi-gov-tw/Taiwan-Tongues-ASR-CE/blob/main/evaluate_asr.py). Hakka 腔調: not stated anywhere [V that it is absent]. |
+| Output script for Taigi/Hakka | Not documented. The Hakka sample corpus has Mandarin sentences as transcripts of synthetic Hakka audio (e.g. "你要不要幫我買點飲料？") [V] (https://huggingface.co/datasets/adi-gov-tw/Taiwan-Tongues-ASR-CE-dataset-hakka-sample/blob/main/test.tsv), so the model most likely outputs **Mandarin translation in Han characters** [I]. Simplified vs Traditional: the official post-processing runs OpenCC `s2tw`, which suggests raw output can be Simplified [I]. |
+| Inference recipe | `faster-whisper` on the CT2 repo: `WhisperModel(path, device="cuda", compute_type="float16")`, then `model.transcribe(audio, language="zh", vad_filter=True, beam_size=5, condition_on_previous_text=True, initial_prompt="")` [V] (evaluate_asr.py). Requirements: `faster-whisper>=0.9.0`, `transformers>=5,<6`, Python ≥3.10, CUDA 12.4 torch and cuDNN 9 [V] (requirements.txt, README). Long-form is handled by faster-whisper's VAD and 30 s windows. The official script then applies phrase replacement, s2tw, cn2an (Chinese numerals to Arabic), NFKC, punctuation stripping and lowercasing [V]. **For the leaderboard, keep the raw output and apply our own normaliser.** |
+| Training data | **Not disclosed** for the released model. The 2026-12-04 moda statement says the HF sample corpora (Common Voice 22.0 for zh/nan/en, in-house TTS for Hakka) were *not* used for model training; the real training corpus has not been published [V] (https://huggingface.co/datasets/adi-gov-tw/Taiwan-Tongues-ASR-CE-dataset-hakka-sample, file 說明(2026-12-04 2200).md; https://www.ithome.com.tw/news/181049). The Hakka TTS was partly trained on 客委會「臺灣客語語音資料庫」 [V]. **Contamination: unknown, so flag it** [I]. |
+| Self-reported results | None on the card, the GitHub README or the sample datasets [V]. |
+
+### 1.2 `openai/whisper-large-v2`, `openai/whisper-large-v3`, `openai/whisper-large-v3-turbo`
+
+| Item | Finding |
+|---|---|
+| Exists / gated / licence | All exist and are ungated [V]. v2 and v3 are Apache-2.0; v3-turbo is **MIT** [V] (HF API). No benchmarking restriction [I]. |
+| Size | v2 1.543 B, v3 1.543 B (128 mel bins), turbo 0.809 B (v3 pruned to 4 decoder layers) [V] (HF API safetensors totals; turbo card). About 3.1 / 3.1 / 1.6 GB in fp16. They fit a 3090 easily [I]. |
+| Languages | 99 languages including `zh` and `en`. **No `nan`, no `hak`** [V] (card language list; there is no such token). Taigi or Hakka audio forced to `zh` gives Mandarin-like Han text with frequent translation or hallucination [I]. Script: Whisper's `zh` output mixes Simplified and Traditional and depends on the prompt [I]. A Traditional `initial_prompt` is commonly used, but it counts as a dataset-agnostic "mode prompt" only if applied identically everywhere [I]. |
+| Recipe | transformers `pipeline("automatic-speech-recognition")`, `generate_kwargs={"language": "zh", "task": "transcribe"}`. Batching via `batch_size`; long-form via sequential decoding (default) or `chunk_length_s=30`; `return_timestamps=True/"word"` [V] (https://huggingface.co/openai/whisper-large-v3). The 30 s input window is inherent [V]. Alternative: faster-whisper / CTranslate2, which open_asr_leaderboard also has (`ctranslate2/run_eval.py`) [V]. |
+| Training data | v2: 680k h of weakly supervised web audio. v3: 1 M h weakly labelled plus 4 M h pseudo-labelled by v2 [V] (v3 card). Sources are not disclosed. They are widely believed to include YouTube [G], so treat them as **possibly contaminated** for YouTube-hosted Taiwan TV [I]. |
+| Taiwan results | Not on the OpenAI cards. Third-party results: Breeze-ASR-25 card has CommonVoice16-zh-TW WER 9.84 (v2) and 8.95 (v3) [V]; Qwen3-ASR paper has CV-zh-tw 7.84 (v3) [V]; Breeze Taigi paper has v2 baselines on its Taigi PSA set [V]. |
+
+### 1.3 `MediaTek-Research/Breeze-ASR-26` (a.k.a. BreezeASR-Taigi)
+
+| Item | Finding |
+|---|---|
+| Exists / gated / licence | Exists, not gated, Apache-2.0 [V] (https://huggingface.co/MediaTek-Research/Breeze-ASR-26). Created 2025-11-28; README last changed 2026-04-21. |
+| Architecture / size | Whisper large-v2 fine-tune, 1.543 B params, stored as **fp32** in two shards (6.17 GB) [V] (HF tree). About 3.1 GB in fp16; fits a 3090 [I]. |
+| Languages | Card: `nan`, `zh` [V]. Taigi in, **Mandarin Chinese characters out** ("outputs Mandarin Chinese character transcriptions … rather than native Taigi orthography (台語正字)") [V]. A Taigi-to-Taibun version is "under development" [V]. Hakka: none. English: not targeted. Code-switching Taigi↔Mandarin is in the synthetic data [V]. Simplified vs Traditional: not stated. The benchmark it ships uses Traditional Mandarin references [I]. |
+| Recipe | The card gives **no code** [V]. The generation config is stock Whisper with language not forced (`forced_decoder_ids [[1, None], [2, 50359]]`) [V], so use the Breeze-ASR-25 transformers recipe with `language="zh", task="transcribe"` [I]. Long audio: split to ≤30 s clips; one community benchmark measured per-clip decoding as faster and stabler [V] (discussion #3). CT2/ONNX INT8 community builds exist at `weemed/Breeze-ASR-26-edge` [V that it is cited in discussion #3; repo not opened]. |
+| **Known issue** | Discussion #4 (2026-09-14, no maintainer reply): "320 / 1259 tensors all-zero; encoder layers 11–19 fully zeroed; outputs empty transcriptions" with a reproduction script [V] (https://huggingface.co/MediaTek-Research/Breeze-ASR-26/discussions/4). Other users report usable output: BlackBear's table, Guā-hâng ASR's "Breeze-ASR-26 alone 63.5% SER", and an FP16 conversion [V]. Unresolved, so **run a 5-clip smoke test before any full run** [I]. |
+| Training data | About 10,000 h of **synthetic** Taigi ("Taigi-synthetic-speech"). Text source and TTS training data are not disclosed [V] (card; arXiv 2603.19259 §4.1). **Contamination: unknown** [I]. If the TTS voices or text came from broadcast subtitles, test sentences could overlap textually [G]. |
+| Self-reported | Taigi ASR Benchmark: 30 Executive Yuan PSA clips (行政院廣播公共服務音檔, ~30 s each) with Mandarin references. CER 30.13 (Breeze-26), 30.70 (教育部台語輸入法), 32.11 (雅婷逐字稿), 32.52 (Gemini 3 Flash), 49.99 (Breeze-ASR-25) [V]. Normalisation: numbers (五千 vs 5000), punctuation and sentence breaks, English case, nothing more specific [V] (arXiv 2603.19259 §3.3). Note: the PSA packages also contain **Hakka** versions with official scripts [V]. That is a ready-made Hakka/Taigi/Mandarin parallel source for the data worker. |
+
+### 1.4 `MediaTek-Research/Breeze-ASR-25`
+
+| Item | Finding |
+|---|---|
+| Exists / gated / licence | Exists, not gated, Apache-2.0 [V] (https://huggingface.co/MediaTek-Research/Breeze-ASR-25). The repo also carries optimizer/scheduler state (`optimizer.bin` 3.6 GB); download only `*.safetensors` and `*.json` [V]. ONNX variant `MediaTek-Research/Breeze-ASR-25-onnx-250806` is MIT [V]. GitHub: https://github.com/mtkresearch/Breeze-ASR-25 [V]. |
+| Architecture / size | Whisper large-v2 fine-tune, 1.543 B, 3.09 GB [V]. Fits a 3090 [I]. |
+| Languages | Taiwan Mandarin and Mandarin–English code-switching (intra- and inter-sentential) [V]. No Taigi or Hakka [V]. On Taigi it scored CER ~50 against Mandarin references [V] (Breeze-26 card). Script: Traditional is the stated aim ("強化繁體中文情境辨識能力") [V]. |
+| Recipe | transformers `WhisperForConditionalGeneration` + `AutomaticSpeechRecognitionPipeline(chunk_length_s=0)`, `return_timestamps=True` [V] (card). Long-form subtitles via the GitHub repo [V]. |
+| Training data | Fully listed: ODC Synth (10k h synthetic Mandarin, FineWeb2 text + BreezyVoice TTS), CommonVoice17-EN (1,738 h), NTUML2021 (11 h) [V]. **No broadcast or YouTube TV data, so clean** [I]. |
+| Self-reported | WER on CommonVoice16-zh-TW 7.97; ASCEND, CSZS-zh-en, ML-lecture-2021-long, and Formosa-Go/Show/Course/General, FormosaSpeech [V] (card; arXiv 2506.11130). Normalisation: not stated on the card [V]. |
+
+### 1.5 `Qwen/Qwen3-ASR-1.7B` and `Qwen/Qwen3-ASR-0.6B`
+
+| Item | Finding |
+|---|---|
+| Exists / gated / licence | Both exist, ungated, Apache-2.0 [V] (https://huggingface.co/Qwen/Qwen3-ASR-1.7B). Transformers-native mirrors `Qwen/Qwen3-ASR-1.7B-hf` and `-0.6B-hf` (Apache-2.0, 2026-06-26) [V]. open_asr_leaderboard uses the `-hf` ids pinned to commits [V] (transformers/submit_jobs_qwen3asr.sh). |
+| Architecture / size | LALM: AuT audio encoder + Qwen3 LM, from Qwen3-Omni [V] (arXiv 2601.21337). Safetensors totals 2.35 B (1.7B) and 0.94 B (0.6B) [V]. About 4.7 / 1.9 GB bf16; fits a 3090, and vLLM needs `gpu_memory_utilization` tuning [I]. |
+| Languages | 30 languages + 22 Chinese dialects, **including "Minnan language"**. Also "Fujian" accent, Cantonese and Wu [V] (card). No Hakka [V]. Taigi output script: not documented. Trained mainly for mainland-style Simplified output [I]. Qwen reports CV-zh-tw, which suggests they score with a script-insensitive normaliser [I]. Language is auto-detected or forced via `language="Chinese"` [V]. |
+| Recipe | `pip install -U qwen-asr` (pins `transformers==4.57.6`; `[vllm]` extra pins `vllm==0.14.0`) [V] (https://github.com/QwenLM/Qwen3-ASR/blob/main/pyproject.toml). `Qwen3ASRModel.from_pretrained(..., dtype=bf16, max_inference_batch_size=32, max_new_tokens=256)` then `.transcribe(audio=[...], language=[...])`. vLLM backend via `Qwen3ASRModel.LLM(...)`. Timestamps via `forced_aligner="Qwen/Qwen3-ForcedAligner-0.6B"` (≤5 min, 11 languages) [V]. Single input up to **20 min / 1200 s** [V] (paper Table 1). Raise `max_new_tokens` for long audio; the leaderboard uses 512 [V]. |
+| Training data | AuT encoder pretrained on ~40 M hours of pseudo-labelled ASR data, mostly zh/en. Sources are not disclosed [V] (paper §3). **Contamination: unknown** [I]. |
+| Self-reported Taiwan | **CV-zh-tw CER: 1.7B 3.77, 0.6B 5.59**, vs GPT-4o-Transcribe 6.32, Gemini-2.5-Pro 7.31, Doubao 4.06, Whisper-large-v3 7.84 [V] (card table, paper Table A.2). Normalisation: not specified on the card [V that it is absent]. |
+
+### 1.6 `CohereLabs/cohere-transcribe-2.0`
+
+| Item | Finding |
+|---|---|
+| Exists / gated / licence | Exists (released 2026-12-04), ungated, Apache-2.0 [V] (https://huggingface.co/CohereLabs/cohere-transcribe-2.0). Nano sibling `CohereLabs/cohere-transcribe-2.0-nano` is 0.456 B, ungated, Apache-2.0 [V]. Predecessor `cohere-transcribe-03-2026` is gated `auto` [V]. |
+| Architecture / size | FastConformer encoder + light Transformer decoder (GQA), 2 B params (2.147 B), trained from scratch; timestamp heads (Bayes-risk CTC + BCE) [V]. About 4.3 GB bf16; fits a 3090 [I]. |
+| Languages | 14: ar, de, el, en, es, fr, it, ja, ko, nl, pl, pt, vi, **zh (Mandarin)** [V]. **No Taigi, no Hakka, no Cantonese** [V]. Script for zh: not stated [V]. Mainland-trained, so Simplified is likely [G]. There is no free-form prompting, so a Traditional-script prompt is impossible [V] ("No unstructured prompting"). |
+| Recipe | `transformers>=5.27.0`, Python ≥3.11. `processor.apply_transcription_request(audio, language="zh")` then `model.generate`, `processor.decode(..., audio_chunk_index=...)`. Audio over 35 s is split automatically at quiet points [V]. Batch = list of audio [V]. Word timestamps via `return_alignment_logits=True` [V]. `transcript_mode` is `verbatim` (default) or `clean` [V]. vLLM serving via `CohereLabs/cohere-transcribe-2.0-vllm` [V]. |
+| Training data | Not disclosed on the card [V that it is absent]. **Contamination: unknown** [I]. |
+| Self-reported | FLEURS zh CER 6.84; Open ASR Leaderboard EN avg 4.97 [V]. No Taiwan sets [V]. A third-party Hakka fine-tune of the Nano (`twmht/cohere-transcribe-2.0-nano-hakka-zh-tw`) exists [V that the id exists], so the architecture can be adapted. |
+
+### 1.7 `OpenFormosa/blackbear-asr` (BlackBear-ASR 台灣黑熊)
+
+| Item | Finding |
+|---|---|
+| Exists / gated / licence | Exists (2026-11-28). **Gated `auto`**: an access form plus agreement to the AUP (https://openformosa.com/acceptable-use/); approval is automatic. Code, docs and weights are Apache-2.0 [V] (https://huggingface.co/OpenFormosa/blackbear-asr; https://github.com/OpenFormosa/blackbear-asr). The AUP does not mention benchmarking or publishing results; its ASR rules are about non-consensual recording and surveillance [V via WebFetch of the AUP; the page is marked draft, 2026-11-28]. |
+| Architecture / size | Streaming acoustic encoder trained from scratch (220 M; 50/25/12.5 Hz stages, 640 ms chunks, 0 ms lookahead) + bridge + **Barbet 1B** Mamba/attention hybrid LM (1.12 B), fully fine-tuned. Weights are the average of the last 4 checkpoints, about 5.4 GB [V]. **Peak ~5.4 GB VRAM at bf16, batch 1, ≤30 s**; ≥8 GB recommended [V] (GitHub README). Fits a 3090 [I]. A CTC "flash" variant `OpenFormosa/blackbear-flash-asr` (48 M, gated auto) exists [V]. |
+| Languages | Taiwan Mandarin (with punctuation); Taigi with `language="nan"` gives **"中文字幕（不是臺語漢字或臺羅）"**, i.e. Mandarin subtitles [V]. Hakka: "實驗功能…結果不可靠" (experimental, unreliable), and its references were Mandarin translations [V]. Whole-sentence English or Japanese: unusable (CV en 49.0%, ja 44.4%); English words inside a sentence work [V]. Script: Traditional (Taiwan-oriented card) [I]. |
+| Recipe | `git clone https://github.com/OpenFormosa/blackbear-asr && pip install -e .` (Python ≥3.12). `BlackBearASR.from_pretrained("OpenFormosa/blackbear-asr").transcribe(path, language="nan"/"auto", punctuation=False, hotwords=[...], draft=...)`. `asr.stream()` for streaming [V]. **Keep segments ≤30 s; split long audio first. No timestamps, no diarisation** [V]. Batch processing is covered in tutorial 04 [V that the tutorial exists]. Greedy decoding with a repetition guard [V]. |
+| Training data | **"訓練資料的內容與來源不公開"** (content and sources not disclosed) [V]. The card's "臺語劇（未見）" row is "公開臺語劇測試集，去掉與訓練字幕重複的句子" (a public Taigi-drama test set, minus the sentences that also appear in the training subtitles) [V]. So the training set contains Taigi drama audio/subtitles that overlap a public drama test set [I]. **High contamination risk for any PTS / 民視 / YouTube Taigi drama test data** [I]. |
+| Self-reported | Own Mandarin set 5.28; own Taigi→Mandarin-subtitle set 15.62; ML2021 8.82; CV22 zh-TW 9.17; FormosaSpeech 11.85; unseen Taigi drama 46.71 (best: Breeze-ASR-26 35.05); Taigi+English 19.16 [V]. Normalisation: same normaliser for all 12 systems, plus a "連續重複只算一次" (consecutive repeats counted once) post-process. Each system uses its official default decoding [V]. The comparison names **MiMo-V2.5-ASR** and **"MINNASR"** as winners on two rows [V]. MINNASR could not be found on HF or the web [V that the search was empty]. |
+
+---
+
+## 2. Comparison table (draft roster plus the strongest additions)
+
+Params from HF safetensors metadata where available. "3090?" means fits 24 GB at bf16/fp16 for batch inference.
+
+| Model (HF id) | Licence / gate | Arch | Params | 3090? | Mandarin (TW) | Taigi | Hakka | Taigi/Hakka output | Default zh script | Runtime | Long-form | Train data disclosed | Broadcast-contam. risk |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0 (CT2) / -pretrained-v1.0 (HF) | Apache-2.0 since 2026-12-16 / open [V] | Whisper-L-v2 FT | 1.55 B | Yes [V] ≥10 GB | Yes [V] | Claimed [V] | Claimed [V] | Mandarin Han [I] | Mixed, s2tw in post-processing [I] | faster-whisper (CT2) / transformers | VAD + 30 s windows [V] | No [V] | Unknown [I] |
+| openai/whisper-large-v2 | Apache-2.0 / open | Whisper | 1.54 B | Yes | Yes | No token [V] | No [V] | Mandarin-ish / garbage [I] | Mixed [I] | transformers, CT2 | 30 s window; chunk/sequential [V] | Partly (680k h web) | Possible [I] |
+| openai/whisper-large-v3 | Apache-2.0 / open | Whisper | 1.54 B | Yes | Yes | No [V] | No [V] | same [I] | Mixed [I] | transformers, CT2 | same | Partly | Possible [I] |
+| openai/whisper-large-v3-turbo | **MIT** / open | Whisper, 4-layer dec | 0.81 B | Yes | Yes | No [V] | No [V] | same [I] | Mixed [I] | transformers, CT2 | same | Partly | Possible [I] |
+| MediaTek-Research/Breeze-ASR-26 | Apache-2.0 / open | Whisper-L-v2 FT | 1.54 B (fp32 files) | Yes | Yes (users report no regression) [V] | **Yes** [V] | No | **Mandarin Han (translation)** [V] | Traditional [I] | transformers / CT2 builds | ≤30 s clips [V] | Synthetic, source undisclosed [V] | Unknown [I] |
+| MediaTek-Research/Breeze-ASR-25 | Apache-2.0 / open | Whisper-L-v2 FT | 1.54 B | Yes | **Yes, + zh-en CS** [V] | No (CER ~50) [V] | No | Mandarin-ish [I] | Traditional [V] | transformers | pipeline chunking [V] | **Yes, fully** [V] | Clean [I] |
+| Qwen/Qwen3-ASR-1.7B (-hf) | Apache-2.0 / open | LALM (AuT + Qwen3) | 2.35 B | Yes | Yes, CV-zh-tw 3.77 [V] | "Minnan" dialect [V] | No [V] | Han, mainland Minnan conventions [G] | Simplified [I] | qwen-asr (tf 4.57.6) / vLLM 0.14 / tf-native -hf | ≤20 min [V] | No (40 M h pseudo) [V] | Unknown [I] |
+| Qwen/Qwen3-ASR-0.6B (-hf) | Apache-2.0 / open | LALM | 0.94 B | Yes | Yes, CV-zh-tw 5.59 [V] | "Minnan" [V] | No | as above | Simplified [I] | as above | ≤20 min [V] | No | Unknown |
+| CohereLabs/cohere-transcribe-2.0 | Apache-2.0 / open | FastConformer AED | 2.15 B | Yes | zh only [V] | **No** [V] | **No** [V] | n/a | Simplified [G] | transformers ≥5.27 / vLLM | auto-split >35 s [V] | No [V] | Unknown |
+| OpenFormosa/blackbear-asr | Apache-2.0 / **gated auto + AUP** [V] | Streaming enc + Barbet-1B LM | ~1.34 B (5.4 GB) | Yes, 5.4 GB peak [V] | Yes [V] | **Yes** [V] | Experimental [V] | **Mandarin Han subtitles** [V] | Traditional [I] | own package `blackbear_ice` (Py ≥3.12) | ≤30 s, split first [V] | **No** [V] | **High** (Taigi drama subtitles) [I] |
+| XiaomiMiMo/MiMo-V2.5-ASR | MIT / open [V] | LALM | 7.62 B | Yes, tight (~16 GB) [I] | Yes [V] | "Hokkien" native [V] | Not listed | Han [I], script unknown | Simplified [G] | own repo, flash-attn 2.7.4, Py 3.12 [V] | unknown | No | Unknown |
+| FunAudioLLM/Fun-ASR-Nano-2512 (-hf) | Apache-2.0 / open [V] | LALM | 0.83 B | Yes | Yes [V] | "Min" dialect [V] | **"Hakka" dialect** [V] | Han, mainland [I] | Simplified [I] | funasr / transformers -hf | unknown | No | Unknown |
+| FireRedTeam/FireRedASR2-AED | Apache-2.0 / open [V] | AED | n/a in metadata (~1 B [G]) | Yes [I] | Yes [V] | "Minnan" listed [V] | Not listed [V] | Han [I] | Simplified [I] | own repo (FireRedASR2S) | unknown | No | Unknown |
+| hf-audio/omniasr-ctc-7b-v2 (Meta Omnilingual) | Apache-2.0 / open [V] | wav2vec2 CTC | 6.51 B | Yes (~13 GB) [I] | `cmn_Hant` [V] | **`nan_Latn`** [V] | **`hak_Latn`** [V] | **Romanised only** [V] | n/a | transformers | CTC; chunk | Partly (paper) | Unknown |
+| formospeech/whisper-large-v2-taiwanese-hakka-v1 | **CC-BY-NC-4.0 / gated manual** [V] | Whisper-L-v2 FT | 1.54 B | Yes | n/a | n/a | **Yes** (card unreadable, gated) | unknown [G] Hakka Han | unknown | transformers | 30 s | unknown | Unknown |
+| NUTN-KWS/Whisper-Taiwanese-model-v0.5 | **CC-BY-NC-4.0** / open [V] | Whisper-v3-turbo FT | 0.81 B | Yes | n/a | **Yes** (~90 h, 教材 + 教育部辭典) [V] | No | unknown [G] | unknown | transformers, `language="zh"` [V] | 30 s | Yes, roughly [V] | Low [I] |
+| NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6 | **CC-BY-NC-4.0** / open [V] | Whisper-v3-turbo FT | 0.81 B | Yes | n/a | No | **Yes** (~1700 h incl. synthetic) [V] | unknown [G] | unknown | transformers, `language="zh"` [V] | 30 s | Roughly [V] | Unknown |
+
+---
+
+## 3. Contamination flags (vs. PTS / 公視台語台 / 客家電視台 / YouTube Taiwan TV)
+
+| Engine | Flag | Basis |
+|---|---|---|
+| OpenFormosa/blackbear-asr | **HIGH** | Training sources undisclosed. The card reports deduplicating a public Taigi-drama test set against "訓練字幕" (training subtitles), so its training set includes Taigi drama subtitles [V text, I conclusion]. Taigi drama on YouTube and PTS is exactly our source domain. |
+| adi-gov-tw Taiwan Tongues | **UNKNOWN, ask moda** | Real training corpus undisclosed; dataset-provenance controversy in Dec 2026 [V] (https://www.ithome.com.tw/news/181049). |
+| Breeze-ASR-26 | **UNKNOWN (text side)** | Synthetic audio, so no broadcast audio overlap is likely [I]. But the text corpus and the TTS training data are undisclosed [V]. If subtitles were used as TTS text, our references could have been seen [G]. |
+| Whisper v2 / v3 / turbo | **POSSIBLE** | Web audio, sources undisclosed [V]. YouTube is widely assumed [G]. |
+| Qwen3-ASR, MiMo, Fun-ASR, FireRedASR2, Cohere | **UNKNOWN** | Undisclosed industrial corpora [V that they are absent]. |
+| Breeze-ASR-25 | **CLEAN** | Fully listed synthetic + CV + NTUML [V]. |
+| NUTN Taiwanese (Taigi) | Low | 教材 + 教育部辭典 + custom, ~90 h [V]. |
+| Any engine vs. **Common Voice** | Note | If we add CV nan-tw / zh-TW as control sets: Taiwan Tongues, Guā-hâng and many community fine-tunes trained on CV [V], and Qwen/Breeze report CV-zh-tw [V]. |
+
+Mitigation (for the data and metrics workers): date-gate test audio to after each model's release date (BlackBear 2026-11-28, Cohere 2.0 2026-12-04, Breeze-26 2025-11-28, Taiwan Tongues 2025-10-01), and publish a per-model "release date vs. test-clip date" column [I].
+
+---
+
+## 4. Proposed additions (each id verified to exist on 2026-12-25 via `https://huggingface.co/api/models/<id>`)
+
+### 4.1 Worth adding: Taiwan-specific or claims Min Nan / Hakka
+
+| Id | Why | Notes |
+|---|---|---|
+| `adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0` | The actual inference build of the draft's Taiwan Tongues entry | Run this rather than (or alongside) `-pretrained-v1.0` [V]. |
+| `Qwen/Qwen3-ASR-1.7B-hf`, `Qwen/Qwen3-ASR-0.6B-hf` | Transformers-native, already used by open_asr_leaderboard | Easier to fold into one runner [V]. |
+| `CohereLabs/cohere-transcribe-2.0-nano` | 0.46 B, same features | Cheap Mandarin and English baseline [V]. |
+| `XiaomiMiMo/MiMo-V2.5-ASR` (MIT, 7.6 B) | Claims native **Hokkien** [V]; BlackBear's comparison ranks it best on Mandarin [V] | Needs its own repo, flash-attn 2.7.4 and Python 3.12. ~16 GB bf16 is tight on a 3090 [I]. Needs `XiaomiMiMo/MiMo-Audio-Tokenizer` too [V]. |
+| `FunAudioLLM/Fun-ASR-Nano-2512` / `-hf` (Apache-2.0, 0.83 B) | Claims Min and **Hakka** dialects plus 26 accents [V] | Mainland Hakka/Minnan varieties; outputs Simplified [I]. The only open general model claiming Hakka in Han script [V]. |
+| `FireRedTeam/FireRedASR2-AED` (Apache-2.0) | Strong Mandarin; 20+ dialects/accents **including Minnan** (no Hakka); avg CER 11.67 on 19 dialect benchmarks [V] (https://github.com/FireRedTeam/FireRedASR2S) | Runs through the FireRedASR2S repo. `FireRedTeam/FireRedASR2-LLM` is also listed there [V]. |
+| `FunAudioLLM/SenseVoiceSmall` (FunASR model licence v1.1, commercial OK) | Community-expected Mandarin baseline; very fast; best non-speech rejection in BlackBear's test (83.1%) [V] | zh/en/ja/ko/yue only [V]. |
+| `funasr/paraformer-zh` (Apache-2.0) | Classic Mandarin baseline people expect | zh/en [V]; needs the funasr runtime. |
+| `hf-audio/omniasr-ctc-7b-v2` (Meta Omnilingual, Apache-2.0, 6.5 B) | Only open model with **`nan` and `hak` codes** [V] | Outputs `nan_Latn` / `hak_Latn` romanisation only. Its training hours are tiny: nan 25.1 h, hak 19.4 h [V] (https://github.com/facebookresearch/omnilingual-asr/blob/main/per_language_results_table_7B_llm_asr.csv). Only useful if we add a 台羅/拼音 track. |
+| `NUTN-KWS/Whisper-Taiwanese-model-v0.5` (CC-BY-NC-4.0) | Academic Taigi model (台南大學 / TAIDE / 國網) | NC licence: fine for a non-commercial benchmark [I]. |
+| `NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6` (CC-BY-NC-4.0) | Open Taiwan **Hakka** model (~1700 h) | Same notes. |
+| `formospeech/whisper-large-v2-taiwanese-hakka-v1` (CC-BY-NC-4.0, **gated manual**) | Most-downloaded Taiwan Hakka model (10k/month) [V] | Needs approval; card unreadable without login. |
+| `OpenFormosa/blackbear-flash-asr` (48 M CTC, gated auto) | On-device variant | Optional. |
+| `Ryanjelly/gua-hang-taigi-asr` (Apache-2.0, LoRA on Breeze-26) | Only open Taigi model producing **Tâi-lô** | For a romanisation track only [V]. |
+
+Also seen but **not recommended for v1**: `voxmosa/hakka-zipformer-round3-5-bpe6000` (gated manual), `nailyzero/qwen3-ASR-1.7b-hakka` (梅州 Hakka, 499 utterances, no licence) [V], `twmht/cohere-transcribe-2.0-nano-hakka-zh-tw` (2 downloads) [V], `andybi7676/cool-whisper` (CC-BY-NC-SA, gated manual) [V], and many small Whisper Taigi fine-tunes (`thomas0104/*`, `TSukiLen/*`, `linshoufan/*`) [V].
+
+### 4.2 Requested families that cannot do Taigi or Hakka (or zh at all)
+
+| Id | Licence | zh? | Verdict |
+|---|---|---|---|
+| `nvidia/canary-1b-v2`, `nvidia/parakeet-tdt-0.6b-v3`, `moondream/parakeet-ultra` | CC-BY-4.0 | **No** (25 European languages) [V] | Skip; English-only lane at most. |
+| `nvidia/canary-qwen-2.5b` | CC-BY-4.0 | No (en) [V] | Skip. |
+| `kyutai/stt-2.6b-en`, `kyutai/stt-1b-en_fr` | CC-BY-4.0 | No [V] | Skip. |
+| `ibm-granite/granite-speech-3.3-8b` / `-2b` | Apache-2.0 | No (en, fr, de, es, pt) [V] | Skip. |
+| `mistralai/Voxtral-Mini-3B-2507`, `Voxtral-Small-24B-2507` | Apache-2.0 | No zh on card (en, fr, de, es, it, pt, nl, hi) [V] | Skip (24B does not fit a 3090 anyway [I]). |
+| `mistralai/Voxtral-Mini-4B-Realtime-2602` | Apache-2.0 | **zh yes** (13 languages) [V] | Optional Mandarin streaming baseline. |
+| `microsoft/Phi-4-multimodal-instruct` | MIT | zh audio yes [V] | Optional; 5.6 B. |
+| `google/gemma-3n-E4B-it` | Gemma terms, **gated manual** [V] | not on card | Superseded by Gemma 4. |
+| `google/gemma-4-E4B-it` | Apache-2.0, open [V] | audio yes; languages not on card [V] | Optional; on the OAL multilingual track [V]. |
+| `microsoft/VibeVoice-ASR` / `-HF` | MIT | zh yes; 60-min single pass + diarisation [V] | Optional long-form contender (8.3 B, ~17 GB [I]). |
+| `zai-org/GLM-ASR-Nano-2512` | MIT | zh, en, Cantonese and "other dialects" [V] | Optional. |
+| `facebook/mms-1b-all` | **CC-BY-NC-4.0** | zh (cmn) only; no nan or hak [V] | Skip (superseded by Omnilingual). |
+
+---
+
+## 5. Commercial APIs
+
+Checked live on 2026-12-25 (vendor docs, pricing pages and terms). Prices are list prices for batch work, converted to US$ per audio hour. **No major vendor offers a `nan-TW` or `hak-TW` speech-to-text locale** [V]. Azure's `nan-CN` exists only as a TTS voice locale [V].
+
+| Vendor / model | zh-TW | Taigi | Hakka | Output script | US$/audio-h | Publishing-benchmark restriction | Retention / training on uploads |
+|---|---|---|---|---|---|---|---|
+| OpenAI `gpt-transcribe` (also `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`) | Accepts `zh-tw` [V] | No [V] | No [V] | Not documented | 0.27 (4o 0.36, mini 0.18) [V] | None found; the Sharing & Publication Policy welcomes research [V] | Not trained on; zero-retention eligible [V] |
+| Azure AI Speech (batch / fast / LLM Speech) | `zh-TW` Traditional [V] | No [V] | No [V] | Traditional [V] | Batch 0.18; Fast/LLM 0.36 [V] (Azure Retail Prices API) | "Competitive Benchmarking": only bites if the publisher offers a competing service; then Microsoft may demand replication info and test your product [V] | Fast: nothing stored; batch: your storage, TTL [V] |
+| Microsoft MAI-Transcribe-2 / 2.5 | No (zh Simplified only) [V] | No | No | Simplified [V] | MAI-2 0.54 [V]; 2.5 price not found | Same Microsoft clause | Same [V] |
+| Google Cloud STT Chirp 3 / Chirp 2 | `cmn-Hant-TW` [V] | No [V] | No [V] | Traditional [I] | 0.96 standard; 0.18 dynamic batch [V] | **Service Terms §7: allowed only if you yourself run it, publish full replication info, and let Google benchmark your products** [V] | Not used for training without permission [V] |
+| Google Gemini API `gemini-transcribe-1` (stable, model card 2026-12-10); `gemini-3.5-transcribe` now previous-generation | Not listed (only `cmn-Hans-CN`) [V] | No | No | Traditional not guaranteed [I] | ~0.19 (3.5 ~0.30) [V, token-derived] | None in Gemini API terms [V] | **Free tier: human review and used for training. Paid: not used** [V] |
+| ElevenLabs `scribe_v3` | No ("Mandarin Chinese (zho)") [V] | No [V] | No [V] | Not documented | 0.20 [V] | None found [V] | **Trains by default; opt out in account settings** [V] |
+| Deepgram Nova-3 | `zh-TW` / `zh-Hant` [V] | No [V] | No [V] | Traditional [I] | 0.258 mono / 0.312 multi [V] | **Prohibited**: ToS §2.4 "use or access our Services or any Output for competitive purposes, including model training, benchmarking and other competitive analysis" [V] (https://deepgram.com/terms) | Trains by default; `mip_opt_out=true` [V] |
+| AssemblyAI `assemblyai-stt-3-7` / Universal-2 | `zh` only [V] | No | No | Not documented | 0.21 (U-2 0.15) [V] | **Prohibited**: ToS §2.4(f) "engage in competitive analysis or benchmarking" [V] (https://www.assemblyai.com/legal/terms-of-service) | Licensed for training; free users cannot opt out [V] |
+| Speechmatics (Standard / Enhanced / Melia 1 / Oak 1, `cmn`) | "Global Mandarin" incl. Taiwan; Traditional output selectable [V] | No [V] | No [V] | **Traditional or Simplified, selectable** [V] | 0.45 / 0.75 / 0.24 / 0.30 [V] | None found [V] | Not used unless you opt in [V] |
+| Mistral `voxtral-small-transcribe-3-1` / `-mini-…-3-1` | "Chinese" [V] | No | No | Not documented | 0.24 / 0.21 [V] | None found [V] | Not used except opt-in products [V] |
+| Alibaba `qwen3-asr-flash` (+ `-filetrans`) | Mandarin, no TW variant [V] | **Yes: 闽南语 under `zh`** [V] | No [V] | Simplified [I] | ~0.12 [V] | None in paid terms; **console-trial outputs may not be shown to third parties** [V] | "Never uses your data for model training" [V] |
+| Alibaba `qwen-audio-3.1-asr-flash` ("Qwen3.1 ASR Flash") | 港台 Mandarin accent [V] | **Yes: 闽南语** [V] | **Yes: 客家话** [V] | Simplified [I] | Token-priced ($0.15 in / $0.47 out per 1M tokens); per-hour not computed | Same | Same |
+| Yating 雅婷 (Taiwan AI Labs) `asr-zh-tw-std` | Yes [V] | **Partial**: Mandarin+Taigi mixed speech, no Taigi-only model [V] | No [V] | Traditional Han [V] | TWD 144 ≈ US$4.5 (+5% tax) [V price, G conversion] | No explicit benchmark clause; §3(b)(vii) bars building competing products [V] | **§6(b): perpetual, irrevocable licence to use and publish submitted content** [V] (https://developer.yating.tw/files/terms-of-service.pdf) |
+| 台灣大哥大 + 長問科技 myVoca | Yes [V] | Yes [V] | Yes, 四縣/海陸 [I] | Unknown | No public price; enterprise trial only [V] | Unknown | Unknown |
+
+Sources: https://developers.openai.com/api/docs/pricing ; https://openai.com/policies/sharing-publication-policy/ ; https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=stt ; https://www.microsoft.com/licensing/terms/product/ForallOnlineServices/all ; https://docs.cloud.google.com/speech-to-text/docs/speech-to-text-supported-languages ; https://cloud.google.com/terms/service-terms ; https://aistudio.google.com/docs/models/gemini-transcribe-1 ; https://aistudio.google.com/docs/terms ; https://elevenlabs.io/docs/overview/capabilities/speech-to-text ; https://elevenlabs.io/terms-of-use ; https://developers.deepgram.com/docs/models-languages-overview ; https://deepgram.com/terms ; https://www.assemblyai.com/legal/terms-of-service ; https://docs.speechmatics.com/speech-to-text/languages ; https://www.speechmatics.com/terms-and-conditions ; https://docs.mistral.ai/inference/pricing ; https://legal.mistral.ai/terms/commercial-terms-of-service ; https://help.aliyun.com/zh/model-studio/asr-model ; https://help.aliyun.com/en/model-studio/bailian-service-notes ; https://developer.yating.tw/zh-TW/pricing ; https://www.techbang.com/posts/128350-myvoca-multi-lang-speech-ai . The Deepgram and AssemblyAI clauses were re-checked by a second fetch [V].
+
+Notes:
+- Not verified: the output script for OpenAI, ElevenLabs, AssemblyAI, Mistral and Qwen; the MAI-Transcribe-2.5 price; the per-hour price of Qwen 3.1; myVoca terms. Cyberon 賽微, Chunghwa Telecom and 客委會 have no public self-serve ASR API that we could find [I]. 意藍, Acer and NCHC were not searched.
+- Rough budget [I]: a 10-hour v1 test set across 8 APIs at ≤$1/h costs < US$100; Yating ≈ US$45.
+
+---
+
+## 6. How hf-audio/open_asr_leaderboard structures evaluation (to mirror)
+
+Repo: https://github.com/huggingface/open_asr_leaderboard (Apache-2.0, last push 2026-12-23) [V].
+
+**Layout** [V] (repo tree):
+- **One folder per runtime family, not per model:** `transformers/`, `nemo_asr/`, `ctranslate2/`, `granite/`, `kyutai/`, `phi/`, `cohere/`, `speechbrain/`, `espnet/`, `tensorrtllm/`, and ~40 vendor-specific folders. Each has a `run_eval.py` (plus `run_eval_ml.py` for multilingual) and one or more `submit_jobs_<model>.sh`.
+- `api/`: `run_eval.py`, `run_eval_ml.py`, `run_api.sh`, `run_api_ml.sh`, `run_api_longform.sh`, `Dockerfile`, and `providers/<vendor>_provider.py`. There are 40 providers, including openai, gemini, microsoft_azure, elevenlabs, assemblyai, speechmatics, mistral, soniox, revai, zoom.
+- `normalizer/`: `normalizer.py` (English, Whisper-style), `chinese_normalizer.py`, `data_utils.py` (dataset loading), `eval_utils.py` (manifest writing and scoring), `model_ids.py`.
+- `requirements/requirements_<family>.txt`, pinned per family. `scripts/` holds `submit_utils.sh` (shared dataset lists and pins), `rescore_all.py`, `open_results_pr.py`, `prepare_urgent2024.py` (template for adding a dataset). `benchmark_fitting/` checks whether models overfit the references.
+
+**How a model is added** [V] (README; `.github/PULL_REQUEST_TEMPLATE.md`):
+1. Pick or extend a family folder. Copy `transformers/run_eval.py` if the model needs custom code; it must batch, use `normalizer/data_utils.py` for loading and manifest writing, and **save un-normalised outputs**.
+2. Add `submit_jobs_<model>.sh` listing `"model_id <commit-sha>"` pairs (revision **pinned**), a pinned container image `cr.hf.co/hf-audio/open-asr-leaderboard-<family>:<tag>`, dataset configs from `scripts/submit_utils.sh`, and per-dataset batch sizes.
+3. Jobs run on HF Jobs `h200` (one job per model × dataset) and write to an HF Storage Bucket. The script syncs results back and prints a CSV.
+4. Rules: the same decoding hyper-parameters on every dataset; prompts only as a dataset-agnostic "mode" switch (no dataset names or vocab lists); warm-up must not use test data; report total params, licence, encoder/decoder type and a training-data disclosure link; ensembles are flagged.
+5. API models: add `api/providers/<api>_provider.py` implementing `APIProvider.transcribe(model_variant, audio_file_path, sample, use_url, language, prompt) -> str` and registered with `@register("<prefix>")`. Then add a `MODEL_CONFIGS` line (`"<prefix>/<variant> <max_workers>"`) in `run_api.sh` and pass the key into `docker run`. The vendor must report RTFx > 1, handle clips up to 125 s, and **promise not to train on, log or retain the evaluation audio** (private sets).
+
+**Manifest / output format** [V] (`normalizer/eval_utils.py::write_manifest`): one JSONL per run at `results/MODEL_<model-id>_DATASET_<dataset-path>_<dataset-name>_<split>.jsonl`. One line per utterance:
+
+```json
+{"audio_filepath": "...", "duration": 4.21, "time": 0.083, "text": "<raw reference>", "pred_text": "<raw hypothesis>", "...extra_fields": "..."}
+```
+
+Scoring happens later (`score_manifest` writes `<manifest>.score.json`). Because raw `text`/`pred_text` are stored, a normaliser change only needs `scripts/rescore_all.py`, not re-inference [V]. RTFx = Σduration / Σtime.
+
+**Chinese handling there, and why we must diverge** [V] (`normalizer/chinese_normalizer.py`): CER for `zh`; NFKC, then **OpenCC `t2s` (Traditional to Simplified)**, lowercasing, bracket-tag removal, removing spaces next to Han, Arabic numbers to Chinese numerals via `wetext`, then stripping punctuation. For a Taiwan benchmark we would likely mirror the structure but convert to **Traditional (s2twp or t2tw)** or score script-insensitively, and handle 台語漢字 variants (the metrics worker's call). This is a recommendation [I].
+
+Suggested mirror for us [I]: `runners/{transformers,ctranslate2,qwen_asr,funasr,blackbear,api}/run_eval.py`, one `models/<id>.yaml` per engine (id, revision SHA, runner, language arg, prompt, batch size, chunking), the same JSONL manifest fields plus `lang`, `accent` and `source_date`, and a single scorer that can be rerun.
+
+---
+
+## 7. Recommended v1 roster
+
+### 7.1 Run locally on one RTX 3090 (24 GB)
+
+| # | Engine | Runner | Lanes to report | Caveat |
+|---|---|---|---|---|
+| 1 | `MediaTek-Research/Breeze-ASR-26` | transformers Whisper, `language="zh"`, ≤30 s clips | Taigi (Mandarin-ref), Mandarin | Smoke-test first (zero-weights report) |
+| 2 | `MediaTek-Research/Breeze-ASR-25` | transformers Whisper | Mandarin, code-switch, English | Clean data; the control model |
+| 3 | `adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0` (CT2) | faster-whisper, `language="zh"`, VAD, beam 5 | all four | Pin revision ≥ `44a55e62fe`-era (Apache); contamination unknown |
+| 4 | `openai/whisper-large-v3` | transformers / CT2 | Mandarin, English (Taigi/Hakka as "out-of-language" reference) | |
+| 5 | `openai/whisper-large-v3-turbo` | same | same | MIT |
+| 6 | `openai/whisper-large-v2` | same | same | Base of Breeze and Taiwan Tongues, so it gives the fine-tune delta |
+| 7 | `Qwen/Qwen3-ASR-1.7B-hf` | transformers-native (or qwen-asr/vLLM) | Mandarin, English, Taigi ("Minnan") | Convert output s2tw before scoring |
+| 8 | `Qwen/Qwen3-ASR-0.6B-hf` | same | same | |
+| 9 | `CohereLabs/cohere-transcribe-2.0` | transformers ≥5.27, `language="zh"`/`"en"` | Mandarin, English only | No Taigi or Hakka by design |
+| 10 | `OpenFormosa/blackbear-asr` | own package, `language="nan"`/`"auto"` | Mandarin, Taigi | **Gated auto + AUP; HIGH contamination flag, so publish with an asterisk** |
+| 11 | `FunAudioLLM/Fun-ASR-Nano-2512-hf` | transformers | Mandarin, Taigi ("Min"), **Hakka** | Mainland dialect training |
+| 12 | `XiaomiMiMo/MiMo-V2.5-ASR` | own repo | Mandarin, Taigi ("Hokkien") | 7.6 B, tight on 24 GB |
+| 13 | `NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6` | transformers | Hakka | CC-BY-NC |
+| 14 | `NUTN-KWS/Whisper-Taiwanese-model-v0.5` | transformers | Taigi | CC-BY-NC |
+| 15 | `FunAudioLLM/SenseVoiceSmall` | funasr | Mandarin, English | Speed reference |
+
+Stretch for v1.1: `FireRedTeam/FireRedASR2-AED`, `formospeech/whisper-large-v2-taiwanese-hakka-v1` (after approval), `microsoft/VibeVoice-ASR` (long-form), `hf-audio/omniasr-ctc-7b-v2` (romanisation track only), `CohereLabs/cohere-transcribe-2.0-nano`.
+
+### 7.2 Needs API key and budget
+
+| Engine | Lanes | Condition |
+|---|---|---|
+| Alibaba `qwen3-asr-flash` and `qwen-audio-3.1-asr-flash` | Mandarin, **Taigi**, **Hakka (3.1)**, English | Paid API only (not the console trial); s2tw before scoring |
+| Google Cloud Chirp 3 (`cmn-Hant-TW`) | Mandarin, English | Our own team must run it, and we must publish full replication details (§7) |
+| Google `gemini-transcribe-1` | Mandarin, English (Taigi/Hakka by prompt, out of spec) | **Paid tier only** |
+| OpenAI `gpt-transcribe` (+ `gpt-4o-transcribe` as legacy reference) | Mandarin, English | 25 MB per file, so chunk long audio |
+| Azure Speech `zh-TW` batch / fast | Mandarin, English | Fine unless the operator sells competing ASR |
+| ElevenLabs `scribe_v3` | Mandarin, English | Opt out of training first |
+| Speechmatics (Enhanced, Traditional output) | Mandarin, English | — |
+| Mistral `voxtral-small-transcribe-3-1` | Mandarin, English | — |
+| Yating 雅婷 `asr-zh-tw-std` | Mandarin, Taigi-mixed | **Only with a written data agreement** (perpetual content licence in its ToS); it is the de-facto local commercial reference and the Breeze Taigi paper already scores it |
+| myVoca (台灣大哥大 / 長問) | all four | Only if an enterprise trial and publication permission are granted |
+
+**Skip unless written permission is obtained:** Deepgram and AssemblyAI. Both ToS explicitly forbid benchmarking or competitive analysis [V].
+
+### 7.3 Skip for v1, with reason
+
+| Engine | Reason |
+|---|---|
+| `adi-gov-tw/Taiwan-Tongues-ASR-CE-pretrained-v1.0` as the headline entry | Fine-tuning checkpoint; benchmark the `-v1.0` CT2 inference build instead (optionally both, to check they match) [V/I] |
+| NVIDIA Canary / Parakeet / parakeet-ultra / canary-qwen | No Chinese [V] |
+| Kyutai STT | en/fr only [V] |
+| IBM Granite speech 3.3 | No Chinese [V] |
+| Voxtral Mini 3B / Small 24B (2507) | No zh on card [V]; 24B does not fit a 3090 [I] |
+| `facebook/mms-1b-all` | NC licence; no nan/hak; superseded [V] |
+| Meta Omnilingual (main track) | Romanised nan/hak only (`*_Latn`) [V]; keep for a possible 台羅 track |
+| `google/gemma-3n-E4B-it` | Gated manual; superseded by Gemma 4 [V] |
+| Phi-4-multimodal, Gemma-4-E4B, GLM-ASR-Nano, Voxtral-Realtime | Not Taiwan-relevant enough for v1; revisit if the Mandarin lane needs more coverage [I] |
+| Deepgram Nova-3, AssemblyAI | ToS forbid benchmarking or competitive analysis [V] |
+| "MINNASR" | Named in BlackBear's comparison but not found on HF or the web [V that the search was empty] |
+| Small community Whisper Taigi fine-tunes | Tiny data, unclear licences and maintenance [V that they exist] |
+
+---
+
+## 8. Open items before running
+
+1. Breeze-ASR-26 zero-tensor report: confirm or refute with a 5-clip smoke test; record the commit SHA (`7b992682e7` is the current head) [V].
+2. Request BlackBear access (auto-approve) and formospeech Hakka access (manual).
+3. Ask moda / 台灣大哥大 for Taiwan Tongues training-data provenance; ask MediaTek for the Taigi synthetic text sources; ask OpenFormosa which Taigi dramas were used.
+4. Decide the Taigi/Hakka reference convention (Mandarin translation vs 漢字 vs 台羅) with the metrics worker. It decides which engines are scoreable per lane.
+5. The Hakka 腔調 (四縣 / 海陸 / 大埔 / 饒平 / 詔安) is **not stated by any model card** reviewed [V that it is absent]. Record 腔調 per test clip so per-accent breakdowns are possible later.
+
+---
+
+## Sources (primary)
+
+- HF API model metadata: `https://huggingface.co/api/models/<id>` for every id above (queried 2026-12-25)
+- https://huggingface.co/adi-gov-tw/Taiwan-Tongues-ASR-CE-pretrained-v1.0 ; https://huggingface.co/adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0 ; https://github.com/adi-gov-tw/Taiwan-Tongues-ASR-CE ; https://huggingface.co/datasets/adi-gov-tw/Taiwan-Tongues-ASR-CE-dataset-hakka-sample ; https://www.ithome.com.tw/news/181049
+- https://huggingface.co/openai/whisper-large-v2 ; https://huggingface.co/openai/whisper-large-v3 ; https://huggingface.co/openai/whisper-large-v3-turbo
+- https://huggingface.co/MediaTek-Research/Breeze-ASR-26 ; https://arxiv.org/abs/2603.19259 ; https://huggingface.co/MediaTek-Research/Breeze-ASR-26/discussions/3 ; …/discussions/4
+- https://huggingface.co/MediaTek-Research/Breeze-ASR-25 ; https://arxiv.org/abs/2506.11130
+- https://huggingface.co/Qwen/Qwen3-ASR-1.7B ; https://github.com/QwenLM/Qwen3-ASR ; https://arxiv.org/abs/2601.21337
+- https://huggingface.co/CohereLabs/cohere-transcribe-2.0
+- https://huggingface.co/OpenFormosa/blackbear-asr ; https://github.com/OpenFormosa/blackbear-asr ; https://openformosa.com/acceptable-use/
+- https://huggingface.co/XiaomiMiMo/MiMo-V2.5-ASR ; https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512 ; https://huggingface.co/FireRedTeam/FireRedASR2-AED ; https://huggingface.co/FunAudioLLM/SenseVoiceSmall
+- https://huggingface.co/hf-audio/omniasr-ctc-7b-v2 ; https://github.com/facebookresearch/omnilingual-asr
+- https://huggingface.co/NUTN-KWS/Whisper-Taiwanese-model-v0.5 ; https://huggingface.co/NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6 ; https://huggingface.co/Ryanjelly/gua-hang-taigi-asr
+- https://github.com/huggingface/open_asr_leaderboard (README, PULL_REQUEST_TEMPLATE.md, normalizer/eval_utils.py, normalizer/chinese_normalizer.py, transformers/run_eval.py, api/providers/__init__.py)

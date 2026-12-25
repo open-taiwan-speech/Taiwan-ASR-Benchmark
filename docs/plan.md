@@ -1,0 +1,154 @@
+# Taiwan ASR Benchmark 實作計畫
+
+日期：2026-12-25。依據：`docs/draft.md` 與 `docs/research/01`–`05` 五份調查。
+本檔是計畫，不含實作。每個 PR 一個分支，經 pull request 併入 `main`（GitHub flow）。
+
+## 目標
+
+讓台灣社群能用同一套資料與計分方式，驗證任何語音辨識引擎在台語、客語、繁體中文、英文上的表現，並提供一份可信的參考排行榜。
+
+## 調查後，草稿需要改的四件事
+
+1. **不能替公視／客台的音檔掛上 CC0 類開放授權。** 公視保留所有權利，37 支草稿影片都是標準 YouTube 授權，台灣沒有資料探勘例外。改為申請制、研究限定、可下架，見「設計」。詳見 `research/02-licensing.md`。
+2. **台語、客語字幕是華語語意，不是逐字稿。** 這兩個語言的任務實際上是「語音 → 華語文字」，單看 CER 會過嚴。詳見 `research/01-source-probe.md`、`research/03-methodology.md` 第 3 節。
+3. **來源太集中。** 每個語言只有一到兩個節目，英文來源（TaiwanPlus）多為母語人士，不是台灣腔。
+4. **草稿列的 Taiwan Tongues repo 是微調用的 checkpoint**，評測要改用 `adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0`。
+
+## 設計
+
+### 資料：同一批片段，兩種取得方式
+
+2026-12-25 owner 決定：v1 的資料就是草稿的 37 支影片。授權風險已知悉（見 `research/02-licensing.md` 選項 b），以申請制、研究限定、可下架的方式處理。
+
+| 取得方式 | 內容 | 位置 |
+| --- | --- | --- |
+| 申請制下載 | 切好的音檔、參考答案、每句的來源與時間 | Hugging Face `open-taiwan-speech/taiwan-asr-benchmark`，gated |
+| 自行重建 | 37 個影片連結、每句起訖時間、答案雜湊值、重建腳本 | GitHub repo，公開 |
+
+兩種方式必須產生同一份資料：重建腳本逐句核對雜湊，並回報取回幾句。Hugging Face 上的資料若被要求下架，重建方式仍然可用。
+
+Hugging Face 資料集的條件：
+- 申請時須填姓名、單位、用途，並同意：僅限研究與評測、不得再散布、不得用於訓練。
+- 資料集卡載明著作權屬於公視、客家電視、TaiwanPlus，本專案未取得授權，權利人可隨時要求下架，並列出聯絡方式與處理時限。
+- 授權標籤用 `other`，不掛任何 Creative Commons 授權。
+- 每一句保留來源影片 ID 與時間，權利人要求時可以只撤掉特定節目。
+
+每個來源在 `dataset/sources.yaml` 登記一次：網址、權利人、語言、參考答案型態。之後若加入乾淨授權的來源（Common Voice、CC-BY 演講）或取得書面授權，只需新增或修改登記，管線不變。這些擴充不在 v1 範圍。
+
+### 任務與指標
+
+| 語言 | config | 任務 | 主指標 | 並列 |
+| --- | --- | --- | --- | --- |
+| 繁體中文 | `zh-TW` | 逐字轉寫 | CER（漢字與英數詞混合計算） | 繁體正確度 |
+| 英文 | `en` | 逐字轉寫 | WER | — |
+| 台語 | `nan-TW` | 語音 → 華語文字 | CER | chrF |
+| 客語 | `hak-TW` | 語音 → 華語文字 | CER | chrF |
+
+- 各語言分開報告，不做跨語言總分。95% 信賴區間以「集」為單位做 bootstrap。
+- 每一句的 `reference_type` 欄位標明參考答案是 `verbatim` 還是 `mandarin_rendering`，之後加入台文／客語漢字逐字稿時不必改結構。
+- Normalization 九個步驟見 `research/03-methodology.md` 第 8 節，版本釘在 `twasr.normalize.__version__`，結果檔會記錄該版本。
+- 音檔：16 kHz 單聲道 FLAC，Parquet。片段 5–30 秒。原始文字照存，計分時才正規化。
+
+### 引擎介面
+
+引擎不需要 import 我們的程式。我們給 `manifest.jsonl`（不含答案），引擎寫回 `predictions.jsonl`（`{"id","text"}`）和 `run.json`。缺漏的 id 以空字串計分。規格見 `research/05-tooling.md` 第 9 節。
+
+### Repo 結構
+
+採用 `research/05-tooling.md` 第 8 節的樹狀結構：`src/twasr/`（CLI 與計分）、`dataset/`（建置管線）、`adapters/`（基準模型）、`plugins/twasr/`（Claude Code 與 Codex 共用的 skill）、`leaderboard/`、`AGENTS.md` 為主、`CLAUDE.md` 只引用它。
+
+## 需要你決定的事
+
+| # | 決定 | 我的建議 |
+| --- | --- | --- |
+| D1 | 37 支影片的片段如何提供 | **已決定**：Hugging Face 申請制加研究限定加下架管道，GitHub 另提供連結與重建腳本 |
+| D9 | 下架聯絡方式（信箱或 GitHub issue）與承諾的處理時限 | 專用信箱加 GitHub issue，7 天內處理 |
+| D10 | 申請是自動核准還是人工審核 | 自動核准，但必填欄位與同意條款不可省 |
+| D2 | 是否聯絡公視基金會、客委會、數發部請求授權 | 聯絡。只要求每語言數小時、僅供評測，是很小的請求；客委會最可能答應 |
+| D3 | 誰來人工校對參考答案，特別是客語與台語 | 需要你或你找的母語者；計分用的部分應 100% 人工校對 |
+| D4 | 計分時是否先轉簡體再比對 | 主分數照轉（與既有榜單可比），另列「繁體正確度」 |
+| D5 | 台語／客語定義為「語音 → 華語文字」 | 接受，並在榜上明寫此限制 |
+| D6 | 名稱不帶年份 | 用 `Taiwan-ASR-Benchmark`，以資料集版本號（`v1.0`）區分年度 |
+| D7 | 商用 API 的評測預算 | v1 先跑本機模型，API 另開一輪 |
+| D8 | 圖示定稿 | 見 `assets/icon/` |
+
+D3 會影響 PR5 的時程，D9、D10 要在 PR5 合併前定。其餘可以在對應的 PR 審查時再定。
+
+## PR 順序與相依
+
+```
+PR1 scaffold
+ ├─ PR2 normalize+score ─┐
+ ├─ PR3 contract+cli ────┼─ PR6 report ─┐
+ └─ PR4 source registry ─┴─ PR5 dataset ┼─ PR7 baselines ─ PR9 leaderboard ─ PR10 launch
+                                         └─ PR8 plugin ───────────────────────┘
+```
+
+PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5（參考答案品質）、PR9、PR10（公開）。
+
+### PR1 `chore/scaffold`
+- [ ] 檔案：`pyproject.toml`、`uv.lock`、`.python-version`、`LICENSE`（Apache-2.0）、`AGENTS.md`、`CLAUDE.md`、`README.md`、`.github/workflows/ci.yml`、`.gitignore`
+- [ ] 變更：可安裝的空套件 `taiwan-asr-benchmark`，指令 `twasr --version`；Python ≥ 3.11
+- [ ] 驗證：全新 clone 後 `uv sync && uv run twasr --version` 成功；CI 綠燈
+
+### PR2 `feat/normalize-score`（依賴 PR1）
+- [ ] 檔案：`src/twasr/normalize/`、`src/twasr/score.py`、`tests/`、`docs/scoring.md`（每個方法附引用）
+- [ ] 變更：四個語言的 normalizer；CER／WER／chrF；逐句與逐語言結果；bootstrap 信賴區間
+- [ ] 單元驗證：每個 normalization 步驟有黃金案例（`24年`＝`二十四年`、`台`＝`臺`、括號補字、全形半形）
+- [ ] 實測驗證：用我們的計分器重算一個公開數字。Whisper large-v3 在 Open ASR Leaderboard 某英文測試集的 WER，差距需在 0.1 個百分點內；不符就先查原因
+
+### PR3 `feat/contract-cli`（依賴 PR1）
+- [ ] 檔案：`src/twasr/contract.py`、`src/twasr/drivers/`、`src/twasr/cli.py`、`src/twasr/schemas/`、`docs/adapter-contract.md`
+- [ ] 變更：`twasr validate | run | score`；三種驅動方式（Python 函式、OpenAI 相容端點、shell 指令）
+- [ ] 單元驗證：缺 id 以空字串計分；重複 id 與格式錯誤會被拒絕
+- [ ] 實測驗證：用一個只回傳固定字串的假引擎，從 `run` 跑到 `score` 得到預期分數
+
+### PR4 `feat/source-registry`（依賴 PR1）
+- [ ] 檔案：`dataset/sources.yaml`、`dataset/build.py`、`dataset/README.md`
+- [ ] 變更：登記表結構與驗證；下載（指定原始音軌）→ 依字幕切段 → 清理括號補字 → 輸出清單。以草稿 37 支影片產生完整片段與重建清單
+- [ ] 單元驗證：沒有權利人欄位的來源無法通過；放進 GitHub 的重建清單不含字幕文字，只有雜湊
+- [ ] 實測驗證：在乾淨環境重建一次，回報 37 支中成功取回幾支、幾句；每語言隨機抽 30 句人工聽，時間軸對齊率需 ≥ 95%
+
+### PR5 `feat/dataset-v0`（依賴 PR4；受 D3、D9、D10 影響；需你審查）
+- [ ] 檔案：`dataset/card.md`、`dataset/push.py`、`dataset/rebuild_manifest/`
+- [ ] 變更：人工校對參考答案；把 37 支影片的片段推上 `open-taiwan-speech/taiwan-asr-benchmark`，先 private，再開啟 gated 與申請欄位；重建清單放進 GitHub
+- [ ] 規模：依實測約為台語 1.9、客語 2.5、華語 3.3、英文 2.9 小時（有字幕的時數，清理後會略少）
+- [ ] 實測驗證：`datasets.load_dataset` 能讀四個 config；每句都有 `source_video`、`start`、`end`、`rights_holder`、`reference_type`、`verification`
+- [ ] 一致性驗證：在另一個乾淨環境用重建腳本產生資料，逐句雜湊與 Hugging Face 上的版本 100% 相同；同一個模型在兩份資料上的分數差距在信賴區間內
+- [ ] 下架演練：從資料集移除單一節目的所有句子並升版本號，流程寫進 `dataset/README.md`
+
+### PR6 `feat/report-viewer`（依賴 PR2、PR3）
+- [ ] 檔案：`src/twasr/report/`
+- [ ] 變更：`twasr report` 產生單一 `report.html`：總表、逐句對齊（替換／插入／刪除上色）、本機音檔播放、依錯誤率排序與篩選
+- [ ] 實測驗證：3,000 句的報告在 Chrome 與 Firefox 開啟、播放、翻頁皆正常；瀏覽器若擋本機音檔，`--serve` 可用
+
+### PR7 `feat/baselines`（依賴 PR2、PR3、PR5）
+- [ ] 檔案：`adapters/`、`leaderboard/submissions/`、`leaderboard/results/`
+- [ ] 變更：本機可跑的模型各一個 adapter，在 RTX 3090 上跑完整份資料。名單見 `research/04-models.md`
+- [ ] 前置檢查：Breeze-ASR-26 先跑 5 句確認輸出非空白；BlackBear 填表取得權限
+- [ ] 實測驗證：每個模型的結果檔含模型 revision 與 normalizer 版本；同一模型重跑兩次分數一致
+- [ ] 標註：BlackBear 加上訓練資料污染註記；不支援台語／客語的模型在該欄顯示「不支援」而非高錯誤率
+
+### PR8 `feat/plugin`（依賴 PR3、PR6）
+- [ ] 檔案：`plugins/twasr/`、`.claude-plugin/marketplace.json`、`.agents/plugins/marketplace.json`
+- [ ] 變更：四個 skill：`twasr-setup`、`twasr-adapter`、`twasr-eval`、`twasr-submit`
+- [ ] 實測驗證：在全新的 Claude Code 與 Codex session 各做一次：安裝 plugin，只說「幫我評測這個引擎」，能走到產生 `report.html`，過程不需人工修檔
+
+### PR9 `feat/leaderboard`（依賴 PR7；需你審查）
+- [ ] 檔案：`leaderboard/space/`、`.github/workflows/score-submission.yml`、PR 範本
+- [ ] 變更：投稿以 PR 交預測檔，CI 重新計分；Space 用純 Gradio 讀結果，先建成 private
+- [ ] 實測驗證：開一個測試投稿 PR，CI 產生的分數與本機一致；竄改過的預測檔（缺 id）被正確計分而非報錯
+
+### PR10 `docs/launch`（依賴全部；需你審查）
+- [ ] 檔案：`README.md`、資料集卡、`docs/scoring.md`
+- [ ] 變更：使用說明、限制聲明、引用格式、下架聯絡方式；把資料集與 Space 轉為公開
+- [ ] 驗證：一位沒參與的人照 README 從零跑出一個模型的分數
+
+## 尚未證實
+
+- Hugging Face 上的資料未經權利人授權，可能被要求下架；屆時只剩重建方式可用。
+- 重建與下載兩種方式的音檔會有編碼差異，對分數的影響要在 PR5 實測。
+- 公開測試集被拿去訓練的程度。v1 沒有隱藏測試集，榜單會標示每個模型的訓練資料揭露情況。
+- 重建方式會隨影片下架而衰減，不同時間重建的人可能拿到不同的句子集合。
+- Qwen3-ASR 台語輸出是否為簡體、Taiwan Tongues 台語輸出型態，都還是推測，PR7 實跑才知道。
+- 瀏覽器播放本機音檔的行為未實測。
