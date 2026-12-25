@@ -206,7 +206,8 @@ def score_run(run: Path, data: Path, manifest: Path | None = None, *, include_ex
         },
         "languages": languages,
         "not_run": [{"language": language, "clips": not_run[language]} for language in LANGUAGES if not_run[language]],
-        "complete": not not_run and not any(row["missing_predictions"] for row in languages),
+        "complete": not not_run
+        and not any(row["missing_predictions"] or row["failed_predictions"] for row in languages),
     }
     return Scored(summary, private)
 

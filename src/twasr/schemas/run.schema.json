@@ -29,6 +29,18 @@
       "description": "Whether the engine was given each clip's language.",
       "type": "boolean"
     },
+    "language_map": {
+      "description": "What the engine was given as the language for each benchmark language, when it was not the language tag itself. An empty string means no language. Absent when every clip got its own tag, or when uses_language_hint is false.",
+      "type": ["object", "null"],
+      "required": ["nan-TW", "hak-TW", "zh-TW", "en"],
+      "additionalProperties": false,
+      "properties": {
+        "nan-TW": {"type": "string"},
+        "hak-TW": {"type": "string"},
+        "zh-TW": {"type": "string"},
+        "en": {"type": "string"}
+      }
+    },
     "decoding": {
       "description": "Decoding settings, such as beam size, temperature or prompt.",
       "type": "object"

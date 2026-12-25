@@ -88,7 +88,7 @@ OpenAI documents that temperature 0 lets "the model … use log probability to a
 
 ## Cost and time
 
-The dataset has 2,183 clips and 10.52 h of audio, which is what `python -m adapters manifest` writes. Of those, 1,887 clips (9.16 h) are marked `scored`. Projected costs scale the smoke run's measured cost per hour of audio to 10.52 h, and times multiply the measured seconds per clip by 2,183.
+The dataset has 2,183 clips and 10.52 h of audio, which is what `twasr manifest` writes. Of those, 1,887 clips (9.16 h) are marked `scored`. Projected costs scale the smoke run's measured cost per hour of audio to 10.52 h, and times multiply the measured seconds per clip by 2,183.
 
 | API | List price | Smoke run (20 clips, 394.7 s) | Projected per run | Runs | Projected total |
 | --- | --- | --- | --- | --- | --- |

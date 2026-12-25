@@ -26,7 +26,7 @@ const STR = {
     runs_lede: '每一列是一組預測檔。版本、存取方式與日期來自 run.json；語言支援與污染風險來自模型登記表 adapters/models。',
     col: { model: '模型', revision: '版本', access: '取得', date: '日期', hint: '語言提示', status: '狀態', contamination: '訓練資料污染' },
     yes: '有', no: '無',
-    incomplete: '不完整：缺 {0} 句，以空白計分',
+    incomplete: '不完整：{0} 句缺漏或失敗，以空白計分',
     with_excluded: '含已排除片段：非基準分數',
     normaliser_differs: '正規化 {0}，與其他執行不同',
     matrix: '各語言主要指標',
@@ -38,6 +38,7 @@ const STR = {
     different_data: '評分資料不同，不可比較',
     dataset_mismatch: '不是用這份資料集評分的',
     missing: '缺 {0} 句',
+    failed: '{0} 句失敗',
     trad: '繁 {0}',
     support: { supported: '支援', experimental: '實驗性', unsupported: '未宣稱支援', none: '未登記' },
     contam: { high: '高', possible: '可能', low: '低', clean: '無', unknown: '不明' },
@@ -134,7 +135,7 @@ const STR = {
     runs_lede: 'One row per predictions file. Revision, access and date come from run.json; language support and contamination risk from the model registry in adapters/models.',
     col: { model: 'Model', revision: 'Revision', access: 'Access', date: 'Date', hint: 'Language hint', status: 'Status', contamination: 'Contamination' },
     yes: 'yes', no: 'no',
-    incomplete: 'Incomplete: {0} clips missing, scored as empty',
+    incomplete: 'Incomplete: {0} clips missing or failed, scored as empty',
     with_excluded: 'Includes excluded segments: not benchmark scores',
     normaliser_differs: 'Normaliser {0}, unlike the other runs',
     matrix: 'Headline metric per language',
@@ -146,6 +147,7 @@ const STR = {
     different_data: 'Scored on different data: not comparable',
     dataset_mismatch: 'Not scored on this dataset',
     missing: '{0} missing',
+    failed: '{0} failed',
     trad: 'Trad. {0}',
     support: { supported: 'supported', experimental: 'experimental', unsupported: 'not claimed', none: 'not in registry' },
     contam: { high: 'high', possible: 'possible', low: 'low', clean: 'none', unknown: 'unknown' },
@@ -312,6 +314,7 @@ function rowChips(run, row, language) {
   return [
     supportChip(run, language),
     row.missing_predictions ? h('span', { class: 'chip warn' }, t('missing', row.missing_predictions)) : null,
+    row.failed_predictions ? h('span', { class: 'chip warn' }, t('failed', row.failed_predictions)) : null,
     row.comparable ? null : h('span', { class: 'chip warn' }, t('different_data')),
   ];
 }
@@ -523,7 +526,7 @@ function renderRuns() {
   const rows = D.runs.map((run) => {
     const chips = [];
     if (run.preview) chips.push(h('span', { class: 'chip' }, t('preview')));
-    const missing = run.languages.reduce((sum, row) => sum + row.missing_predictions, 0);
+    const missing = run.languages.reduce((sum, row) => sum + row.missing_predictions + row.failed_predictions, 0);
     if (missing) chips.push(h('span', { class: 'chip warn' }, t('incomplete', missing)));
     if (run.include_excluded) chips.push(h('span', { class: 'chip warn' }, t('with_excluded')));
     if (run.normaliser_version !== D.normaliser_version)
@@ -654,6 +657,7 @@ function matrixCell(run, group, max) {
   const level = supportOf(run, group.language);
   const marks = [];
   if (row.missing_predictions) marks.push(h('span', { class: 'chip warn' }, t('missing', row.missing_predictions)));
+  if (row.failed_predictions) marks.push(h('span', { class: 'chip warn' }, t('failed', row.failed_predictions)));
   if (!row.comparable) marks.push(h('span', { class: 'chip warn' }, t('different_data')));
   if (!row.dataset_ok) marks.push(h('span', { class: 'chip warn' }, t('dataset_mismatch')));
   const x = (value) => 4 + (Math.min(value, max) / max) * (MINI_W - 8);

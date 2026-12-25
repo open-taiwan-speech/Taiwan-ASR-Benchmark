@@ -376,7 +376,7 @@ def test_run_records_failures_as_errors_and_a_resume_retries_only_them(
     assert cli.main(["run", "gpt-transcribe", str(manifest), "-o", str(out)]) == 1
 
     predictions = [json.loads(line) for line in (out / "predictions.jsonl").read_text().splitlines()]
-    assert predictions[0] == {"id": "clip-0", "text": "今天天氣很好。"}
+    assert predictions[0] == {"id": "clip-0", "text": "今天天氣很好。", "latency_s": predictions[0]["latency_s"]}
     assert predictions[1]["text"] == "" and "HTTP 400" in predictions[1]["error"]
     run = json.loads((out / "run.json").read_text())
     assert (run["access"], run["decoding"]) == ("api", {"response_format": "json", "temperature": 0})

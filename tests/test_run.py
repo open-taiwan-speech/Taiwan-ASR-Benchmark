@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from twasr.cli import main
 
 MODEL = ["--model-id", "org/fake", "--model-revision", "r1", "--access", "open-weights"]
@@ -19,6 +21,11 @@ def predictions(out: Path) -> list[dict]:
     return [json.loads(line) for line in (out / "predictions.jsonl").read_text(encoding="utf-8").splitlines()]
 
 
+def answers(out: Path) -> list[dict]:
+    """Each line without its latency, which differs from one run to the next."""
+    return [{k: v for k, v in line.items() if k != "latency_s"} for line in predictions(out)]
+
+
 def run_json(out: Path) -> dict:
     return json.loads((out / "run.json").read_text(encoding="utf-8"))
 
@@ -31,17 +38,18 @@ def audio_of(manifest: Path, clip_id: str) -> Path:
 def test_python_driver_writes_valid_predictions_and_run_json(manifest, fake_engine, tmp_path):
     out = tmp_path / "run"
     assert run(manifest, out, *PYTHON, *MODEL) == 0
-    assert predictions(out) == [
+    assert answers(out) == [
         {"id": "clip-0", "text": "nan-TW:clip-0"},
         {"id": "clip-1", "text": "hak-TW:clip-1"},
         {"id": "clip-2", "text": "zh-TW:clip-2"},
         {"id": "clip-3", "text": "en:clip-3"},
     ]
+    latencies = [line["latency_s"] for line in predictions(out)]
+    assert all(isinstance(latency, float) and latency >= 0 for latency in latencies)
     info = run_json(out)
     assert info["engine"] == info["model_id"] == "org/fake"
     assert info["uses_language_hint"] is True
-    assert info["timing"]["clips"] == 4
-    assert info["timing"]["audio_s"] == 4.0
+    assert info["timing"] == {"clips": 4, "audio_s": 4.0, "wall_s": round(sum(latencies), 3)}
     assert main(["validate", str(manifest), str(out)]) == 0
 
 
@@ -75,12 +83,57 @@ def test_openai_driver_posts_each_clip_and_records_the_reply(manifest, stub_serv
         "response_format": "json",
         "temperature": "0",
         "prompt": "繁體中文",
-        "language": "nan-TW",
+        "language": "zh",
     }
     assert first["filename"] == "audio.wav"
     assert first["file"] == audio_of(manifest, "clip-0").read_bytes()
     assert [p["text"] for p in predictions(out)] == ["stub text"] * 4
     assert run_json(out)["decoding"] == {"temperature": 0, "prompt": "繁體中文"}
+
+
+def test_openai_driver_sends_iso_codes_by_default_and_records_them(manifest, stub_server, tmp_path):
+    out = tmp_path / "run"
+    assert run(manifest, out, "--openai-url", stub_server.url, *MODEL) == 0
+    assert [request["fields"]["language"] for request in stub_server.requests] == ["zh", "zh", "zh", "en"]
+    info = run_json(out)
+    assert info["uses_language_hint"] is True
+    assert info["language_map"] == {"nan-TW": "zh", "hak-TW": "zh", "zh-TW": "zh", "en": "en"}
+
+
+def test_language_map_overrides_the_default_and_an_empty_value_sends_no_language(manifest, stub_server, tmp_path):
+    out = tmp_path / "run"
+    language_map = '{"nan-TW": "", "hak-TW": "", "zh-TW": "zh-tw"}'
+    assert run(manifest, out, "--openai-url", stub_server.url, "--language-map", language_map, *MODEL) == 0
+    assert [request["fields"].get("language") for request in stub_server.requests] == [None, None, "zh-tw", "en"]
+    assert run_json(out)["language_map"] == {"nan-TW": "", "hak-TW": "", "zh-TW": "zh-tw", "en": "en"}
+    assert main(["validate", str(manifest), str(out)]) == 0
+
+
+def test_python_driver_gets_each_tag_unless_a_map_is_given(manifest, fake_engine, tmp_path):
+    assert run(manifest, tmp_path / "tags", *PYTHON, *MODEL) == 0
+    assert "language_map" not in run_json(tmp_path / "tags")
+    out = tmp_path / "mapped"
+    assert run(manifest, out, *PYTHON, *MODEL, "--language-map", '{"nan-TW": "zh", "en": ""}') == 0
+    assert [p["text"] for p in predictions(out)] == ["zh:clip-0", "hak-TW:clip-1", "zh-TW:clip-2", ":clip-3"]
+    assert run_json(out)["language_map"] == {"nan-TW": "zh", "hak-TW": "hak-TW", "zh-TW": "zh-TW", "en": ""}
+
+
+def test_a_map_that_gives_no_language_anywhere_is_recorded_as_no_hint(manifest, fake_engine, tmp_path):
+    empty = '{"nan-TW": "", "hak-TW": "", "zh-TW": "", "en": ""}'
+    assert run(manifest, tmp_path / "run", *PYTHON, *MODEL, "--language-map", empty) == 0
+    info = run_json(tmp_path / "run")
+    assert info["uses_language_hint"] is False and "language_map" not in info
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [('{"nan": "zh"}', "keys must be among"), ('{"en": null}', "each value must be a string"), ("[]", "JSON object")],
+)
+def test_a_bad_language_map_is_refused_before_any_clip_runs(manifest, fake_engine, tmp_path, capsys, value, expected):
+    with pytest.raises(SystemExit):
+        run(manifest, tmp_path / "run", *PYTHON, *MODEL, "--language-map", value)
+    assert expected in capsys.readouterr().err
+    assert not fake_engine.exists()
 
 
 def test_openai_driver_sends_no_key_and_no_language_unless_asked(manifest, stub_server, tmp_path):
@@ -132,9 +185,9 @@ def test_interrupted_run_resumes_and_ends_with_the_same_file(manifest, fake_engi
     fake_engine.unlink()
     assert run(manifest, tmp_path / "resumed", *PYTHON, *MODEL) == 0
     assert fake_engine.read_text().splitlines() == ["clip-2.wav zh-TW", "clip-3.wav en"]
-    assert (tmp_path / "resumed" / "predictions.jsonl").read_bytes() == (
-        tmp_path / "full" / "predictions.jsonl"
-    ).read_bytes()
+    assert answers(tmp_path / "resumed") == answers(tmp_path / "full")
+    # The interrupted invocation wrote no timing, but its clips kept their latency.
+    assert run_json(tmp_path / "resumed")["timing"]["clips"] == 4
 
 
 def test_a_last_line_cut_short_is_redone(manifest, fake_engine, tmp_path):
@@ -146,7 +199,7 @@ def test_a_last_line_cut_short_is_redone(manifest, fake_engine, tmp_path):
 
     assert run(manifest, tmp_path / "cut", *PYTHON, *MODEL) == 0
     assert fake_engine.read_text().splitlines() == ["clip-3.wav en"]
-    assert (tmp_path / "cut" / "predictions.jsonl").read_bytes() == data
+    assert answers(tmp_path / "cut") == answers(tmp_path / "full")
 
 
 def test_failed_clips_are_retried_on_the_next_run(manifest, fake_engine, tmp_path, monkeypatch):
@@ -162,15 +215,41 @@ def test_failed_clips_are_retried_on_the_next_run(manifest, fake_engine, tmp_pat
     fake_engine.unlink()
     assert run(manifest, out, *PYTHON, *MODEL) == 0
     assert fake_engine.read_text().splitlines() == ["clip-1.wav hak-TW"]
-    assert (out / "predictions.jsonl").read_bytes() == (tmp_path / "clean" / "predictions.jsonl").read_bytes()
+    assert answers(out) == answers(tmp_path / "clean")
 
 
-def test_limit_stops_early_and_a_rerun_continues(manifest, fake_engine, tmp_path):
+def test_limit_stops_early_and_a_rerun_continues_and_times_every_clip(manifest, fake_engine, tmp_path):
     out = tmp_path / "run"
     assert run(manifest, out, *PYTHON, *MODEL, "--limit", "1") == 0
     assert [p["id"] for p in predictions(out)] == ["clip-0"]
+    assert run_json(out)["timing"]["clips"] == 1
     assert run(manifest, out, *PYTHON, *MODEL) == 0
     assert [p["id"] for p in predictions(out)] == ["clip-0", "clip-1", "clip-2", "clip-3"]
+    wall_s = round(sum(p["latency_s"] for p in predictions(out)), 3)
+    assert run_json(out)["timing"] == {"clips": 4, "audio_s": 4.0, "wall_s": wall_s}
+
+
+def test_notes_and_hardware_go_into_run_json_and_a_resume_can_replace_them(manifest, fake_engine, tmp_path):
+    out = tmp_path / "run"
+    first = ["--notes", "dataset hashes: zh-TW=abc", "--hardware", "1x RTX 3090"]
+    assert run(manifest, out, *PYTHON, *MODEL, "--limit", "1", *first) == 0
+    assert (run_json(out)["notes"], run_json(out)["hardware"]) == ("dataset hashes: zh-TW=abc", "1x RTX 3090")
+    assert run(manifest, out, *PYTHON, *MODEL, "--limit", "1") == 0
+    assert run_json(out)["notes"] == "dataset hashes: zh-TW=abc"
+    assert run(manifest, out, *PYTHON, *MODEL, "--notes", "not a valid result") == 0
+    assert (run_json(out)["notes"], run_json(out)["hardware"]) == ("not a valid result", "1x RTX 3090")
+    timing = run_json(out)["timing"]
+    assert run(manifest, out, *PYTHON, *MODEL, "--notes", "checked") == 0  # finished: no clip runs
+    assert (run_json(out)["notes"], run_json(out)["timing"]) == ("checked", timing)
+    assert main(["validate", str(manifest), str(out)]) == 0
+
+
+def test_resuming_with_a_different_language_map_is_refused(manifest, fake_engine, tmp_path, capsys):
+    out = tmp_path / "run"
+    assert run(manifest, out, *PYTHON, *MODEL, "--limit", "2") == 0
+    assert run(manifest, out, *PYTHON, *MODEL, "--language-map", '{"nan-TW": "zh"}') == 1
+    assert "language_map is None there but" in capsys.readouterr().err
+    assert [p["id"] for p in predictions(out)] == ["clip-0", "clip-1"]
 
 
 def test_resuming_with_a_different_model_is_refused(manifest, fake_engine, tmp_path, capsys):

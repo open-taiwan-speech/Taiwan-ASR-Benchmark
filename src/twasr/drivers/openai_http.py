@@ -11,6 +11,9 @@ from twasr.drivers import DriverError, Transcribe
 
 TIMEOUT_S = 600
 RESERVED_FIELDS = frozenset({"file", "model", "language", "response_format"})
+# The `language` the OpenAI API takes is ISO 639-1, and most compatible servers reject other codes.
+# The nan-TW and hak-TW references are Mandarin renderings, so those clips ask for Mandarin text.
+ISO_639_1 = {"nan-TW": "zh", "hak-TW": "zh", "zh-TW": "zh", "en": "en"}
 
 
 def connect(base_url: str, model: str, api_key: str | None, decoding: Mapping[str, Any]) -> Transcribe:

@@ -218,7 +218,7 @@
       }
     },
     "complete": {
-      "description": "True when every in-scope language was run and no scored id is missing a prediction.",
+      "description": "True when every in-scope language was run and every scored id has a prediction that did not fail.",
       "type": "boolean"
     }
   }

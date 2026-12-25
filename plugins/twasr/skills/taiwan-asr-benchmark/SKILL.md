@@ -53,7 +53,7 @@ When a request breaks one of these, say which rule and why in one or two sentenc
 
 Track these steps as a todo list. Each one ends in a check, and the next step starts only after the check passes.
 
-1. **Set up the toolkit and the data.** Read [references/setup.md](references/setup.md). Done when twasr runs from the checkout, `scripts/check_data.py` in this skill's folder passes on the data, and the full and smoke manifests exist.
+1. **Set up the toolkit and the data.** Read [references/setup.md](references/setup.md). Done when twasr runs from the checkout, `twasr check-data` passes on the data, and the full and smoke manifests exist.
 2. **Connect the engine.** Read [references/adapter.md](references/adapter.md). Done when the smoke run has no failed or empty clips and every output, read beside its reference, is this engine's honest attempt at that audio.
 3. **Run the whole dataset, then score and check it.** Read [references/results.md](references/results.md). Done when every item of its check list holds, or you know which one fails and say so.
 4. **Write the report and explain the result** as [references/results.md](references/results.md) describes, with the caveats.

@@ -19,11 +19,11 @@ Ask the user only what the code and documentation do not answer.
 | The engine is | Driver | What you write |
 | --- | --- | --- |
 | A Python library | `--python MODULE:FUNCTION` | `twasr_adapter.py` in the engine repository, with `transcribe(audio_path: str, language: str) -> str` |
-| A server with an OpenAI-compatible `POST /v1/audio/transcriptions` | `--openai-url URL` | Nothing, if the server accepts the benchmark's language tags. Otherwise a Python adapter that maps them and posts the clip itself. |
+| A server with an OpenAI-compatible `POST /v1/audio/transcriptions` | `--openai-url URL` | Nothing. twasr sends ISO 639-1 codes; `--language-map` changes them if the server wants others. |
 | A command-line program | `--cmd 'PROGRAM --lang {language} {audio}'` | A wrapper script when the program needs other flags, a language map or output cleanup |
 | Batch-only, or none of these fit | None | A script that writes `predictions.jsonl` and `run.json` as `$TWASR_HOME/docs/adapter-contract.md` describes, then `twasr validate` |
 
-`twasr run` passes each clip's manifest tag as the language: `zh-TW`, `en`, `nan-TW` or `hak-TW`. Few engines accept these tags. Many OpenAI-compatible servers want ISO 639-1 codes such as `zh` and reject `nan-TW` with HTTP 400. That is why most engines need an adapter.
+`twasr run` gives the engine each clip's language. By default that is the manifest tag, `zh-TW`, `en`, `nan-TW` or `hak-TW`, which few engines accept. With `--openai-url` it is the ISO 639-1 code instead: `zh` for `zh-TW`, `nan-TW` and `hak-TW`, `en` for `en`. `--language-map` gives the engine its own code for each language, with any driver, and `run.json` records the map.
 
 ## Where twasr run runs
 
@@ -39,9 +39,6 @@ Keep it thin. It maps the language, gives the engine the audio it expects, and r
 
 import functools
 
-# The engine's code for each benchmark language. See "Language codes" below for nan-TW and hak-TW.
-LANGUAGES = {"zh-TW": "zh", "en": "en", "nan-TW": "zh", "hak-TW": "zh"}
-
 
 @functools.cache
 def _engine():
@@ -51,8 +48,8 @@ def _engine():
 
 
 def transcribe(audio_path: str, language: str) -> str:
-    # language is "" when the run uses --no-language-hint
-    result = _engine().transcribe(audio_path, language=LANGUAGES.get(language, "auto"))
+    # language is the engine's own code, from --language-map, or "" for none
+    result = _engine().transcribe(audio_path, language=language or "auto")
     if result.error:
         raise RuntimeError(result.error)  # twasr records it, and a rerun retries the clip
     return result.text
@@ -62,7 +59,7 @@ def transcribe(audio_path: str, language: str) -> str:
 
 Each of these gives a valid file and a wrong number. Check each one against the engine's code and documentation, then look for it in the smoke run.
 
-**Language codes.** Map `zh-TW` to the engine's Taiwan Mandarin or Traditional Chinese setting if it has one, otherwise to Mandarin. Map `en` to English. For `nan-TW` and `hak-TW`, the references are Mandarin text, so the engine should write Mandarin text. Use the engine's Taigi or Hakka mode only if that mode writes Mandarin. A mode that writes Taigi characters, Hakka characters or romanisation scores as nearly all errors against Mandarin references. Without such a mode, pass the Mandarin code, as the benchmark's reference models do. Put the map in the adapter, and record it in `--decoding`, for example `--decoding '{"language_map": {"nan-TW": "zh", "hak-TW": "zh"}}'`, so that `run.json` says what the engine was told. `--no-language-hint` gives every clip an empty language. Use it only when the engine should detect the language on every clip, because `run.json` has one flag for the whole run.
+**Language codes.** Map `zh-TW` to the engine's Taiwan Mandarin or Traditional Chinese setting if it has one, otherwise to Mandarin. Map `en` to English. For `nan-TW` and `hak-TW`, the references are Mandarin text, so the engine should write Mandarin text. Use the engine's Taigi or Hakka mode only if that mode writes Mandarin. A mode that writes Taigi characters, Hakka characters or romanisation scores as nearly all errors against Mandarin references. Without such a mode, pass the Mandarin code, as the benchmark's reference models do. Give the map with `--language-map`, for example `--language-map '{"zh-TW": "zh", "nan-TW": "zh", "hak-TW": "zh", "en": "en"}'`, not in the adapter. twasr then passes the engine its own code and records the map in `run.json`, so the record says what the engine was told. Map a language to `""` to give no language for it and let the engine detect it. `--no-language-hint` does that for every clip.
 
 **Audio format.** Clips are 16 kHz, mono, 16-bit FLAC, 5 to 30 seconds long. If the engine wants another format or rate, decode and resample in the adapter, with soundfile, librosa or ffmpeg. Never hand FLAC to an engine that reads WAV or raw samples. Some engines read the bytes anyway and return confident nonsense. Check what sample range and channel layout the engine expects, too.
 
@@ -86,7 +83,7 @@ Smoke-test on the smoke manifest. The flags are the same as the full run will us
 twasr run "$TWASR_HOME/runs/smoke.jsonl" -o "$TWASR_HOME/runs/<engine>-smoke-1" \
 	--python twasr_adapter:transcribe \
 	--model-id <model> --model-revision <revision> --access <open-weights|api|private> \
-	--decoding '<settings as JSON>' --dataset-revision <dataset version>
+	--language-map '<map as JSON>' --decoding '<settings as JSON>' --dataset-revision <dataset version>
 twasr validate "$TWASR_HOME/runs/smoke.jsonl" "$TWASR_HOME/runs/<engine>-smoke-1"
 uv run --project "$TWASR_HOME" twasr score "$TWASR_HOME/runs/<engine>-smoke-1" --dataset "$TWASR_HOME/data" \
 	--manifest "$TWASR_HOME/runs/smoke.jsonl" -o "$TWASR_HOME/runs/<engine>-smoke-1/scores"
@@ -94,7 +91,7 @@ python3 <this skill's folder>/scripts/clips.py "$TWASR_HOME/runs/<engine>-smoke-
 	--scores "$TWASR_HOME/runs/<engine>-smoke-1/scores"
 ```
 
-- `--dataset-revision` is the dataset version that `check_data.py` prints, the `dataset_version` of the checkout's rebuild manifest. `twasr score` warns when it differs from the version in `data/build_report.json`.
+- `--dataset-revision` is the dataset version that `twasr check-data` prints, the `dataset_version` of the checkout's rebuild manifest. `twasr score` warns when it differs from the version in `data/build_report.json`.
 - `clips.py` prints each clip's reference beside the engine's raw output, with its error rate and warnings for empty, failed, cut-off, runaway or marked-up output. It shows text on this machine only. Never paste its output anywhere public.
 
 Read every clip. Look for failed or empty clips, the wrong language, markup, endings missing from long clips, repetition loops, and output unrelated to the reference. Fix the adapter, never the output, and smoke-test again in a new directory such as `<engine>-smoke-2`. **A rerun into the same directory skips every clip that has text**, so it would keep the outputs of the old adapter.

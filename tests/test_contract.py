@@ -124,12 +124,22 @@ def test_run_json_reads_into_typed_fields(tmp_path):
     assert info.timing == Timing(clips=2, audio_s=2.0, wall_s=0.5)
 
 
+def test_run_json_language_map_says_what_each_clip_was_given(tmp_path):
+    language_map = {"nan-TW": "", "hak-TW": "zh", "zh-TW": "zh", "en": "en"}
+    (tmp_path / "run.json").write_text(json.dumps({**GOOD_RUN, "language_map": language_map}), encoding="utf-8")
+    info = read_run(tmp_path / "run.json")
+    assert [info.language_for(code) for code in ("nan-TW", "hak-TW", "en")] == ["", "zh", "en"]
+    assert RunInfo(**GOOD_RUN).language_for("hak-TW") == "hak-TW"
+    assert RunInfo(**{**GOOD_RUN, "uses_language_hint": False}).language_for("hak-TW") == ""
+
+
 @pytest.mark.parametrize(
     ("change", "expected"),
     [
         ({"access": "free"}, "field 'access' must be one of open-weights, api, private, got \"free\""),
         ({"uses_language_hint": "yes"}, "field 'uses_language_hint' must be boolean, got string"),
         ({"timing": {"clips": 1, "audio_s": 1.0}}, "missing field 'timing.wall_s'"),
+        ({"language_map": {"nan-TW": "zh", "hak-TW": "zh", "zh-TW": "zh"}}, "missing field 'language_map.en'"),
         ({"benchmark_version": "1.0"}, "unknown field 'benchmark_version'"),
     ],
 )

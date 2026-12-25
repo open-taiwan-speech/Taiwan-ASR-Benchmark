@@ -15,9 +15,9 @@ from pathlib import Path
 from typing import Any
 
 from adapters.registry import Model
+from twasr.data import REBUILD_MANIFEST, read_rebuild_manifest
 
 POLL_S = 0.5
-FULL_RUN_CLIPS = 2000
 HAN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\U00020000-\U0003134f]")
 LATIN = re.compile(r"[A-Za-z]")
 LOOP = re.compile(r"(.{1,20}?)\1{4,}", re.DOTALL)
@@ -117,6 +117,7 @@ def summarise(
         per_language[code] = describe([row["text"] for row in rows], sum(row.get("error") is not None for row in rows))
     s_per_clip = timing["wall_s"] / timing["clips"] if timing["clips"] else None
     load_s = wall_s - timing["wall_s"]
+    full_run_clips = len(read_rebuild_manifest(REBUILD_MANIFEST))
     return {
         "model": model.name,
         "model_id": model.model_id,
@@ -127,10 +128,11 @@ def summarise(
         "answered": timing["clips"],
         "peak_gpu_mem_mib": peak_gpu_mem_mib,
         "load_s": round(load_s, 1),
-        "s_per_clip": round(s_per_clip, 3) if s_per_clip else None,
+        "s_per_clip": round(s_per_clip, 3) if s_per_clip is not None else None,
         "rtfx": round(timing["audio_s"] / timing["wall_s"], 2) if timing["wall_s"] else None,
         "mean_clip_s": round(timing["audio_s"] / timing["clips"], 2) if timing["clips"] else None,
-        f"estimated_s_for_{FULL_RUN_CLIPS}_clips": round(load_s + FULL_RUN_CLIPS * s_per_clip) if s_per_clip else None,
+        "full_run_clips": full_run_clips,
+        "estimated_full_run_s": round(load_s + full_run_clips * s_per_clip) if s_per_clip is not None else None,
         "unsupported_languages": list(model.unsupported_languages()),
         "languages": per_language,
     }

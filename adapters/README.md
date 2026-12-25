@@ -9,7 +9,7 @@ adapters/
   envs/<env>.sh        builds one environment; <env>.in and <env>.txt pin its packages
   api/                 the commercial API adapters and their HTTP client, standard library only
   registry.py          reads and validates the registry
-  __main__.py          python -m adapters list | manifest | run | smoke
+  __main__.py          python -m adapters list | run | smoke
 ```
 
 ## Quick start
@@ -24,8 +24,8 @@ bash adapters/envs/hf.sh                            # build one environment
 hf download MediaTek-Research/Breeze-ASR-26 --revision 7b992682e7f5ceedd0a41ebec240f01ba469d19e
 
 # A manifest from a dataset directory (it carries no reference text).
-uv run python -m adapters manifest data -o runs/manifest.jsonl
-uv run python -m adapters manifest data -o runs/smoke.jsonl --per-language 5
+uv run twasr manifest data -o runs/manifest.jsonl
+uv run twasr manifest data -o runs/smoke.jsonl --per-language 5
 
 # Smoke-test one model: twasr run, twasr validate, then a summary.
 uv run python -m adapters smoke breeze-asr-26 runs/smoke.jsonl -o runs/smoke/breeze-asr-26
@@ -48,7 +48,7 @@ TWASR_MODEL=adapters/models/<name>.toml $TWASR_ENVS/<env>/bin/twasr run MANIFEST
 
 Everything on that command line comes from the registry file, so `run.json` records the pinned revision and the decoding settings that the adapter actually used. An API model runs in this repository's environment, and its revision is the date its run started, kept when the run resumes. Any option `run` does not know is passed on to `twasr run`, for example `--limit 5` or `--no-language-hint`.
 
-`smoke` writes `smoke.json` next to the predictions: per language the number of clips, non-empty answers, errors and repetition loops, the script the text came out in, and overall the peak GPU memory of the run, the load time and the seconds per clip. For an API model it adds the totals of the run's per-call log, `api_calls.jsonl`: calls, failures, retries, cost and the model versions the vendor reported. It holds counts only, never transcript text. On a shared GPU, wrap the command in `flock <lock file>`.
+`smoke` writes `smoke.json` next to the predictions: per language the number of clips, non-empty answers, errors and repetition loops, the script the text came out in, and overall the peak GPU memory of the run, the load time, the seconds per clip, and the time a full run would take: the load time plus that rate times the clips in the rebuild manifest. For an API model it adds the totals of the run's per-call log, `api_calls.jsonl`: calls, failures, retries, cost and the model versions the vendor reported. It holds counts only, never transcript text. On a shared GPU, wrap the command in `flock <lock file>`.
 
 ## The registry
 

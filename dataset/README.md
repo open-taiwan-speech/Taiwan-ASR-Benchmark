@@ -45,6 +45,8 @@ To resume after an interruption, run the same command again. Every step checks f
 
 A video that has been deleted or re-edited since the manifest was made shows up as missing or mismatched segments. Rebuilds made at different times can therefore hold different subsets. Quote the matched count from your report when you publish a score.
 
+To check a copy you already have, downloaded or rebuilt, run `uv run twasr check-data data`. It compares each segment's id, language, reference hash, reference type, scoring status and audio format with `rebuild_manifest/`, and prints ids and counts only. It exits 0 when every segment matches, 1 when some are only missing, and 2 when the copy is not the benchmark's data. An installed twasr carries the rebuild manifest of its own version; `--rebuild-manifest` names another.
+
 ## Build a new manifest
 
 Maintainers use the build mode after changing `sources.yaml`, the cleaning rules or the segmentation:

@@ -22,6 +22,7 @@ def schema(name: str) -> dict[str, Any]:
 
 
 ACCESS: tuple[str, ...] = tuple(schema("run")["properties"]["access"]["enum"])
+LANGUAGES: tuple[str, ...] = tuple(schema("manifest")["properties"]["language"]["enum"])
 
 
 class ContractError(Exception):
@@ -61,12 +62,19 @@ class RunInfo:
     model_revision: str
     access: str
     uses_language_hint: bool
+    language_map: dict[str, str] | None = None  # None: each clip's own language tag, when there is a hint
     decoding: dict[str, Any] = field(default_factory=dict)
     dataset_revision: str | None = None
     hardware: str | None = None
     date: str | None = None
     notes: str | None = None
     timing: Timing | None = None
+
+    def language_for(self, language: str) -> str:
+        """What the engine is given as the language of a clip in `language`. "" gives it none."""
+        if not self.uses_language_hint:
+            return ""
+        return self.language_map[language] if self.language_map else language
 
 
 Manifest = dict[str, ManifestEntry]

@@ -45,7 +45,16 @@ codex plugin marketplace add open-taiwan-speech/Taiwan-ASR-Benchmark && codex pl
 
 ## 使用方式
 
-1. 讓引擎讀 `manifest.jsonl`，寫出 `predictions.jsonl` 與 `run.json`。可以自己寫，也可以交給 `twasr run` 呼叫引擎。格式見 [`docs/adapter-contract.md`](docs/adapter-contract.md)。
+1. 確認手上的資料就是評測資料，再寫出引擎要讀的 manifest：
+
+	```bash
+	twasr check-data data
+	twasr manifest data -o manifest.jsonl
+	```
+
+	`twasr check-data` 逐段比對 id、參考答案的雜湊、計分狀態與音檔格式，只印出 id 與數量，不印文字。`twasr manifest` 加上 `--per-language 5` 會寫出每種語言 5 段、涵蓋長短片段的冒煙測試 manifest。
+
+2. 讓引擎讀 `manifest.jsonl`，寫出 `predictions.jsonl` 與 `run.json`。可以自己寫，也可以交給 `twasr run` 呼叫引擎。格式見 [`docs/adapter-contract.md`](docs/adapter-contract.md)。
 
 	```bash
 	twasr run manifest.jsonl -o runs/my-engine \
@@ -53,7 +62,7 @@ codex plugin marketplace add open-taiwan-speech/Taiwan-ASR-Benchmark && codex pl
 		--model-id my-org/my-model --model-revision v1.2.0 --access open-weights
 	```
 
-2. 對照資料集計分：
+3. 對照資料集計分：
 
 	```bash
 	twasr score runs/my-engine --dataset data -o scores/my-engine
@@ -61,7 +70,7 @@ codex plugin marketplace add open-taiwan-speech/Taiwan-ASR-Benchmark && codex pl
 
 	終端機會列出每個語言的錯誤率、以「集」為區塊的 95% 區間、替換／刪除／插入數、計分句數、缺漏與失敗的預測數。只跑了部分片段時，加上 `--manifest` 指定該次用的 manifest。
 
-3. 比較兩個引擎：
+4. 比較兩個引擎：
 
 	```bash
 	twasr compare scores/engine-a scores/engine-b
@@ -69,7 +78,7 @@ codex plugin marketplace add open-taiwan-speech/Taiwan-ASR-Benchmark && codex pl
 
 	兩次計分的句子、參考答案或 normalizer 版本不同時，`twasr compare` 會拒絕比較。
 
-4. 產生報告，逐句看各引擎的輸出：
+5. 產生報告，逐句看各引擎的輸出：
 
 	```bash
 	twasr report scores/engine-a scores/engine-b --dataset data --raw runs/engine-a runs/engine-b

@@ -155,7 +155,7 @@ def test_missing_prediction_counts_as_empty_and_is_loud(data, tmp_path, capsys):
     assert "WARNING: zh-TW: 1 of 6 scored clips have no prediction" in capsys.readouterr().err
 
 
-def test_failed_prediction_counts_as_empty_whatever_text_it_carries(data, tmp_path):
+def test_failed_prediction_counts_as_empty_whatever_text_it_carries_and_is_loud(data, tmp_path, capsys):
     run = write_run(tmp_path / "run", {**all_right(), "z2": None})
     lines = (run / "predictions.jsonl").read_text(encoding="utf-8").replace('"text": ""', f'"text": "{ZH}"')
     (run / "predictions.jsonl").write_text(lines, encoding="utf-8")
@@ -163,7 +163,8 @@ def test_failed_prediction_counts_as_empty_whatever_text_it_carries(data, tmp_pa
     summary = summary_of(tmp_path / "out")
     zh = row(summary, "zh-TW")
     assert (zh["failed_predictions"], zh["missing_predictions"], zh["deletions"]) == (1, 0, 4)
-    assert summary["complete"] is True
+    assert summary["complete"] is False
+    assert "WARNING: zh-TW: 1 of 6 scored clips failed" in capsys.readouterr().err
 
 
 def test_prediction_for_an_id_outside_the_dataset_fails_and_writes_nothing(data, tmp_path, capsys):
@@ -397,12 +398,14 @@ def test_compare_refuses_a_private_file_its_summary_does_not_name(data, tmp_path
     assert "not the file" in capsys.readouterr().err
 
 
-def test_compare_warns_when_a_run_has_missing_predictions(data, tmp_path, capsys):
-    a = scored(tmp_path, "a", data, all_right())
+def test_compare_warns_when_a_run_has_missing_or_failed_predictions(data, tmp_path, capsys):
+    a = scored(tmp_path, "a", data, {**all_right(), "z1": None})
     b = scored(tmp_path, "b", data, {"z0": ZH, "e0": EN})
     capsys.readouterr()
     assert main(["compare", str(a), str(b)]) == 0
-    assert "B has 5 missing predictions in zh-TW, scored as empty" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "A has 1 failed prediction in zh-TW, scored as empty" in err
+    assert "B has 5 missing predictions in zh-TW, scored as empty" in err
 
 
 def _keywords(rule) -> set[str]:

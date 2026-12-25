@@ -1,4 +1,4 @@
-"""Run the reference models: `python -m adapters {list,manifest,run,smoke}`.
+"""Run the reference models: `python -m adapters {list,run,smoke}`.
 
 This command runs in the repository's own environment. It starts `twasr run` inside the model's
 environment, or in this one for a hosted model, with the model's registry file selected, so nothing
@@ -73,29 +73,6 @@ def revision(model: Model, out: Path) -> str:
         return date.today().isoformat()
 
 
-def write_manifest(data_dir: Path, out: Path, per_language: int | None) -> int:
-    """Turn the dataset's metadata into a contract manifest, which carries no reference text."""
-    lines = []
-    for language in registry.LANGUAGES:
-        metadata = data_dir / language / "metadata.jsonl"
-        if not metadata.exists():
-            continue
-        clips = [json.loads(line) for line in metadata.read_text(encoding="utf-8").splitlines()]
-        clips.sort(key=lambda clip: (clip["duration"], clip["id"]))
-        if per_language is not None and per_language < len(clips):
-            # Evenly spaced through the durations, so a few clips still cover short and long audio.
-            clips = [clips[(2 * index + 1) * len(clips) // (2 * per_language)] for index in range(per_language)]
-        for clip in sorted(clips, key=lambda clip: clip["id"]):
-            audio = (data_dir / language / clip["file_name"]).resolve()
-            record = {"id": clip["id"], "audio": str(audio), "language": language}
-            lines.append(json.dumps({**record, "sampling_rate": 16000, "duration": clip["duration"]}))
-    if not lines:
-        raise RegistryError([f"{data_dir}: no <language>/metadata.jsonl found"])
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return len(lines)
-
-
 def table(models: list[Model]) -> str:
     """The registry as a Markdown table: what each model claims, and what its smoke run showed."""
     header = ["model", "repo @ revision", "env", "licence", *registry.LANGUAGES, "zh script", "contamination"]
@@ -118,12 +95,6 @@ def table(models: list[Model]) -> str:
 
 def _list(args: argparse.Namespace) -> int:
     print(table(registry.load_all()))
-    return 0
-
-
-def _manifest(args: argparse.Namespace) -> int:
-    count = write_manifest(args.data_dir, args.out, args.per_language)
-    print(f"{args.out}: {count} clips")
     return 0
 
 
@@ -164,25 +135,12 @@ def _hardware() -> str | None:
     return "; ".join(row.strip() for row in rows) or None
 
 
-def _positive_int(value: str) -> int:
-    number = int(value)
-    if number < 1:
-        raise argparse.ArgumentTypeError("must be at least 1")
-    return number
-
-
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m adapters", description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
 
     listing = commands.add_parser("list", help="list the models in the registry")
     listing.set_defaults(handler=_list)
-
-    manifest = commands.add_parser("manifest", help="write a contract manifest from a dataset directory")
-    manifest.add_argument("data_dir", type=Path, help="directory holding <language>/metadata.jsonl and audio/")
-    manifest.add_argument("-o", "--out", type=Path, required=True, help="manifest.jsonl to write")
-    manifest.add_argument("--per-language", type=_positive_int, metavar="N", help="keep N clips per language")
-    manifest.set_defaults(handler=_manifest)
 
     run = commands.add_parser(
         "run",

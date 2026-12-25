@@ -32,6 +32,11 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/twasr"]
 
+# Repository folders that twasr reads. A source checkout reads them in place; see twasr.data.shipped.
+[tool.hatch.build.targets.wheel.force-include]
+"adapters/models" = "twasr/_shipped/models"
+"dataset/rebuild_manifest" = "twasr/_shipped/rebuild_manifest"
+
 [tool.ruff]
 line-length = 120
 target-version = "py311"

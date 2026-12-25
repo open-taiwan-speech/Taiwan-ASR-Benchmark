@@ -9,6 +9,7 @@ from typing import Any
 from twasr import __version__
 from twasr.contract import (
     ACCESS,
+    LANGUAGES,
     ContractError,
     Hypotheses,
     RunInfo,
@@ -17,7 +18,9 @@ from twasr.contract import (
     read_predictions,
     read_run,
     write_atomic,
+    write_manifest,
 )
+from twasr.data import OUTCOMES, REBUILD_MANIFEST, build_manifest, check_data
 from twasr.drivers import DriverError, Transcribe, command, openai_http, python
 from twasr.drivers.runner import PREDICTIONS, RUN, run_engine
 
@@ -25,6 +28,7 @@ from twasr.drivers.runner import PREDICTIONS, RUN, run_engine
 # twasr with --no-deps and still use run and validate, which need the standard library only.
 
 MAX_PROBLEMS_SHOWN = 20
+IDS_SHOWN = 5
 CAPTIONS = "References are broadcaster captions that no person has checked."
 RENDERING = (
     "Mandarin rendering: the reference renders the speech in Mandarin, so this is not plain transcription accuracy."
@@ -78,17 +82,58 @@ def _validate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _manifest(args: argparse.Namespace) -> int:
+    languages = [language for language in LANGUAGES if language in args.language] if args.language else LANGUAGES
+    entries = build_manifest(args.data_dir, languages, args.per_language)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    write_manifest(args.out, entries)
+    counts = ", ".join(f"{language} {sum(e.language == language for e in entries)}" for language in languages)
+    print(f"{args.out}: {_count(len(entries), 'clip')} ({counts})")
+    return 0
+
+
+def _check_data(args: argparse.Namespace) -> int:
+    rebuild_manifest = args.rebuild_manifest or REBUILD_MANIFEST
+    if rebuild_manifest is None:
+        raise ContractError(["this twasr has no rebuild manifest; pass --rebuild-manifest"])
+    result = check_data(args.data_dir, rebuild_manifest)
+    print(f"Rebuild manifest {rebuild_manifest}: dataset version {result.version}")
+    report = args.data_dir / "build_report.json"
+    if report.exists():
+        print(f"{report}: dataset version {json.loads(report.read_text(encoding='utf-8')).get('dataset_version')}")
+    print(f"\n{'language':<9}{'match':>7}{'scored':>8}{'missing':>9}  other problems")
+    for language, counts in result.counts.items():
+        other = ", ".join(f"{counts[outcome]} {outcome}" for outcome in OUTCOMES if counts[outcome]) or "none"
+        print(f"{language:<9}{counts['match']:>7}{counts['scored']:>8}{counts['missing']:>9}  {other}")
+    sys.stdout.flush()
+    for outcome, ids in result.problems.items():
+        more = f" and {len(ids) - IDS_SHOWN} more" if len(ids) > IDS_SHOWN else ""
+        print(f"{outcome}: {', '.join(ids[:IDS_SHOWN])}{more}", file=sys.stderr)
+    if not result.is_benchmark:
+        print("\nNOT the benchmark's data: some segments differ from the rebuild manifest. Do not score on it.")
+        return 2
+    if result.problems:
+        print("\nEvery segment present matches; some are missing. Scores cover the matched segments only.")
+        return 1
+    print("\nEvery segment matches the rebuild manifest.")
+    return 0
+
+
 def _run(args: argparse.Namespace) -> int:
     manifest = read_manifest(args.manifest)
+    uses_language_hint, language_map = _language_hint(args)
     info = RunInfo(
         engine=args.engine or args.model_id,
         model_id=args.model_id,
         model_revision=args.model_revision,
         access=args.access,
-        uses_language_hint=not args.no_language_hint,
+        uses_language_hint=uses_language_hint,
+        language_map=language_map,
         decoding=args.decoding,
         dataset_revision=args.dataset_revision,
+        hardware=args.hardware,
         date=date.today().isoformat(),
+        notes=args.notes,
     )
     report = run_engine(manifest, _transcriber(args), args.out, info, args.limit)
     outcome = report.outcome
@@ -145,9 +190,11 @@ def _compare(args: argparse.Namespace) -> int:
     warnings = [f"not compared, {reason}" for reason in outcome.refused]
     for label, run in (("A", a), ("B", b)):
         warnings += [
-            f"{label} has {row['missing_predictions']} missing predictions in {row['language']}, scored as empty"
+            f"{label} has {_count(row[f'{kind}_predictions'], f'{kind} prediction')} in {row['language']},"
+            " scored as empty"
             for row in run.summary["languages"]
-            if row["missing_predictions"] and (row["language"], row["reference_type"]) in compared
+            for kind in ("missing", "failed")
+            if row[f"{kind}_predictions"] and (row["language"], row["reference_type"]) in compared
         ]
     if not outcome.comparisons:
         warnings.append("no language was scored on the same utterances in both runs")
@@ -164,7 +211,7 @@ def _report(args: argparse.Namespace) -> int:
         args.dataset,
         out,
         raw=args.raw,
-        registry=REGISTRY if args.registry is None else args.registry,
+        registry=args.registry or REGISTRY,
         label=args.label,
         shareable=args.shareable,
     )
@@ -252,10 +299,11 @@ def _language(row: dict, include_excluded: bool) -> list[str]:
 
 def _score_warnings(summary: dict) -> list[str]:
     warnings = [
-        f"{row['language']}: {row['missing_predictions']} of {row['utterances']} scored clips have no prediction"
-        " and count as empty hypotheses; the run looks incomplete"
+        f"{row['language']}: {row[field]} of {row['utterances']} scored clips {what}"
+        " and count as empty hypotheses; the run is incomplete"
         for row in summary["languages"]
-        if row["missing_predictions"]
+        for field, what in (("missing_predictions", "have no prediction"), ("failed_predictions", "failed"))
+        if row[field]
     ]
     if summary["not_run"]:
         names = ", ".join(entry["language"] for entry in summary["not_run"])
@@ -285,6 +333,21 @@ def _percent(rate: float | None) -> str:
 
 def _points(difference: float | None) -> str:
     return "undefined" if difference is None else f"{difference * 100:+.2f} points"
+
+
+def _language_hint(args: argparse.Namespace) -> tuple[bool, dict[str, str] | None]:
+    """uses_language_hint and language_map for run.json: --language-map over the driver's default.
+
+    The default is each clip's own tag, or with --openai-url the ISO 639-1 code that API takes.
+    """
+    if args.no_language_hint:
+        return False, None
+    default = openai_http.ISO_639_1 if args.openai_url else {}
+    given = args.language_map or {}
+    language_map = {code: given.get(code, default.get(code, code)) for code in LANGUAGES}
+    if not any(language_map.values()):
+        return False, None
+    return True, None if all(language_map[code] == code for code in LANGUAGES) else language_map
 
 
 def _transcriber(args: argparse.Namespace) -> Transcribe:
@@ -327,6 +390,16 @@ def _json_object(value: str) -> dict[str, Any]:
     return parsed
 
 
+def _language_map(value: str) -> dict[str, str]:
+    parsed = _json_object(value)
+    unknown = sorted(set(parsed) - set(LANGUAGES))
+    if unknown:
+        raise argparse.ArgumentTypeError(f"keys must be among {', '.join(LANGUAGES)}, got {', '.join(unknown)}")
+    if not all(isinstance(code, str) for code in parsed.values()):
+        raise argparse.ArgumentTypeError('each value must be a string; "" gives no language')
+    return parsed
+
+
 def _positive_int(value: str) -> int:
     number = int(value)
     if number < 1:
@@ -348,6 +421,45 @@ def _parser() -> argparse.ArgumentParser:
     validate.add_argument("run_dir", type=Path, nargs="?", help="directory holding predictions.jsonl and run.json")
     validate.set_defaults(handler=_validate)
 
+    manifest = commands.add_parser(
+        "manifest",
+        help="write a manifest of the clips in a dataset folder",
+        description="Write the manifest an engine reads, with each clip's id, absolute audio path, language,"
+        " sample rate and duration and no reference text, from DATA_DIR/<language>/metadata.jsonl.",
+    )
+    manifest.add_argument("data_dir", type=Path, metavar="DATA_DIR", help="dataset folder")
+    manifest.add_argument("-o", "--out", type=Path, required=True, help="manifest.jsonl to write")
+    manifest.add_argument(
+        "--language",
+        action="append",
+        choices=LANGUAGES,
+        help="only this language; repeat for more (default: all four)",
+    )
+    manifest.add_argument(
+        "--per-language",
+        type=_positive_int,
+        metavar="N",
+        help="only N clips of each language, spread over the clip lengths, for a smoke test",
+    )
+    manifest.set_defaults(handler=_manifest)
+
+    check = commands.add_parser(
+        "check-data",
+        help="check a dataset folder against the benchmark's rebuild manifest",
+        description="Hash every reference in DATA_DIR and compare it, with its id, language, reference type,"
+        " scoring status and audio format, against the rebuild manifest this twasr ships. Prints ids and counts,"
+        " never reference text. Exit status: 0 when every segment matches, 1 when some are only missing, 2 when"
+        " the folder is not the benchmark's data.",
+    )
+    check.add_argument("data_dir", type=Path, metavar="DATA_DIR", help="dataset folder")
+    check.add_argument(
+        "--rebuild-manifest",
+        type=Path,
+        metavar="DIR",
+        help="folder with params.json and segments.jsonl (default: dataset/rebuild_manifest of this twasr)",
+    )
+    check.set_defaults(handler=_check_data)
+
     run = commands.add_parser(
         "run",
         help="run an engine over a manifest",
@@ -366,7 +478,16 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--model-revision", required=True, help="commit, tag or dated snapshot of the model")
     run.add_argument("--access", required=True, choices=ACCESS)
     run.add_argument("--engine", help="engine name for run.json (default: --model-id)")
-    run.add_argument("--no-language-hint", action="store_true", help="give the engine an empty language")
+    hint = run.add_mutually_exclusive_group()
+    hint.add_argument("--no-language-hint", action="store_true", help="give the engine an empty language")
+    hint.add_argument(
+        "--language-map",
+        type=_language_map,
+        metavar="JSON",
+        help="what to give the engine as the language of each benchmark language, such as"
+        ' \'{"nan-TW": "zh", "hak-TW": ""}\'; "" gives none. A language left out gets its own tag, or with'
+        " --openai-url its ISO 639-1 code: zh for zh-TW, nan-TW and hak-TW, en for en. run.json records the map",
+    )
     run.add_argument(
         "--decoding",
         type=_json_object,
@@ -375,6 +496,12 @@ def _parser() -> argparse.ArgumentParser:
         help="decoding settings for run.json; with --openai-url each key is also sent as a form field",
     )
     run.add_argument("--dataset-revision", help="dataset revision the manifest came from")
+    run.add_argument("--hardware", metavar="TEXT", help="what the engine ran on, for run.json")
+    run.add_argument(
+        "--notes",
+        metavar="TEXT",
+        help="anything a reader of the results should know, for run.json; on a resume it replaces the earlier notes",
+    )
     run.add_argument("--api-key-env", metavar="VAR", help="with --openai-url, send $VAR as a bearer token")
     run.add_argument("--limit", type=_positive_int, metavar="N", help="process at most N clips this time")
     run.set_defaults(handler=_run)
@@ -430,7 +557,9 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         required=True,
         metavar="DIR",
-        help="the dataset the runs were scored on: clip lengths, episodes, review flags and audio",
+        help="the dataset the runs were scored on. Both reports take clip lengths and episode names from it and"
+        " check that it holds the references the runs were scored on; the private one also takes references,"
+        " review flags and audio links, and --shareable copies no text from it",
     )
     report.add_argument(
         "-o",
@@ -456,7 +585,7 @@ def _parser() -> argparse.ArgumentParser:
         "--registry",
         type=Path,
         metavar="DIR",
-        help="model registry with each model's claimed languages (default: adapters/models of this checkout)",
+        help="model registry with each model's claimed languages (default: adapters/models, which twasr ships)",
     )
     report.add_argument("--label", help="a label shown on the report, such as 'preview 2026-12-26'")
     report.set_defaults(handler=_report)

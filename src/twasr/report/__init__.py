@@ -30,14 +30,14 @@ from urllib.parse import quote
 
 from twasr import __version__
 from twasr.contract import ContractError, read_bytes, read_jsonl, read_predictions
+from twasr.data import shipped
 from twasr.drivers.runner import PREDICTIONS
 from twasr.results import ScoredRun, compare_runs, read_scored, references_sha256
 from twasr.score import LANGUAGES, MIN_CI_BLOCKS, UtteranceScore
 
 FORMAT = "twasr-report-1"
 ASSETS = Path(__file__).parent
-# The model registry ships with the repository, not the package: present in a source checkout only.
-REGISTRY = Path(__file__).resolve().parents[3] / "adapters" / "models"
+REGISTRY = shipped("adapters/models")  # each reference model's claimed languages
 LENGTH_EDGES = (10.0, 15.0, 20.0, 25.0)  # seconds; bins are <10, 10-15, 15-20, 20-25, >=25
 RUNAWAY_RATIO, RUNAWAY_EXTRA = 2, 10  # a hypothesis at least twice as long as the reference and 10 tokens longer
 CURVE_POINTS = 40
@@ -100,7 +100,11 @@ def build_report(
     warnings: list[str] = []
     runs = load_runs(results)
     segments = read_segments(dataset)
-    models = read_registry(registry) if registry and registry.is_dir() else {}
+    if registry is None:
+        warnings.append("no model registry, so no run shows the languages its model claims; pass --registry")
+    elif not registry.is_dir():
+        raise ContractError([f"{registry}: no such registry folder"])
+    models = read_registry(registry) if registry else {}
     texts = {} if shareable else read_raw(raw, runs, warnings)
     payload = build_payload(runs, segments, models, texts, out.parent, label=label, shareable=shareable)
     for run in payload["runs"]:
@@ -111,8 +115,11 @@ def build_report(
                 warnings.append(
                     f"{run['name']}: {row['language']} was scored on other data or normaliser; not compared"
                 )
-            if row["missing_predictions"]:
-                warnings.append(f"{run['name']}: {row['missing_predictions']} missing predictions in {row['language']}")
+            warnings += [
+                f"{run['name']}: {row[f'{kind}_predictions']} {kind} predictions in {row['language']}"
+                for kind in ("missing", "failed")
+                if row[f"{kind}_predictions"]
+            ]
     clips = 0 if shareable else len(payload["clips"]["id"])
     return Report(render(payload), len(runs), clips, tuple(warnings))
 

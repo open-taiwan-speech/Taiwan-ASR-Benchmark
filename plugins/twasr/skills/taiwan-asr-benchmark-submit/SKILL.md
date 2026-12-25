@@ -26,11 +26,11 @@ A submission puts an engine's score on a public table. The table is only as hone
 
 1. **Check the result.** Use the check list in the `taiwan-asr-benchmark` skill, in its `references/results.md`. Only a complete run of the whole dataset can be submitted: `dataset.scope` is `dataset`, `complete` is true, no clip failed, and no excluded segment was scored. A smoke test or a partial run is not a submission.
 2. **Gather the model information**, from `run.json` and from the user:
-	- `engine`, `model_id`, `model_revision`, `access`, `uses_language_hint` and `decoding`, as `run.json` records them;
+	- `engine`, `model_id`, `model_revision`, `access`, `uses_language_hint`, `language_map`, `decoding`, `hardware` and `notes`, as `run.json` records them;
 	- the licence, and where others can get the model, or that it is private;
 	- the training data, and above all whether it includes broadcasts or captions from PTS, 公視台語台, Hakka TV or TaiwanPlus, including their YouTube channels. Ask the user. Write "unknown" rather than guess;
 	- the languages the engine claims to support;
-	- the hardware, if the user wants it shown.
+	- the hardware, if the user wants it shown and `run.json` lacks it.
 
 	Keep this record beside the run in `$TWASR_HOME/runs/`, not in a repository, until the format below is decided.
 3. **Upload the predictions** to the results dataset: `predictions.jsonl` and `run.json`, nothing else. Never upload `private/utterances.private.jsonl`, a private report or any audio. The user logs in with `hf auth login`; never write a token into a file.

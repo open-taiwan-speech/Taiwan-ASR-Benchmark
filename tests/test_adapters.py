@@ -11,7 +11,7 @@ import pytest
 import adapters.__main__ as cli
 import twasr.contract
 from adapters import registry, smoke
-from adapters.__main__ import main, run_command, write_manifest
+from adapters.__main__ import main, run_command
 from adapters.api import client
 from adapters.registry import RegistryError
 
@@ -360,6 +360,9 @@ def test_smoke_validates_the_run_and_summarises_it_without_any_transcript(manife
         "latin": 6,
     }
     assert summary["s_per_clip"] >= 0
+    segments = (registry.ADAPTERS_DIR.parent / "dataset" / "rebuild_manifest" / "segments.jsonl").read_text()
+    assert summary["full_run_clips"] == len(segments.splitlines())
+    assert summary["estimated_full_run_s"] >= 0
     assert "beam=5" not in json.dumps(summary)
 
 
@@ -383,34 +386,6 @@ def test_describe_counts_script_empties_and_loops():
 )
 def test_script_of_names_the_script_from_character_counts(counts, script):
     assert smoke.script_of(*counts) == script
-
-
-def test_manifest_command_writes_a_contract_manifest_with_no_reference_text(tmp_path):
-    data = tmp_path / "data"
-    for language in ("zh-TW", "en"):
-        (data / language / "audio").mkdir(parents=True)
-        rows = [
-            {
-                "id": f"{language}-{n}",
-                "file_name": f"audio/{language}-{n}.flac",
-                "text": "機密字幕",
-                "duration": 5.0 + n,
-            }
-            for n in range(10)
-        ]
-        (data / language / "metadata.jsonl").write_text(
-            "\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n", encoding="utf-8"
-        )
-    out = tmp_path / "manifest.jsonl"
-
-    assert write_manifest(data, out, per_language=None) == 20
-    assert "機密字幕" not in out.read_text(encoding="utf-8")
-    assert len(twasr.contract.read_manifest(out)) == 20
-
-    assert write_manifest(data, out, per_language=2) == 4
-    picked = twasr.contract.read_manifest(out)
-    assert [entry.duration for entry in picked.values()] == [7.0, 12.0, 7.0, 12.0]
-    assert picked["en-2"].audio == str(data / "en" / "audio" / "en-2.flac")
 
 
 def test_registry_files_hold_no_han_text_outside_decoding_settings():

@@ -34,6 +34,8 @@ Each line is a JSON object:
 
 Use `id`, `audio` and `language`. Ignore any other field, because later versions may add fields.
 
+`twasr manifest DATA_DIR -o manifest.jsonl` writes the manifest from a dataset folder, such as the Hugging Face download. `--language` keeps one language, and `--per-language N` keeps N clips of each, spread over the clip lengths, for a smoke test. Run `twasr check-data DATA_DIR` first: it says whether the folder holds the benchmark's references and audio.
+
 ## predictions.jsonl
 
 Write one JSON object per line, in UTF-8:
@@ -83,6 +85,7 @@ Write one JSON object:
 | `model_revision` | string | yes | Commit, tag or dated snapshot of the model |
 | `access` | string | yes | `open-weights`, `api` or `private` |
 | `uses_language_hint` | boolean | yes | Whether your engine was given each clip's `language` |
+| `language_map` | object or null | no | What your engine was given instead of the `language` tag, with one string for each of `nan-TW`, `hak-TW`, `zh-TW` and `en`. `""` means no language. Leave it out when every clip got its own tag. |
 | `decoding` | object | no | Decoding settings, such as beam size, temperature or prompt |
 | `dataset_revision` | string or null | no | Revision of the dataset the manifest came from |
 | `hardware` | string or null | no | What the engine ran on |
@@ -158,7 +161,7 @@ Many OpenAI-compatible servers expect an ISO 639-1 code such as `zh` in `languag
 | Driver | You provide | twasr does, once per clip |
 | --- | --- | --- |
 | `--python MODULE:FUNCTION` | `def FUNCTION(audio_path: str, language: str) -> str` | Imports `MODULE` from the current directory or the active environment and calls `FUNCTION` |
-| `--openai-url URL` | A server with `POST URL/audio/transcriptions` | Sends the multipart fields `file`, `model` (the `--model-id` value), `language` and `response_format=json`, then reads `text` from the JSON reply |
+| `--openai-url URL` | A server with `POST URL/audio/transcriptions` | Sends the multipart fields `file`, `model` (the `--model-id` value), `language` as an ISO 639-1 code and `response_format=json`, then reads `text` from the JSON reply |
 | `--cmd TEMPLATE` | A command that prints the transcript on stdout | Replaces `{audio}` and `{language}` with shell-quoted values, runs the command, and drops the trailing newline |
 
 ```bash
@@ -182,18 +185,22 @@ Options for every driver:
 
 - `--model-id`, `--model-revision` and `--access` are required. They go into `run.json`. `--engine` sets the engine name and defaults to `--model-id`.
 - `--no-language-hint` gives the engine an empty language. The Python function gets `""`, `{language}` becomes `''`, and the HTTP request has no `language` field. `run.json` then records `"uses_language_hint": false`.
+- `--language-map JSON` says what to give the engine for each benchmark language, for example `--language-map '{"nan-TW": "zh", "hak-TW": ""}'`. `""` gives no language, as `--no-language-hint` does for every clip. A language you leave out gets the default: its own tag with `--python` and `--cmd`, and with `--openai-url` the ISO 639-1 code that the OpenAI API takes, `zh` for `zh-TW`, `nan-TW` and `hak-TW` and `en` for `en`. The `nan-TW` and `hak-TW` references are Mandarin renderings, which is why their default asks for Mandarin. Whenever the engine gets something other than the tags, `run.json` records the whole map in `language_map`, because it changes the results.
 - `--decoding JSON` records decoding settings in `run.json`. With `--openai-url`, twasr also sends each key as a form field, so the record matches the request. With the other drivers, your engine applies the settings.
 - `--api-key-env VAR` sends the value of the environment variable `VAR` as a bearer token to the `--openai-url` server. twasr sends no key unless you name the variable.
 - `--limit N` stops after N clips, for a smoke test.
 - `--dataset-revision` records the dataset revision in `run.json`.
+- `--hardware TEXT` and `--notes TEXT` record what the engine ran on and anything a reader should know, such as the hashes of the data you ran on. Given again on a resume, each replaces the recorded value.
 
 If your engine raises an error, exits with a non-zero status, or the server returns an HTTP error, twasr writes the clip with `"text": ""` and an `error` message, continues, and exits with status 1.
 
+twasr writes each answered clip's `latency_s`, the seconds the engine took on it. `timing` in `run.json` is the sum over every answered clip, so it covers all the invocations of a resumed run.
+
 ### Resuming
 
-Run the same command again to resume. twasr skips clips that already have text, retries clips that failed, and finishes the file in manifest order. An interrupted run that you resume ends with the same `predictions.jsonl` as a run that was never interrupted, if your engine is deterministic.
+Run the same command again to resume. twasr skips clips that already have text, retries clips that failed, and finishes the file in manifest order. An interrupted run that you resume ends with the same id and text on every line as a run that was never interrupted, if your engine is deterministic. Only `latency_s` differs.
 
-twasr refuses to resume when `--engine`, `--model-id`, `--model-revision`, `--access`, `--decoding`, `--dataset-revision` or the language hint differ from the `run.json` in the run directory. Use a new run directory for a new configuration.
+twasr refuses to resume when `--engine`, `--model-id`, `--model-revision`, `--access`, `--decoding`, `--dataset-revision`, the language hint or the language map differ from the `run.json` in the run directory. Use a new run directory for a new configuration.
 
 ## Score a run
 
@@ -223,7 +230,7 @@ The exit status is 0 when the results were written. Warnings go to standard erro
 | A prediction id is not in the dataset, or not in `--manifest` | Refuses. The run most likely used another dataset revision, and the message prints both revision labels. |
 | A duplicate id, an invalid line, or an empty predictions file | Refuses and names the line. |
 | A dataset id has no prediction | Scores it as an empty hypothesis, so every reference token is a deletion. Counts it in `missing_predictions`, warns, and sets `complete` to false. |
-| A prediction has an `error` | Scores it as an empty hypothesis, whatever its `text`. Counts it in `failed_predictions`. |
+| A prediction has an `error` | Scores it as an empty hypothesis, whatever its `text`. Counts it in `failed_predictions`, warns, and sets `complete` to false. |
 | A language has no prediction line at all | Reports the language in `not_run` with no score, warns, and sets `complete` to false. |
 | A segment has `"scored": false` in the metadata | Leaves it out and counts it in `excluded` by its `flag`. `--include-excluded` scores it too, to show what the exclusions change. Metadata with no `scored` field is scored in full. |
 | The run covered part of the dataset, such as a 20-clip smoke test | Pass the manifest the run used with `--manifest`. Only its clips are in scope, and the summary records `"scope": "manifest"` and the manifest's hash. Without `--manifest`, the clips the run skipped count as missing. |
@@ -268,9 +275,10 @@ The file opens from disk in Chrome or Firefox. It needs no server and makes no n
 Rules the report follows:
 
 - **It is private by default.** The default file, `twasr-report.private.html`, holds every reference and model output. Keep it on your machine like `private/utterances.private.jsonl`. `--shareable` writes `twasr-report.shareable.html` with scores and charts only. It has no reference or output text, no clip ids, and no audio links, and it has no **Clips** view.
+- **Both reports read `--dataset`.** The shareable one takes clip lengths and episode names from it, for the charts of errors by clip length and by episode, and checks that it holds the references the runs were scored on. It copies no text from it.
 - **Audio is linked, not copied.** Each clip's audio is a path relative to the report, so the report works only while the dataset stays where it was. Move both together, or write the report again.
 - **Runs scored on different data are marked.** A language whose `references_sha256` or normaliser version differs from the other runs is labelled, and the report does not compare it.
 - **Clips show the text that was scored.** That text is normalised, and the Han normaliser converts to Simplified characters. Pass `--raw` with each run directory to show the raw output too. The report checks each predictions file against the hash in the summary and ignores a file that does not match.
 - **Flagged segments need a second scoring.** Pass a run's default results and its `--include-excluded` results together. The scores come from the default results, and the **Clips** view also lists the segments that dataset review flags.
 
-`--registry` names the folder of model files, `adapters/models/` by default, that says which languages each model claims to support. `--label` adds a label such as `preview 2026-12-26` to the report.
+`--registry` names the folder of model files that says which languages each model claims to support. The default is `adapters/models/`, which an installed twasr carries too. Without one, the report warns and shows no claims. `--label` adds a label such as `preview 2026-12-26` to the report.

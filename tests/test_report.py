@@ -8,6 +8,7 @@ from urllib.parse import unquote
 import pytest
 
 from twasr.cli import main
+from twasr.report import build_report
 from twasr.results import compare_runs, read_scored
 
 RUN_JSON = {
@@ -289,3 +290,26 @@ def test_a_dataset_that_is_not_the_scored_one_is_flagged(data, tmp_path, capsys)
     (run,) = payload(out)["runs"]
     assert language(run, "zh-TW")["dataset_ok"] is False and language(run, "en")["dataset_ok"] is True
     assert "zh-TW was scored on references --dataset does not hold" in capsys.readouterr().err
+
+
+def test_a_run_with_failed_clips_is_marked_incomplete(data, tmp_path, capsys):
+    run = write_run(tmp_path / "run", all_right())
+    lines = (run / "predictions.jsonl").read_text(encoding="utf-8").splitlines()
+    lines[1] = json.dumps({"id": "z1", "text": "", "error": "timeout"})
+    (run / "predictions.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert main(["score", str(run), "--dataset", str(data), "-o", str(tmp_path / "out")]) == 0
+    capsys.readouterr()
+    out = tmp_path / "r.private.html"
+    assert report(tmp_path / "out", "--dataset", data, "-o", out) == 0
+    (page_run,) = payload(out)["runs"]
+    assert page_run["complete"] is False and language(page_run, "zh-TW")["failed_predictions"] == 1
+    assert "1 failed predictions in zh-TW" in capsys.readouterr().err
+
+
+def test_a_registry_that_is_not_there_is_refused_and_none_at_all_is_a_warning(data, tmp_path, capsys):
+    a = scored(tmp_path, "a", data, all_right())
+    out = tmp_path / "r.private.html"
+    assert report(a, "--dataset", data, "--registry", tmp_path / "no-such-folder", "-o", out) == 1
+    assert "no-such-folder: no such registry folder" in capsys.readouterr().err
+    built = build_report([a], data, out, registry=None)
+    assert any("no model registry" in warning for warning in built.warnings)

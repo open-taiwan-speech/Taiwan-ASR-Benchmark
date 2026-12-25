@@ -1,6 +1,5 @@
 """The agent plugin in plugins/twasr: valid skills, consistent manifests, and no drift from the CLIs it names."""
 
-import hashlib
 import json
 import re
 import subprocess
@@ -24,7 +23,6 @@ CLIS = {
     "twasr": [sys.executable, "-m", "twasr.cli"],
     "python -m adapters": [sys.executable, "-m", "adapters"],
     "python -m dataset.build": [sys.executable, "-m", "dataset.build"],
-    "scripts/check_data.py": [sys.executable, str(SCRIPTS / "check_data.py")],
     "scripts/clips.py": [sys.executable, str(SCRIPTS / "clips.py")],
 }
 CLI_WITH_SUBCOMMANDS = {"twasr", "python -m adapters"}
@@ -121,6 +119,8 @@ def help_text(cli: str, sub: str | None) -> str | None:
 def test_every_command_and_flag_the_docs_show_exists():
     seen = mentions()
     assert {cli for cli, *_ in seen} == set(CLIS), "a CLI in CLIS is never mentioned, or the parser missed it"
+    # The data check and the manifests come from twasr itself, not from a script beside the skill.
+    assert {("twasr", "check-data"), ("twasr", "manifest")} <= {(cli, sub) for cli, sub, *_ in seen}
     helps: dict[tuple[str, str | None], str | None] = {}
     problems = []
     for cli, sub, flags, where in seen:
@@ -154,18 +154,10 @@ def test_the_drift_check_catches_a_flag_the_cli_lacks(tmp_path, monkeypatch):
     assert help_text("twasr", "fly") is None
 
 
-# The two scripts the skill runs, on a two-segment dataset that matches a two-row rebuild manifest.
+# The script the skill runs, on a two-segment dataset.
 
 
-def write_dataset(root: Path, texts: dict[str, str]) -> tuple[Path, Path]:
-    checkout = root / "checkout" / "dataset" / "rebuild_manifest"
-    checkout.mkdir(parents=True)
-    (checkout / "params.json").write_text(json.dumps({"dataset_version": "9.9.9"}), encoding="utf-8")
-    rows = [
-        {"id": clip_id, "language": "zh-TW", "scored": True, "text_sha256": hashlib.sha256(t.encode()).hexdigest()}
-        for clip_id, t in {"a": "今天天氣很好", "b": "明天會下雨"}.items()
-    ]
-    (checkout / "segments.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+def write_dataset(root: Path, texts: dict[str, str]) -> Path:
     data = root / "data"
     (data / "zh-TW" / "audio").mkdir(parents=True)
     records = []
@@ -175,35 +167,11 @@ def write_dataset(root: Path, texts: dict[str, str]) -> tuple[Path, Path]:
     (data / "zh-TW" / "metadata.jsonl").write_text(
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8"
     )
-    return data, root / "checkout"
-
-
-def check_data(data: Path, checkout: Path) -> subprocess.CompletedProcess:
-    return subprocess.run([*CLIS["scripts/check_data.py"], str(data), "--checkout", str(checkout)], capture_output=True)
-
-
-def test_check_data_passes_an_exact_copy(tmp_path):
-    data, checkout = write_dataset(tmp_path, {"a": "今天天氣很好", "b": "明天會下雨"})
-    done = check_data(data, checkout)
-    assert done.returncode == 0
-    assert "Every segment matches" in done.stdout.decode()
-
-
-def test_check_data_rejects_a_changed_reference_without_printing_it(tmp_path):
-    data, checkout = write_dataset(tmp_path, {"a": "今天天氣很好", "b": "明天不會下雨"})
-    done = check_data(data, checkout)
-    assert done.returncode == 2
-    assert "不會" not in (done.stdout + done.stderr).decode()
-    assert "differ: b" in done.stderr.decode()
-
-
-def test_check_data_reports_a_smaller_rebuild_as_missing_only(tmp_path):
-    data, checkout = write_dataset(tmp_path, {"a": "今天天氣很好"})
-    assert check_data(data, checkout).returncode == 1
+    return data
 
 
 def test_clips_shows_output_beside_reference_and_flags_silent_failures(tmp_path):
-    data, _ = write_dataset(tmp_path, {"a": "今天天氣很好", "b": "明天會下雨"})
+    data = write_dataset(tmp_path, {"a": "今天天氣很好", "b": "明天會下雨"})
     run = tmp_path / "run"
     run.mkdir()
     lines = [{"id": "a", "text": "[00:01.000] 今天天气很好"}, {"id": "b", "text": ""}]

@@ -47,29 +47,25 @@ cd "$TWASR_HOME" && uv run python -m dataset.build --verify --data-dir data
 
 ### Check the data
 
-`check_data.py` is in the `scripts/` folder of this skill. Run it by its full path:
-
 ```bash
-python3 <this skill's folder>/scripts/check_data.py "$TWASR_HOME/data" --checkout "$TWASR_HOME"
+uv run --project "$TWASR_HOME" twasr check-data "$TWASR_HOME/data"
 ```
 
-It hashes every reference and compares it with the rebuild manifest committed in the checkout, then prints per language how many segments match, differ, are missing or are extra, and whether each audio file is present. It prints ids and counts only, never reference text.
+It hashes every reference and compares it, with the segment's id, language, reference type and scoring status, against the rebuild manifest committed in the checkout. It also checks that each audio file is there, in the format the manifest names. Then it prints per language how many segments match, are missing or have another problem. It prints ids and counts only, never reference text.
 
-- **Everything matches.** This copy holds exactly the published references, however it was obtained. A download and a rebuild that both match fully hold the same references. That is how the two ways are shown to be the same data.
-- **Some segments are missing and nothing else is wrong.** This is normal for a rebuild after a video went offline. The scores cover fewer segments; say how many.
-- **Any segment differs, is extra or has no audio.** This copy is not the benchmark's data. Stop and tell the user.
+- **Everything matches (exit 0).** This copy holds exactly the published references, however it was obtained. A download and a rebuild that both match fully hold the same references. That is how the two ways are shown to be the same data.
+- **Some segments are missing and nothing else is wrong (exit 1).** This is normal for a rebuild after a video went offline. The scores cover fewer segments; say how many.
+- **Any segment differs, is extra, or has no audio or audio in another format (exit 2).** This copy is not the benchmark's data. Stop and tell the user.
 
 The two ways can still differ in the audio encoding. Scores of one engine on the two copies should agree within the interval, but nobody has measured that yet.
 
 ## Manifests
 
-A manifest lists each clip's id, absolute audio path and language, with no reference text. Write the full one and a smoke one from the data:
+A manifest lists each clip's id, absolute audio path, language, sample rate and duration, with no reference text. `twasr manifest` checks every entry against the contract as it writes it. Write the full one and a smoke one from the data:
 
 ```bash
-cd "$TWASR_HOME" && uv run python -m adapters manifest data -o runs/manifest.jsonl
-cd "$TWASR_HOME" && uv run python -m adapters manifest data -o runs/smoke.jsonl --per-language 5
+uv run --project "$TWASR_HOME" twasr manifest "$TWASR_HOME/data" -o "$TWASR_HOME/runs/manifest.jsonl"
+uv run --project "$TWASR_HOME" twasr manifest "$TWASR_HOME/data" -o "$TWASR_HOME/runs/smoke.jsonl" --per-language 5
 ```
 
-`--per-language 5` takes five clips per language, spread over the clip lengths, so the smoke set includes the longest clips. The full manifest also holds the segments that dataset review leaves out of scoring. Run them anyway: `twasr score` skips them, and deciding what is scored is not the run's job.
-
-Then check both manifests with `uv run --project "$TWASR_HOME" twasr validate "$TWASR_HOME/runs/manifest.jsonl"`.
+`--per-language 5` takes five clips per language, spread over the clip lengths, so the smoke set includes the longest clips. `--language` keeps one language, and can be repeated. The full manifest also holds the segments that dataset review leaves out of scoring. Run them anyway: `twasr score` skips them, and deciding what is scored is not the run's job.

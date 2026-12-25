@@ -7,7 +7,7 @@ Use the command of the smoke run that passed, saved beside the adapter, with the
 - **Estimate first.** The smoke run's `run.json` has `timing` with `clips` and `wall_s`. Multiply the seconds per clip by the clips in the full manifest. For a paid API, estimate the cost the same way. Tell the user, and ask before a run that costs money or takes hours.
 - **Run long jobs in the background** with a log, for example `nohup <command> > "$TWASR_HOME/runs/<engine>.log" 2>&1 &`, and follow it with `tail`. The log holds clip ids and statuses, no text.
 - **Resume by running the identical command again.** It skips answered clips and retries failed ones. `twasr run` exits with status 1 while any clip has failed. If the same clips keep failing, read their `error` in `predictions.jsonl` and fix the cause before you retry.
-- **A refusal to resume protects the run.** twasr refuses when the model, revision, access, decoding, dataset revision or language hint differs from the `run.json` in the directory. A new configuration needs a new directory.
+- **A refusal to resume protects the run.** twasr refuses when the model, revision, access, decoding, dataset revision, language hint or language map differs from the `run.json` in the directory. A new configuration needs a new directory.
 
 The run is done when `twasr validate "$TWASR_HOME/runs/manifest.jsonl" "$TWASR_HOME/runs/<engine>"` reports every clip answered, 0 failed and 0 missing.
 
@@ -22,16 +22,16 @@ Score the whole dataset: no `--manifest` and no `--include-excluded`. `twasr sco
 
 ## Check it before you quote a number
 
-Read `summary.public.json`. Every row must hold, or the number gets a label that says which row fails.
+Read `summary.public.json`. Every row must hold, or the number gets a label that says which row fails. Put that label in `run.json` too, so it travels with the scores: run the saved command again with `--notes '<label>'`, which records the notes and runs no clip that already has text, then score again.
 
 | Check | Where | Why |
 | --- | --- | --- |
 | The scope is the whole dataset | `dataset.scope` is `dataset`, `dataset.include_excluded` is false | A subset, or the segments review excludes, is a different test |
-| Nothing is missing or failed | `complete` is true, and every row of `languages` has `missing_predictions` 0 and `failed_predictions` 0 | Both are scored as empty text. `complete` does not count failed clips, so check them yourself. |
+| Nothing is missing or failed | `complete` is true, and every row of `languages` has `missing_predictions` 0 and `failed_predictions` 0 | Both are scored as empty text, and either one sets `complete` to false. |
 | Every language was run | `not_run` is empty | A language with no run has no score. Say "not run". Never estimate one. |
-| The data is the benchmark's | `check_data.py` passed, `dataset.version` equals the version it printed, `run.dataset_revision` agrees | Another copy of the data has other references |
+| The data is the benchmark's | `twasr check-data` passed, `dataset.version` equals the version it printed, `run.dataset_revision` agrees | Another copy of the data has other references |
 | The normaliser matches | `normaliser_version` equals that of every score you compare with | Scores under different normaliser versions are not comparable, and `twasr compare` refuses them |
-| The run is what you meant | `run.model_id`, `run.model_revision`, `run.uses_language_hint` and `run.decoding` | The result describes this configuration and no other |
+| The run is what you meant | `run.model_id`, `run.model_revision`, `run.uses_language_hint`, `run.language_map` and `run.decoding` | The result describes this configuration and no other |
 | The numbers are plausible | Error rates and script fidelity resemble the smoke run's | A rate near or above 100% usually means broken plumbing, not a bad engine |
 
 ## Write the report
@@ -43,7 +43,7 @@ uv run --project "$TWASR_HOME" twasr report "$TWASR_HOME/runs/scores/<engine>" -
 	--shareable -o "$TWASR_HOME/runs/<engine>.report.shareable.html" --label "<engine> <date>"
 ```
 
-The first report holds every reference and output, so it stays on this machine. The second has scores and charts only, and may be shared. Both need `--dataset`. Pass more scored folders to compare runs in one page, with each run's directory after `--raw` in any order. The private report links the audio by relative path, so keep it and the data where they are.
+The first report holds every reference and output, so it stays on this machine. The second has scores and charts only, and may be shared. Both need `--dataset`: the shareable one takes clip lengths and episode names from it, and checks that it holds the references the runs were scored on, but copies no text. Pass more scored folders to compare runs in one page, with each run's directory after `--raw` in any order. The private report links the audio by relative path, so keep it and the data where they are.
 
 Where to look when you explain errors:
 
@@ -74,6 +74,6 @@ Every engine is run on all four languages. Where a model, or the user's engine, 
 
 ## Tell the user
 
-Give, per language: the metric, the rate, the interval with its episode count, chrF where it exists, and how many utterances were scored and excluded. Then the coverage (complete, 0 missing, 0 failed), the dataset version and how the data was obtained, the normaliser version, the model id and revision, the language hint and decoding settings, and the twasr commit. Then what the errors look like, from the report. Then the caveats: references are unverified broadcaster captions, `nan-TW` and `hak-TW` are scored against Mandarin renderings, languages the engine does not claim are marked "not claimed", and the English interval is weaker than it looks. Label each claim as measured, inferred or guessed.
+Give, per language: the metric, the rate, the interval with its episode count, chrF where it exists, and how many utterances were scored and excluded. Then the coverage (complete, 0 missing, 0 failed), the dataset version and how the data was obtained, the normaliser version, the model id and revision, the language hint and map, the decoding settings, and the twasr commit. Then what the errors look like, from the report. Then the caveats: references are unverified broadcaster captions, `nan-TW` and `hak-TW` are scored against Mandarin renderings, languages the engine does not claim are marked "not claimed", and the English interval is weaker than it looks. Label each claim as measured, inferred or guessed.
 
 End with the paths. The private report and `private/` stay on this machine. `summary.public.json` is the file that may be shared.
