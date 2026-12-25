@@ -6,7 +6,13 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "opencc==1.4.2",
+    "rapidfuzz>=3.9",
+    "regex>=2024.11.6",
+    "sacrebleu>=2.4,<3",
+    "wetext==0.1.8",
+]
 
 [project.scripts]
 twasr = "twasr.cli:main"
@@ -27,6 +33,7 @@ packages = ["src/twasr"]
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+extend-exclude = ["src/twasr/normalize/_openasr"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
