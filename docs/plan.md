@@ -132,7 +132,7 @@ PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5�
 
 ### PR8 `feat/plugin`（依賴 PR3、PR6）
 - [ ] 檔案：`plugins/twasr/`、`.claude-plugin/marketplace.json`、`.agents/plugins/marketplace.json`
-- [ ] 變更：四個 skill：`twasr-setup`、`twasr-adapter`、`twasr-eval`、`twasr-submit`
+- [ ] 變更：兩個 skill：`taiwan-asr-benchmark`（安裝、資料、adapter、執行、計分、報告）與 `taiwan-asr-benchmark-submit`。原訂四個 skill 合併的理由見 `plugins/twasr/README.md`
 - [ ] 實測驗證：在全新的 Claude Code 與 Codex session 各做一次：安裝 plugin，只說「幫我評測這個引擎」，能走到產生 `report.html`，過程不需人工修檔
 
 ### PR9 `feat/leaderboard`（依賴 PR7；需你審查）

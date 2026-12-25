@@ -1,0 +1,17 @@
+{
+  "name": "taiwan-asr-benchmark",
+  "description": "Agent skills for scoring a speech recognition engine on Taiwan ASR Benchmark",
+  "owner": {
+    "name": "open-taiwan-speech",
+    "url": "https://github.com/open-taiwan-speech"
+  },
+  "plugins": [
+    {
+      "name": "twasr",
+      "source": "./plugins/twasr",
+      "description": "Evaluate a speech recognition engine on Taiwan Mandarin, English, Taiwanese Hokkien and Hakka with twasr, read the result honestly, and prepare a leaderboard submission.",
+      "category": "development",
+      "homepage": "https://github.com/open-taiwan-speech/Taiwan-ASR-Benchmark"
+    }
+  ]
+}

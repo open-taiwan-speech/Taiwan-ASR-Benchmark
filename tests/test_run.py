@@ -1,6 +1,7 @@
 import json
 import shlex
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -179,3 +180,30 @@ def test_resuming_with_a_different_model_is_refused(manifest, fake_engine, tmp_p
     assert run(manifest, out, *PYTHON, *other) == 1
     assert "model_revision is 'r1' there but 'r2' now" in capsys.readouterr().err
     assert [p["id"] for p in predictions(out)] == ["clip-0", "clip-1"]
+
+
+SCORING_DEPENDENCIES = ("kaldialign", "opencc", "rapidfuzz", "regex", "sacrebleu", "wetext")
+WITHOUT_SCORING_DEPENDENCIES = f"""
+import sys
+for name in {SCORING_DEPENDENCIES!r}:
+    sys.modules[name] = None  # import now raises ImportError, as in an environment that lacks the package
+from twasr.cli import main
+raise SystemExit(main(sys.argv[1:]))
+"""
+
+
+def test_run_and_validate_work_where_twasr_was_installed_without_its_dependencies(manifest, fake_engine, tmp_path):
+    # An engine's own environment gets twasr with --no-deps, so the scorer's pins cannot fight the engine's.
+    out = tmp_path / "run"
+    twasr = [sys.executable, "-c", WITHOUT_SCORING_DEPENDENCIES]
+    command = [*twasr, "run", str(manifest), "-o", str(out), *PYTHON, *MODEL]
+    ran = subprocess.run(command, capture_output=True, text=True)
+    assert ran.returncode == 0, ran.stderr
+    assert len(predictions(out)) == 4
+    checked = subprocess.run([*twasr, "validate", str(manifest), str(out)], capture_output=True, text=True)
+    assert checked.returncode == 0, checked.stderr
+    assert "4 of 4 clips answered" in checked.stdout
+    score = [*twasr, "score", str(out), "--dataset", str(tmp_path), "-o", str(tmp_path / "scores")]
+    refused = subprocess.run(score, capture_output=True, text=True)
+    assert refused.returncode == 1
+    assert "installed without its dependencies" in refused.stderr

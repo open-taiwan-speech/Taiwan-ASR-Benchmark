@@ -1,0 +1,13 @@
+{
+  "name": "twasr",
+  "version": "0.1.0",
+  "description": "Evaluate a speech recognition engine on Taiwan ASR Benchmark: Taiwan Mandarin, English, Taiwanese Hokkien and Hakka.",
+  "author": {
+    "name": "open-taiwan-speech",
+    "url": "https://github.com/open-taiwan-speech"
+  },
+  "homepage": "https://github.com/open-taiwan-speech/Taiwan-ASR-Benchmark",
+  "repository": "https://github.com/open-taiwan-speech/Taiwan-ASR-Benchmark",
+  "license": "Apache-2.0",
+  "keywords": ["asr", "speech-recognition", "benchmark", "taiwanese", "hakka", "mandarin"]
+}

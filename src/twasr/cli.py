@@ -20,9 +20,9 @@ from twasr.contract import (
 )
 from twasr.drivers import DriverError, Transcribe, command, openai_http, python
 from twasr.drivers.runner import PREDICTIONS, RUN, run_engine
-from twasr.report import REGISTRY, build_report
-from twasr.results import compare_runs, read_scored, score_run, write_scored
-from twasr.score import MIN_CI_BLOCKS
+
+# score, compare and report import the scorer inside their handlers, so an engine's environment can install
+# twasr with --no-deps and still use run and validate, which need the standard library only.
 
 MAX_PROBLEMS_SHOWN = 20
 CAPTIONS = "References are broadcaster captions that no person has checked."
@@ -43,6 +43,13 @@ def main(argv: list[str] | None = None) -> int:
         _print_problems(exc.problems)
     except DriverError as exc:
         print(f"twasr: {exc}", file=sys.stderr)
+    except ModuleNotFoundError as exc:
+        print(
+            f"twasr: {args.command} needs {exc.name}, which this environment lacks. twasr was installed without its"
+            " dependencies, which is enough for run and validate. Score from an environment with all of them, such"
+            " as a checkout of the benchmark after uv sync.",
+            file=sys.stderr,
+        )
     except KeyboardInterrupt:
         print("twasr: interrupted. Run the same command again to resume.", file=sys.stderr)
         return 130
@@ -92,6 +99,8 @@ def _run(args: argparse.Namespace) -> int:
 
 
 def _score(args: argparse.Namespace) -> int:
+    from twasr.results import score_run, write_scored
+
     scored = score_run(args.run, args.dataset, args.manifest, include_excluded=args.include_excluded)
     public, private = write_scored(scored, args.out)
     summary = scored.summary
@@ -110,6 +119,9 @@ def _score(args: argparse.Namespace) -> int:
 
 
 def _compare(args: argparse.Namespace) -> int:
+    from twasr.results import compare_runs, read_scored
+    from twasr.score import MIN_CI_BLOCKS
+
     a, b = read_scored(args.a), read_scored(args.b)
     outcome = compare_runs(a, b)
     print(f"A: {_run_label(a.summary['run'])}")
@@ -144,13 +156,15 @@ def _compare(args: argparse.Namespace) -> int:
 
 
 def _report(args: argparse.Namespace) -> int:
+    from twasr.report import REGISTRY, build_report
+
     out = args.out or Path("twasr-report.shareable.html" if args.shareable else "twasr-report.private.html")
     report = build_report(
         args.results,
         args.dataset,
         out,
         raw=args.raw,
-        registry=args.registry,
+        registry=REGISTRY if args.registry is None else args.registry,
         label=args.label,
         shareable=args.shareable,
     )
@@ -191,6 +205,8 @@ def _scope(dataset: dict) -> str:
 
 
 def _language(row: dict, include_excluded: bool) -> list[str]:
+    from twasr.score import MIN_CI_BLOCKS
+
     metric = row["metric"].upper()
     lines = [f"{row['language']} ({row['reference_type']})"]
     if row["error_rate"] is None:
@@ -439,7 +455,6 @@ def _parser() -> argparse.ArgumentParser:
     report.add_argument(
         "--registry",
         type=Path,
-        default=REGISTRY,
         metavar="DIR",
         help="model registry with each model's claimed languages (default: adapters/models of this checkout)",
     )

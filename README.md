@@ -6,7 +6,7 @@
 
 給台灣語音辨識生態共用的評測基準：用同一批資料、同一套計分方式，驗證任何語音辨識引擎在**台語、客語、繁體中文、英文**上的表現。
 
-> 開發中。資料集、排行榜與 agent plugin 尚未發布，進度見 [`docs/plan.md`](docs/plan.md)。
+> 開發中。資料集與排行榜尚未發布，進度見 [`docs/plan.md`](docs/plan.md)。
 
 ## 評測內容
 
@@ -29,6 +29,19 @@ uv run twasr --version
 ```
 
 需要 Python 3.11 以上與 [uv](https://docs.astral.sh/uv/)。
+
+## 用 coding agent 評測
+
+在自己引擎的 repo 裡開 Claude Code 或 Codex，裝上 twasr plugin，說「幫我用 Taiwan ASR Benchmark 評測這個引擎」就行。agent 會安裝工具、取得資料、替引擎寫 adapter、先用少量片段驗證，再跑完整份資料、計分、產生報告，並說明分數的意義與限制。
+
+```bash
+# Claude Code
+claude plugin install twasr --marketplace open-taiwan-speech/Taiwan-ASR-Benchmark
+# Codex
+codex plugin marketplace add open-taiwan-speech/Taiwan-ASR-Benchmark && codex plugin add twasr@taiwan-asr-benchmark
+```
+
+安裝後開新的 session。plugin 的內容、規則與狀態見 [`plugins/twasr/README.md`](plugins/twasr/README.md)。
 
 ## 使用方式
 
