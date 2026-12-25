@@ -1,0 +1,35 @@
+[project]
+name = "taiwan-asr-benchmark"
+version = "0.0.1"
+description = "Score speech recognition engines on Taiwanese Hokkien, Hakka, Taiwan Mandarin and English."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+twasr = "twasr.cli:main"
+
+[project.urls]
+Repository = "https://github.com/open-taiwan-speech/Taiwan-ASR-Benchmark"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/twasr"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
