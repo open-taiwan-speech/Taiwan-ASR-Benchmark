@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "summary.public.json",
+  "description": "What twasr score publishes about one run: scores, counts and the identity of the run, the dataset and the normaliser. It never holds reference text, hypothesis text or alignments, so it is safe to commit and publish.",
+  "type": "object",
+  "required": [
+    "format",
+    "twasr_version",
+    "normaliser_version",
+    "run",
+    "predictions_sha256",
+    "private_utterances_sha256",
+    "dataset",
+    "languages",
+    "not_run",
+    "complete"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "description": "Version of this file's layout.",
+      "enum": ["twasr-summary-1"]
+    },
+    "twasr_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "normaliser_version": {
+      "description": "Scoring protocol, such as twasr-norm-1.1. Results under different versions cannot be compared.",
+      "type": "string",
+      "minLength": 1
+    },
+    "run": {
+      "description": "The run.json record, as run.schema.json defines it. Null when the predictions file had no run.json beside it.",
+      "type": ["object", "null"]
+    },
+    "predictions_sha256": {
+      "description": "SHA-256 of the predictions.jsonl that was scored.",
+      "type": "string",
+      "minLength": 64
+    },
+    "private_utterances_sha256": {
+      "description": "SHA-256 of the private per-utterance file written beside this one. twasr compare checks it.",
+      "type": "string",
+      "minLength": 64
+    },
+    "dataset": {
+      "type": "object",
+      "required": ["version", "scope", "manifest_sha256", "clips", "include_excluded"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "description": "dataset_version from the dataset's build_report.json, or null when it has none.",
+          "type": ["string", "null"]
+        },
+        "scope": {
+          "description": "Which clips were in scope: every segment of the dataset, or only the ids of a manifest.",
+          "enum": ["dataset", "manifest"]
+        },
+        "manifest_sha256": {
+          "description": "SHA-256 of the manifest when scope is manifest, else null.",
+          "type": ["string", "null"]
+        },
+        "clips": {
+          "description": "Clips in scope, scored or excluded, in every language.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "include_excluded": {
+          "description": "True when segments that dataset review leaves out were scored anyway (twasr score --include-excluded).",
+          "type": "boolean"
+        }
+      }
+    },
+    "languages": {
+      "description": "One entry per language and reference type that the run answered. There is no cross-language total.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "language",
+          "reference_type",
+          "metric",
+          "error_rate",
+          "ci95",
+          "substitutions",
+          "deletions",
+          "insertions",
+          "reference_length",
+          "utterances",
+          "blocks",
+          "missing_predictions",
+          "failed_predictions",
+          "chrf",
+          "script_fidelity",
+          "traditional_chars",
+          "simplified_chars",
+          "normaliser_version",
+          "excluded",
+          "references_sha256"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "enum": ["nan-TW", "hak-TW", "zh-TW", "en"]
+          },
+          "reference_type": {
+            "description": "mandarin_rendering: the reference renders the speech in Mandarin, so the rate is not plain transcription accuracy.",
+            "enum": ["verbatim", "mandarin_rendering"]
+          },
+          "metric": {
+            "enum": ["cer", "wer"]
+          },
+          "error_rate": {
+            "description": "Pooled (S + D + I) / reference_length. Can exceed 1. Null when reference_length is 0.",
+            "type": ["number", "null"],
+            "minimum": 0
+          },
+          "ci95": {
+            "description": "Approximate 95% interval over blocks. Null below 6 blocks.",
+            "type": ["array", "null"],
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "substitutions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deletions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "insertions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reference_length": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "utterances": {
+            "description": "Utterances scored, missing and failed ones included, excluded ones not.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "blocks": {
+            "description": "Episodes (source videos) the interval is computed over.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_predictions": {
+            "description": "Scored ids with no prediction line, scored as empty hypotheses.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed_predictions": {
+            "description": "Scored ids whose prediction reported an error, scored as empty hypotheses.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "chrf": {
+            "description": "Pooled chrF in [0, 1]; nan-TW and hak-TW only.",
+            "type": ["number", "null"],
+            "minimum": 0
+          },
+          "script_fidelity": {
+            "description": "traditional_chars / (traditional_chars + simplified_chars) in the hypotheses; Han languages only.",
+            "type": ["number", "null"],
+            "minimum": 0
+          },
+          "traditional_chars": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "simplified_chars": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "normaliser_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "excluded": {
+            "description": "In-scope segments that dataset review flags as not scored, counted by flag. They are left out of the counts above unless dataset.include_excluded is true.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "references_sha256": {
+            "description": "SHA-256 over the sorted lines '<id> <SHA-256 of the reference text>' of the scored ids. Equal values mean the same utterances with the same references.",
+            "type": "string",
+            "minLength": 64
+          }
+        }
+      }
+    },
+    "not_run": {
+      "description": "Languages in scope for which the predictions file has no line at all. They get no score.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["language", "clips"],
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "enum": ["nan-TW", "hak-TW", "zh-TW", "en"]
+          },
+          "clips": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "complete": {
+      "description": "True when every in-scope language was run and no scored id is missing a prediction.",
+      "type": "boolean"
+    }
+  }
+}

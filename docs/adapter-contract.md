@@ -12,7 +12,7 @@ Put `predictions.jsonl` and `run.json` in one directory, the run directory. Then
 twasr validate manifest.jsonl runs/my-engine/
 ```
 
-An engine in any language meets the contract by writing these files. If you prefer, `twasr run` can call your engine for you and write them. See [Let twasr call your engine](#let-twasr-call-your-engine).
+An engine in any language meets the contract by writing these files. If you prefer, `twasr run` can call your engine for you and write them. See [Let twasr call your engine](#let-twasr-call-your-engine). To get scores, see [Score a run](#score-a-run).
 
 The JSON Schema for each file is in [`src/twasr/schemas/`](../src/twasr/schemas/). `twasr validate` enforces those schemas plus the rules on this page.
 
@@ -194,3 +194,56 @@ If your engine raises an error, exits with a non-zero status, or the server retu
 Run the same command again to resume. twasr skips clips that already have text, retries clips that failed, and finishes the file in manifest order. An interrupted run that you resume ends with the same `predictions.jsonl` as a run that was never interrupted, if your engine is deterministic.
 
 twasr refuses to resume when `--engine`, `--model-id`, `--model-revision`, `--access`, `--decoding`, `--dataset-revision` or the language hint differ from the `run.json` in the run directory. Use a new run directory for a new configuration.
+
+## Score a run
+
+Score a run directory against the dataset:
+
+```bash
+twasr score runs/my-engine --dataset data -o scores/my-engine
+```
+
+`--dataset` is a directory with one `<language>/metadata.jsonl` per language, as the Hugging Face dataset and `dataset.build` lay it out. `RUN` can also be a `predictions.jsonl` file. A `run.json` beside it is then optional, and without one the results carry no run identity.
+
+`twasr score` prints a summary per language: the metric and rate, the 95% interval with its episode count, S, D and I, the utterances scored and left out, missing and failed predictions, chrF and script fidelity where they apply, and the normaliser version. It then writes two files to `--out`:
+
+| File | Contents | Where it may go |
+| --- | --- | --- |
+| `summary.public.json` | Scores, counts, the `run.json` record, hashes of the predictions file and of the scored references, the normaliser version. No reference text, no hypothesis text, no alignments. | Anywhere. The leaderboard and `twasr compare` read it. [`summary.schema.json`](../src/twasr/schemas/summary.schema.json) defines it. |
+| `private/utterances.private.jsonl` | One line per scored utterance: normalised reference and hypothesis, alignment, S, D, I and N. | Your machine only. A good engine's output is close to a copy of the broadcast, so never commit it, publish it, or attach it to an issue. |
+
+The `private/` folder holds a `.gitignore` that ignores everything in it, so `git add` skips the file even inside a repository. When you share results, copy `summary.public.json` alone.
+
+The exit status is 0 when the results were written. Warnings go to standard error. The exit status is 1 when `twasr score` refused, and then it writes nothing.
+
+### How predictions are joined to references
+
+| Case | What `twasr score` does |
+| --- | --- |
+| A prediction id is not in the dataset, or not in `--manifest` | Refuses. The run most likely used another dataset revision, and the message prints both revision labels. |
+| A duplicate id, an invalid line, or an empty predictions file | Refuses and names the line. |
+| A dataset id has no prediction | Scores it as an empty hypothesis, so every reference token is a deletion. Counts it in `missing_predictions`, warns, and sets `complete` to false. |
+| A prediction has an `error` | Scores it as an empty hypothesis, whatever its `text`. Counts it in `failed_predictions`. |
+| A language has no prediction line at all | Reports the language in `not_run` with no score, warns, and sets `complete` to false. |
+| A segment has `"scored": false` in the metadata | Leaves it out and counts it in `excluded` by its `flag`. `--include-excluded` scores it too, to show what the exclusions change. Metadata with no `scored` field is scored in full. |
+| The run covered part of the dataset, such as a 20-clip smoke test | Pass the manifest the run used with `--manifest`. Only its clips are in scope, and the summary records `"scope": "manifest"` and the manifest's hash. Without `--manifest`, the clips the run skipped count as missing. |
+| `dataset_revision` in `run.json` differs from `dataset_version` in the dataset's `build_report.json` | Warns. The labels are free text, so the id check in the first row is the check that refuses. |
+
+Each language row has `references_sha256`, a hash over the scored ids and their reference texts. Two results with the same value were scored on the same utterances with the same references. The interval block is the source video, which is one episode.
+
+## Compare two runs
+
+Compare two directories that `twasr score` wrote:
+
+```bash
+twasr compare scores/engine-a scores/engine-b
+```
+
+For each language both runs scored, `twasr compare` prints the two rates, the difference A minus B in percentage points, its paired 95% interval, and the sign-flip p-value over episodes. [`docs/scoring.md`](scoring.md#intervals) describes the method. A claim that one engine is better needs the p-value, not two overlapping intervals.
+
+`twasr compare` reads the private file in each directory and checks it against the hash in the summary. It refuses in these cases:
+
+- The normaliser versions differ. Score both runs again with the same twasr.
+- A language has a different `references_sha256` in the two runs. The runs scored different ids or references, for example a different dataset, a different `--manifest`, or `--include-excluded` in one run only.
+
+A language that only one run scored is listed and not compared. The exit status is 1 when a language was refused or when no language could be compared.

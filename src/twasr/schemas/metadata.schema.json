@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "<language>/metadata.jsonl line",
+  "description": "The fields of one dataset segment that twasr score reads. Other fields are allowed and ignored.",
+  "type": "object",
+  "required": ["id", "text", "language", "reference_type", "source_video_id"],
+  "properties": {
+    "id": {
+      "description": "Segment id, the same as the manifest and predictions id.",
+      "type": "string",
+      "minLength": 1
+    },
+    "text": {
+      "description": "Reference text, not normalised.",
+      "type": "string"
+    },
+    "language": {
+      "description": "Programme language. Must match the folder the file is in.",
+      "enum": ["nan-TW", "hak-TW", "zh-TW", "en"]
+    },
+    "reference_type": {
+      "description": "Whether the reference is a verbatim transcript or a Mandarin rendering of the speech.",
+      "enum": ["verbatim", "mandarin_rendering"]
+    },
+    "source_video_id": {
+      "description": "Source video, one per episode. The interval block.",
+      "type": "string",
+      "minLength": 1
+    },
+    "scored": {
+      "description": "False when dataset review leaves the segment out of scoring. A record without the field is scored.",
+      "type": "boolean"
+    },
+    "flag": {
+      "description": "Why review doubts the segment, such as language_mismatch.",
+      "type": ["string", "null"]
+    }
+  }
+}

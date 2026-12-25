@@ -87,6 +87,11 @@ and every reference token counts as a deletion. Each summary counts
 `missing_predictions` and `failed_predictions`, so a partial run shows non-zero
 counts instead of passing for a full one.
 
+`twasr score` builds these utterances from a run and the dataset. It joins by
+id, takes the block from each segment's `source_video_id`, and leaves out the
+segments that dataset review marks `"scored": false`. The join rules and the
+two result files are in [the adapter contract](adapter-contract.md#score-a-run).
+
 ### Intervals
 
 `ci95` is an **approximate** 95% interval for the pooled rate. It treats the

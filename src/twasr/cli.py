@@ -19,8 +19,14 @@ from twasr.contract import (
 )
 from twasr.drivers import DriverError, Transcribe, command, openai_http, python
 from twasr.drivers.runner import PREDICTIONS, RUN, run_engine
+from twasr.results import compare_runs, read_scored, score_run, write_scored
+from twasr.score import MIN_CI_BLOCKS
 
 MAX_PROBLEMS_SHOWN = 20
+CAPTIONS = "References are broadcaster captions that no person has checked."
+RENDERING = (
+    "Mandarin rendering: the reference renders the speech in Mandarin, so this is not plain transcription accuracy."
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -81,6 +87,153 @@ def _run(args: argparse.Namespace) -> int:
     if outcome.failed or outcome.missing:
         print("Run the same command again to retry failed clips and continue.")
     return 1 if outcome.failed else 0
+
+
+def _score(args: argparse.Namespace) -> int:
+    scored = score_run(args.run, args.dataset, args.manifest, include_excluded=args.include_excluded)
+    public, private = write_scored(scored, args.out)
+    summary = scored.summary
+    print(_run_label(summary["run"]))
+    print(_scope(summary["dataset"]))
+    print(f"Normaliser {summary['normaliser_version']}. {CAPTIONS}")
+    for row in summary["languages"]:
+        print()
+        print("\n".join(_language(row, summary["dataset"]["include_excluded"])))
+    for entry in summary["not_run"]:
+        print(f"\n{entry['language']}: not run. No prediction line for any of its {entry['clips']} clips, so no score.")
+    print(f"\nPublic summary, safe to share: {public}")
+    print(f"Private per-utterance file, never commit or publish: {private}")
+    _warn(_score_warnings(summary))
+    return 0
+
+
+def _compare(args: argparse.Namespace) -> int:
+    a, b = read_scored(args.a), read_scored(args.b)
+    outcome = compare_runs(a, b)
+    print(f"A: {_run_label(a.summary['run'])}")
+    print(f"B: {_run_label(b.summary['run'])}")
+    print(f"Difference is A minus B in percentage points; below zero, A makes fewer errors. {CAPTIONS}")
+    compared = {(c.language, c.reference_type) for c in outcome.comparisons}
+    for c in outcome.comparisons:
+        metric = c.metric.upper()
+        print(f"\n{c.language} ({c.reference_type}), {c.utterances} utterances over {c.blocks} episodes")
+        print(
+            f"  {metric} A {_percent(c.error_rate_a)}, B {_percent(c.error_rate_b)}, difference {_points(c.difference)}"
+        )
+        if c.ci95 is None:
+            print(f"  Paired interval and p-value not reported: {c.blocks} episodes, at least {MIN_CI_BLOCKS} needed")
+        else:
+            print(f"  95% CI {_points(c.ci95[0])} to {_points(c.ci95[1])}, sign-flip p = {c.p_value:.3g}")
+        if c.reference_type == "mandarin_rendering":
+            print(f"  {RENDERING}")
+    for reason in outcome.one_sided:
+        print(f"\nNot compared: {reason}")
+    warnings = [f"not compared, {reason}" for reason in outcome.refused]
+    for label, run in (("A", a), ("B", b)):
+        warnings += [
+            f"{label} has {row['missing_predictions']} missing predictions in {row['language']}, scored as empty"
+            for row in run.summary["languages"]
+            if row["missing_predictions"] and (row["language"], row["reference_type"]) in compared
+        ]
+    if not outcome.comparisons:
+        warnings.append("no language was scored on the same utterances in both runs")
+    _warn(warnings)
+    return 1 if outcome.refused or not outcome.comparisons else 0
+
+
+def _run_label(run: dict | None) -> str:
+    if run is None:
+        return "Run: no run.json, so the results carry no run identity"
+    revision = run.get("dataset_revision") or "not recorded"
+    return f"Run: {run['engine']}, {run['model_id']} at {run['model_revision']}, dataset revision {revision}"
+
+
+def _scope(dataset: dict) -> str:
+    version = dataset["version"] or "unknown"
+    if dataset["scope"] == "manifest":
+        return f"Scope: the {dataset['clips']} clips of the given manifest, not the whole dataset (version {version})"
+    return f"Scope: every segment of the dataset, {dataset['clips']} clips (version {version})"
+
+
+def _language(row: dict, include_excluded: bool) -> list[str]:
+    metric = row["metric"].upper()
+    lines = [f"{row['language']} ({row['reference_type']})"]
+    if row["error_rate"] is None:
+        lines.append(f"  {metric} undefined: the references have no tokens")
+    elif row["ci95"] is None:
+        lines.append(
+            f"  {metric} {_percent(row['error_rate'])}, interval not reported: {row['blocks']} episodes,"
+            f" at least {MIN_CI_BLOCKS} needed"
+        )
+    else:
+        low, high = row["ci95"]
+        lines.append(
+            f"  {metric} {_percent(row['error_rate'])}, 95% CI {low:.2%} to {high:.2%} over {row['blocks']} episodes"
+        )
+    lines.append(
+        f"  S {row['substitutions']}, D {row['deletions']}, I {row['insertions']},"
+        f" {row['reference_length']} reference tokens"
+    )
+    flagged = sum(row["excluded"].values())
+    reasons = ", ".join(f"{flag} {count}" for flag, count in row["excluded"].items())
+    if not flagged:
+        lines.append(f"  {row['utterances']} utterances scored")
+    elif include_excluded:
+        lines.append(
+            f"  {row['utterances']} utterances scored, including {flagged} that dataset review flags ({reasons})"
+        )
+    else:
+        lines.append(f"  {row['utterances']} utterances scored, {flagged} left out by dataset review ({reasons})")
+    missing, failed = row["missing_predictions"], row["failed_predictions"]
+    if missing or failed:
+        lines.append(f"  {missing} missing and {failed} failed predictions, scored as empty hypotheses")
+    if row["chrf"] is not None:
+        lines.append(f"  chrF {row['chrf']:.3f}")
+    if row["script_fidelity"] is not None:
+        lines.append(
+            f"  Script fidelity {row['script_fidelity']:.3f} ({row['traditional_chars']} Traditional-only,"
+            f" {row['simplified_chars']} Simplified-only characters)"
+        )
+    if row["reference_type"] == "mandarin_rendering":
+        lines.append(f"  {RENDERING}")
+    return lines
+
+
+def _score_warnings(summary: dict) -> list[str]:
+    warnings = [
+        f"{row['language']}: {row['missing_predictions']} of {row['utterances']} scored clips have no prediction"
+        " and count as empty hypotheses; the run looks incomplete"
+        for row in summary["languages"]
+        if row["missing_predictions"]
+    ]
+    if summary["not_run"]:
+        names = ", ".join(entry["language"] for entry in summary["not_run"])
+        warnings.append(f"{names}: not in this run, so not scored")
+    run, version = summary["run"], summary["dataset"]["version"]
+    if run is None:
+        warnings.append("no run.json beside the predictions file, so the summary has no run identity")
+    elif run.get("dataset_revision") and version and run["dataset_revision"] != version:
+        warnings.append(
+            f"run.json says dataset revision {run['dataset_revision']} and the dataset says version {version}."
+            " Every prediction id is in the dataset, but check that this is the data the run used"
+        )
+    if summary["dataset"]["include_excluded"]:
+        warnings.append("--include-excluded scored the segments dataset review flags; these are not benchmark scores")
+    return warnings
+
+
+def _warn(warnings: list[str]) -> None:
+    sys.stdout.flush()
+    for warning in warnings:
+        print(f"WARNING: {warning}", file=sys.stderr)
+
+
+def _percent(rate: float | None) -> str:
+    return "undefined" if rate is None else f"{rate:.2%}"
+
+
+def _points(difference: float | None) -> str:
+    return "undefined" if difference is None else f"{difference * 100:+.2f} points"
 
 
 def _transcriber(args: argparse.Namespace) -> Transcribe:
@@ -174,6 +327,42 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--api-key-env", metavar="VAR", help="with --openai-url, send $VAR as a bearer token")
     run.add_argument("--limit", type=_positive_int, metavar="N", help="process at most N clips this time")
     run.set_defaults(handler=_run)
+
+    score = commands.add_parser(
+        "score",
+        help="score a run against the dataset",
+        description="Join the predictions in RUN to the references in --dataset, score them, print a summary per"
+        " language and write two files to --out: summary.public.json (scores and counts, safe to share) and"
+        " private/utterances.private.jsonl (normalised texts and alignments, never commit or publish).",
+    )
+    score.add_argument(
+        "run", type=Path, help="run directory with predictions.jsonl and run.json, or a predictions file"
+    )
+    score.add_argument(
+        "--dataset", type=Path, required=True, metavar="DIR", help="dataset directory with <language>/metadata.jsonl"
+    )
+    score.add_argument(
+        "--manifest",
+        type=Path,
+        help="the manifest the run used, when it covers only part of the dataset; only its clips are scored",
+    )
+    score.add_argument("-o", "--out", type=Path, required=True, help="directory to write the results to")
+    score.add_argument(
+        "--include-excluded",
+        action="store_true",
+        help="also score the segments that dataset review leaves out, to see what the exclusions change",
+    )
+    score.set_defaults(handler=_score)
+
+    compare = commands.add_parser(
+        "compare",
+        help="compare two scored runs",
+        description="Compare two directories written by twasr score, per language: difference, paired interval and"
+        " sign-flip p-value. Refuses languages the two runs scored on different utterances or references.",
+    )
+    compare.add_argument("a", type=Path, help="results directory of run A")
+    compare.add_argument("b", type=Path, help="results directory of run B")
+    compare.set_defaults(handler=_compare)
     return parser
 
 

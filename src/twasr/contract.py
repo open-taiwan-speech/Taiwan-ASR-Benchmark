@@ -7,7 +7,7 @@ records against them, then hands out frozen dataclasses that the rest of the cod
 import json
 import math
 import os
-from collections.abc import Iterable
+from collections.abc import Container, Iterable
 from dataclasses import asdict, dataclass, field
 from functools import cache
 from pathlib import Path
@@ -99,7 +99,7 @@ def hypotheses(manifest: Manifest, predictions: Predictions) -> Hypotheses:
 
 def read_manifest(path: str | os.PathLike[str]) -> Manifest:
     path = Path(path)
-    records, problems = _read_jsonl(path, "manifest")
+    records, problems = read_jsonl(path, "manifest")
     entries, duplicates = _by_id(path, records, ManifestEntry)
     problems += duplicates
     problems += [
@@ -114,16 +114,18 @@ def read_manifest(path: str | os.PathLike[str]) -> Manifest:
     return {clip_id: entry for clip_id, (_, entry) in entries.items()}
 
 
-def read_predictions(path: str | os.PathLike[str], manifest: Manifest) -> Predictions:
+def read_predictions(path: str | os.PathLike[str], manifest: Container[str] | None = None) -> Predictions:
+    """Read predictions.jsonl. With a manifest, every id must be in it; without one, the caller checks ids."""
     path = Path(path)
-    records, problems = _read_jsonl(path, "predictions")
+    records, problems = read_jsonl(path, "predictions")
     predictions, duplicates = _by_id(path, records, Prediction)
     problems += duplicates
-    problems += [
-        f"{path}:{line}: id {clip_id!r} is not in the manifest"
-        for clip_id, (line, _) in predictions.items()
-        if clip_id not in manifest
-    ]
+    if manifest is not None:
+        problems += [
+            f"{path}:{line}: id {clip_id!r} is not in the manifest"
+            for clip_id, (line, _) in predictions.items()
+            if clip_id not in manifest
+        ]
     if problems:
         raise ContractError(problems)
     return {clip_id: prediction for clip_id, (_, prediction) in predictions.items()}
@@ -132,7 +134,7 @@ def read_predictions(path: str | os.PathLike[str], manifest: Manifest) -> Predic
 def read_run(path: str | os.PathLike[str]) -> RunInfo:
     path = Path(path)
     try:
-        record = json.loads(_read_bytes(path).decode("utf-8"))
+        record = json.loads(read_bytes(path).decode("utf-8"))
     except UnicodeDecodeError:
         raise ContractError([f"{path}: not valid UTF-8"]) from None
     except json.JSONDecodeError as exc:
@@ -145,11 +147,11 @@ def read_run(path: str | os.PathLike[str]) -> RunInfo:
 
 
 def write_manifest(path: str | os.PathLike[str], entries: Iterable[ManifestEntry]) -> None:
-    _write_atomic(Path(path), "".join(_jsonl_line(entry) for entry in entries))
+    write_atomic(Path(path), "".join(_jsonl_line(entry) for entry in entries))
 
 
 def write_predictions(path: str | os.PathLike[str], predictions: Iterable[Prediction]) -> None:
-    _write_atomic(Path(path), "".join(_jsonl_line(prediction) for prediction in predictions))
+    write_atomic(Path(path), "".join(_jsonl_line(prediction) for prediction in predictions))
 
 
 def append_prediction(path: str | os.PathLike[str], prediction: Prediction) -> None:
@@ -158,7 +160,7 @@ def append_prediction(path: str | os.PathLike[str], prediction: Prediction) -> N
 
 
 def write_run(path: str | os.PathLike[str], info: RunInfo) -> None:
-    _write_atomic(Path(path), json.dumps(_record(info), ensure_ascii=False, indent=2) + "\n")
+    write_atomic(Path(path), json.dumps(_record(info), ensure_ascii=False, indent=2) + "\n")
 
 
 def _record(item: Any) -> dict[str, Any]:
@@ -169,13 +171,13 @@ def _jsonl_line(item: Any) -> str:
     return json.dumps(_record(item), ensure_ascii=False) + "\n"
 
 
-def _write_atomic(path: Path, text: str) -> None:
+def write_atomic(path: Path, text: str) -> None:
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(text, encoding="utf-8")
     os.replace(temporary, path)
 
 
-def _read_bytes(path: Path) -> bytes:
+def read_bytes(path: Path) -> bytes:
     try:
         return path.read_bytes()
     except FileNotFoundError:
@@ -184,8 +186,9 @@ def _read_bytes(path: Path) -> bytes:
         raise ContractError([f"{path}: cannot read ({exc.strerror})"]) from None
 
 
-def _read_jsonl(path: Path, schema_name: str) -> tuple[list[tuple[int, dict[str, Any]]], list[str]]:
-    lines = _read_bytes(path).split(b"\n")
+def read_jsonl(path: Path, schema_name: str) -> tuple[list[tuple[int, dict[str, Any]]], list[str]]:
+    """Records that pass the schema, with their line numbers, and a problem per line that does not."""
+    lines = read_bytes(path).split(b"\n")
     if lines[-1] == b"":
         lines.pop()
     records: list[tuple[int, dict[str, Any]]] = []
@@ -221,8 +224,25 @@ def _by_id(
 
 
 SUPPORTED_KEYWORDS = frozenset(
-    {"type", "enum", "minLength", "minimum", "exclusiveMinimum", "required", "properties", "additionalProperties"}
+    {
+        "type",
+        "enum",
+        "minLength",
+        "minimum",
+        "exclusiveMinimum",
+        "required",
+        "properties",
+        "additionalProperties",
+        "items",
+        "minItems",
+        "maxItems",
+    }
 )
+
+
+def check(value: Any, schema_name: str) -> list[str]:
+    """Problems with one JSON value against `twasr/schemas/<schema_name>.schema.json`; empty when it fits."""
+    return _problems(value, schema(schema_name))
 
 
 def _json_type(value: Any) -> str:
@@ -260,14 +280,25 @@ def _problems(value: Any, rule: dict[str, Any], path: str = "") -> list[str]:
             return [f"{subject} must be at least {rule['minimum']}, got {value}"]
         if "exclusiveMinimum" in rule and value <= rule["exclusiveMinimum"]:
             return [f"{subject} must be greater than {rule['exclusiveMinimum']}, got {value}"]
+    if actual == "array":
+        if not rule.get("minItems", 0) <= len(value) <= rule.get("maxItems", len(value)):
+            return [f"{subject} has {len(value)} items, outside {rule.get('minItems', 0)}..{rule.get('maxItems')}"]
+        return [
+            problem
+            for i, item in enumerate(value)
+            for problem in _problems(item, rule.get("items", {}), f"{path}[{i}]")
+        ]
     if actual != "object":
         return []
     properties = rule.get("properties", {})
+    extra = rule.get("additionalProperties", True)
     prefix = f"{path}." if path else ""
     problems = [f"missing field '{prefix}{key}'" for key in rule.get("required", []) if key not in value]
-    if rule.get("additionalProperties", True) is False:
+    if extra is False:
         problems += [f"unknown field '{prefix}{key}'" for key in value if key not in properties]
-    for key, subrule in properties.items():
-        if key in value:
-            problems += _problems(value[key], subrule, prefix + key)
+    for key, item in value.items():
+        if key in properties:
+            problems += _problems(item, properties[key], prefix + key)
+        elif isinstance(extra, dict):
+            problems += _problems(item, extra, prefix + key)
     return problems
