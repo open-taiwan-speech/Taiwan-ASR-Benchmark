@@ -1,0 +1,91 @@
+from collections import Counter
+
+import pytest
+
+from dataset.registry import Language, ReferenceType, RegistryError, load_registry, parse_registry
+
+RECORD = """\
+  - video_id: abcDEF12345
+    url: https://www.youtube.com/watch?v=abcDEF12345
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: Example Channel
+    programme: Example Programme
+    episode: "7"
+    genre: news
+    publish_date: 2026-01-02
+    rights_holder: Example Broadcaster
+    license: YouTube Standard License, all rights reserved
+"""
+
+
+def registry(record: str = RECORD) -> str:
+    return 'version: "0.0.1"\nsources:\n' + record
+
+
+def test_valid_record_parses_into_typed_fields():
+    [source] = parse_registry(registry()).sources
+    assert source.language is Language.NAN_TW
+    assert source.reference_type is ReferenceType.MANDARIN_RENDERING
+    assert source.rights_holder == "Example Broadcaster"
+    assert source.publish_date.isoformat() == "2026-01-02"
+    assert source.exclude == ()
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        RECORD.replace("    rights_holder: Example Broadcaster\n", ""),
+        RECORD.replace("rights_holder: Example Broadcaster", 'rights_holder: ""'),
+        RECORD.replace("rights_holder: Example Broadcaster", 'rights_holder: "   "'),
+        RECORD.replace("rights_holder: Example Broadcaster", "rights_holder:"),
+    ],
+    ids=["absent", "empty", "blank", "null"],
+)
+def test_record_without_rights_holder_is_rejected(broken):
+    with pytest.raises(RegistryError, match="rights_holder"):
+        parse_registry(registry(broken))
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("language: nan-TW", "language: nan"),
+        ("reference_type: mandarin_rendering", "reference_type: translation"),
+        ("genre: news", "genre: drama"),
+        ("watch?v=abcDEF12345", "watch?v=abcDEF12345&list=PL1"),
+        ("video_id: abcDEF12345", "video_id: short"),
+        ("publish_date: 2026-01-02", "publish_date: soon"),
+        ("    license:", "    licence: x\n    license:"),
+        (
+            '    episode: "7"\n',
+            '    episode: "7"\n    exclude:\n      - {start: "00:00:05.000", end: "00:00:04.000", reason: x}\n',
+        ),
+    ],
+    ids=["language", "reference_type", "genre", "url", "video_id", "date", "unknown_key", "exclude_order"],
+)
+def test_malformed_record_is_rejected(old, new):
+    with pytest.raises(RegistryError):
+        parse_registry(registry(RECORD.replace(old, new)))
+
+
+def test_duplicate_video_id_is_rejected():
+    with pytest.raises(RegistryError, match="duplicate"):
+        parse_registry(registry(RECORD + RECORD))
+
+
+def test_exclude_span_parses_to_milliseconds():
+    text = RECORD + '    exclude:\n      - {start: "00:01:02.345", end: "01:00:00.000", reason: sung_lyric}\n'
+    [source] = parse_registry(registry(text)).sources
+    [span] = source.exclude
+    assert (span.start_ms, span.end_ms, span.reason) == (62_345, 3_600_000, "sung_lyric")
+
+
+def test_committed_registry_lists_the_37_draft_videos():
+    sources = load_registry().sources
+    assert Counter(s.language for s in sources) == {"nan-TW": 10, "hak-TW": 9, "zh-TW": 10, "en": 8}
+    for s in sources:
+        expected = "mandarin_rendering" if s.language in ("nan-TW", "hak-TW") else "verbatim"
+        assert s.reference_type == expected, s.video_id
+        assert s.rights_holder, s.video_id

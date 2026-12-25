@@ -1,0 +1,73 @@
+# Every cue text in this file is invented for the tests. Never paste real caption lines here.
+import pytest
+
+from dataset.captions import CleanCue, Cue, Drop, Edit, clean_cues, clean_text, parse_vtt
+
+VTT = """WEBVTT
+Kind: captions
+Language: zh-TW
+
+00:00:01.000 --> 00:00:02.500
+第一行字幕
+
+01:02:03.004 --> 01:02:05.000 align:start position:0%
+上面一行
+下面一行
+
+00:03.000 --> 00:04.250
+<c>tagged</c> words&nbsp;and&amp;more
+"""
+
+
+def test_parse_vtt_reads_times_and_payloads():
+    cues = parse_vtt(VTT)
+    assert [(c.start_ms, c.end_ms) for c in cues] == [(1000, 2500), (3000, 4250), (3723004, 3725000)]
+    assert cues[0].raw == "第一行字幕"
+    assert cues[1].raw == "tagged words\xa0and&more"
+    assert cues[2].raw == "上面一行\n下面一行"
+
+
+@pytest.mark.parametrize(
+    ("raw", "text", "edits"),
+    [
+        ("我(其實)很喜歡吃飯", "我很喜歡吃飯", {Edit.PARENTHETICAL}),
+        ("這是全形（插入）的測試", "這是全形的測試", {Edit.PARENTHETICAL}),
+        ("ABC(甲乙丙)很好用", "ABC很好用", {Edit.PARENTHETICAL}),
+        ("we ate kiam-png (salty rice), mostly", "we ate kiam-png, mostly", {Edit.PARENTHETICAL}),
+        ("- Shall we go?\n- Sure.", "Shall we go? Sure.", {Edit.SPEAKER_DASH}),
+        ("-and the rest of it.", "and the rest of it.", {Edit.SPEAKER_DASH}),
+        ("-20 degrees tonight", "-20 degrees tonight", set()),
+        ("上半句\n下半句", "上半句 下半句", set()),
+        ("左邊 / 右邊", "左邊 右邊", {Edit.SLASH_LINE_BREAK}),
+        ("open 24/7 here", "open 24/7 here", set()),
+        ("[掌聲] 謝謝大家", "謝謝大家", {Edit.SOUND_TAG}),
+        ("(laughter) right, okay", "right, okay", {Edit.SOUND_TAG}),
+        ("many\xa0\xa0spaces\xa0here ", "many spaces here", set()),
+    ],
+)
+def test_clean_text_rewrites_and_keeps_cue(raw, text, edits):
+    assert clean_text(raw) == (text, None, frozenset(edits))
+
+
+@pytest.mark.parametrize(
+    ("raw", "drop"),
+    [
+        ("(你們今天去哪裡)", Drop.PARENTHETICAL_ONLY),
+        ("（全形的整句）", Drop.PARENTHETICAL_ONLY),
+        ("[音樂]", Drop.SOUND_TAG_ONLY),
+        ("(Applause)", Drop.SOUND_TAG_ONLY),
+        ("♪ 一段歌詞 ♪", Drop.MUSIC),
+        ("♫", Drop.MUSIC),
+        ("-", Drop.EMPTY),
+    ],
+)
+def test_clean_text_drops_cue(raw, drop):
+    text, got, _ = clean_text(raw)
+    assert (text, got) == ("", drop)
+
+
+def test_clean_cues_drops_cues_past_the_audio_and_inside_excluded_spans():
+    cues = [Cue(0, 2000, "甲"), Cue(2000, 4000, "乙"), Cue(4000, 6000, "丙"), Cue(9000, 10_500, "丁")]
+    out = clean_cues(cues, duration_ms=10_000, exclude=[(1500, 4500)])
+    assert [c.drop for c in out] == [None, Drop.EXCLUDED_SPAN, None, Drop.BEYOND_MEDIA]
+    assert out[0] == CleanCue(0, 2000, "甲", "甲", None, frozenset())
