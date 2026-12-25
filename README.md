@@ -56,6 +56,14 @@ uv run twasr --version
 
 	兩次計分的句子、參考答案或 normalizer 版本不同時，`twasr compare` 會拒絕比較。
 
+4. 產生報告，逐句看各引擎的輸出：
+
+	```bash
+	twasr report scores/engine-a scores/engine-b --dataset data --raw runs/engine-a runs/engine-b
+	```
+
+	寫出單一 HTML 檔，直接從硬碟開啟，不需伺服器也不連網。預設檔名 `twasr-report.private.html` 含參考答案與辨識結果全文，只能留在本機；`--shareable` 只保留分數與圖表，可以分享。說明見 [`docs/adapter-contract.md`](docs/adapter-contract.md#view-runs-in-a-report)。
+
 `twasr score` 寫出兩個檔案：
 
 | 檔案 | 內容 | 可否公開 |

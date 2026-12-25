@@ -16,9 +16,11 @@ from twasr.contract import (
     read_manifest,
     read_predictions,
     read_run,
+    write_atomic,
 )
 from twasr.drivers import DriverError, Transcribe, command, openai_http, python
 from twasr.drivers.runner import PREDICTIONS, RUN, run_engine
+from twasr.report import REGISTRY, build_report
 from twasr.results import compare_runs, read_scored, score_run, write_scored
 from twasr.score import MIN_CI_BLOCKS
 
@@ -139,6 +141,39 @@ def _compare(args: argparse.Namespace) -> int:
         warnings.append("no language was scored on the same utterances in both runs")
     _warn(warnings)
     return 1 if outcome.refused or not outcome.comparisons else 0
+
+
+def _report(args: argparse.Namespace) -> int:
+    out = args.out or Path("twasr-report.shareable.html" if args.shareable else "twasr-report.private.html")
+    report = build_report(
+        args.results,
+        args.dataset,
+        out,
+        raw=args.raw,
+        registry=args.registry,
+        label=args.label,
+        shareable=args.shareable,
+    )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    write_atomic(out, report.html)
+    size = out.stat().st_size / 1e6
+    if args.shareable:
+        print(f"Shareable report, scores and charts only, {_count(report.runs, 'run')}, {size:.1f} MB: {out}")
+    else:
+        print(
+            f"PRIVATE report with every reference and transcript, {_count(report.runs, 'run')}, {report.clips} clips,"
+        )
+        print(f"{size:.1f} MB. Never commit, upload or share it: {out}")
+        print("Audio is linked relative to the report; keep the report and --dataset where they are.")
+    warnings = list(report.warnings)
+    if not args.shareable and "private" not in out.name.lower():
+        warnings.append(f"{out.name} does not say it is private; a name with 'private' in it keeps that obvious")
+    _warn(warnings)
+    return 0
+
+
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
 
 
 def _run_label(run: dict | None) -> str:
@@ -363,6 +398,53 @@ def _parser() -> argparse.ArgumentParser:
     compare.add_argument("a", type=Path, help="results directory of run A")
     compare.add_argument("b", type=Path, help="results directory of run B")
     compare.set_defaults(handler=_compare)
+
+    report = commands.add_parser(
+        "report",
+        help="write an HTML report of one or more scored runs",
+        description="Write one self-contained HTML file that compares the runs in RESULTS and shows, clip by clip,"
+        " what each model output, aligned against the reference, with the audio. It opens from disk with no server"
+        " or network. The report holds transcripts: it is private unless --shareable, which keeps scores and charts"
+        " only. Pass a run's default and --include-excluded results together to also inspect the segments that"
+        " dataset review flags; its scores still come from the default one.",
+    )
+    report.add_argument("results", type=Path, nargs="+", help="directories written by twasr score")
+    report.add_argument(
+        "--dataset",
+        type=Path,
+        required=True,
+        metavar="DIR",
+        help="the dataset the runs were scored on: clip lengths, episodes, review flags and audio",
+    )
+    report.add_argument(
+        "-o",
+        "--out",
+        type=Path,
+        help="HTML file to write (default: twasr-report.private.html, or twasr-report.shareable.html)",
+    )
+    report.add_argument(
+        "--shareable",
+        action="store_true",
+        help="scores and charts only: no reference or model text, no clip ids, no audio links",
+    )
+    report.add_argument(
+        "--raw",
+        type=Path,
+        nargs="+",
+        action="extend",
+        default=[],
+        metavar="RUN",
+        help="run directories or predictions files, to show each clip's raw output; matched to RESULTS by hash",
+    )
+    report.add_argument(
+        "--registry",
+        type=Path,
+        default=REGISTRY,
+        metavar="DIR",
+        help="model registry with each model's claimed languages (default: adapters/models of this checkout)",
+    )
+    report.add_argument("--label", help="a label shown on the report, such as 'preview 2026-12-26'")
+    report.set_defaults(handler=_report)
     return parser
 
 

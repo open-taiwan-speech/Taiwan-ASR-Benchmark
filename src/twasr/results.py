@@ -184,7 +184,7 @@ def score_run(run: Path, data: Path, manifest: Path | None = None, *, include_ex
             **dataclasses.asdict(summary),
             "ci95": list(summary.ci95) if summary.ci95 else None,
             "excluded": dict(sorted(flagged[summary.language, summary.reference_type].items())),
-            "references_sha256": _references_sha256(
+            "references_sha256": references_sha256(
                 references[clip_id] for clip_id in ids[summary.language, summary.reference_type]
             ),
         }
@@ -287,7 +287,8 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(read_bytes(path)).hexdigest()
 
 
-def _references_sha256(references) -> str:
+def references_sha256(references) -> str:
+    """The identity of a scored group: its ids and the hash of each reference text."""
     lines = sorted(f"{r.id} {hashlib.sha256(r.text.encode('utf-8')).hexdigest()}\n" for r in references)
     return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
 

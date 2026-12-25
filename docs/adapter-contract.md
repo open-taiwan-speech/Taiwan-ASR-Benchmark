@@ -247,3 +247,30 @@ For each language both runs scored, `twasr compare` prints the two rates, the di
 - A language has a different `references_sha256` in the two runs. The runs scored different ids or references, for example a different dataset, a different `--manifest`, or `--include-excluded` in one run only.
 
 A language that only one run scored is listed and not compared. The exit status is 1 when a language was refused or when no language could be compared.
+
+## View runs in a report
+
+Write one HTML file that compares any number of scored runs and shows each clip's output:
+
+```bash
+twasr report scores/engine-a scores/engine-b --dataset data --raw runs/engine-a runs/engine-b
+```
+
+The file opens from disk in Chrome or Firefox. It needs no server and makes no network request. It has four views:
+
+| View | Shows |
+| --- | --- |
+| Overview | Each run's rate per language with its 95% interval and episode count, the language support the model registry claims, and the caveats on the references. |
+| Pairs | The same difference, interval and p-value as `twasr compare` for any two runs, and the difference for every pair. |
+| Error sources | Substitution, deletion and insertion shares, rate per episode, rate by clip length, how few clips hold half the errors, and clips where the output runs on far past the reference. |
+| Clips | Every clip, filterable by language, episode, review flag and model, sortable by error rate or by how much the models disagree. Each clip shows the reference and every model's output aligned against it, with the audio. |
+
+Rules the report follows:
+
+- **It is private by default.** The default file, `twasr-report.private.html`, holds every reference and model output. Keep it on your machine like `private/utterances.private.jsonl`. `--shareable` writes `twasr-report.shareable.html` with scores and charts only. It has no reference or output text, no clip ids, and no audio links, and it has no **Clips** view.
+- **Audio is linked, not copied.** Each clip's audio is a path relative to the report, so the report works only while the dataset stays where it was. Move both together, or write the report again.
+- **Runs scored on different data are marked.** A language whose `references_sha256` or normaliser version differs from the other runs is labelled, and the report does not compare it.
+- **Clips show the text that was scored.** That text is normalised, and the Han normaliser converts to Simplified characters. Pass `--raw` with each run directory to show the raw output too. The report checks each predictions file against the hash in the summary and ignores a file that does not match.
+- **Flagged segments need a second scoring.** Pass a run's default results and its `--include-excluded` results together. The scores come from the default results, and the **Clips** view also lists the segments that dataset review flags.
+
+`--registry` names the folder of model files, `adapters/models/` by default, that says which languages each model claims to support. `--label` adds a label such as `preview 2026-12-26` to the report.
