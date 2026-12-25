@@ -1,7 +1,8 @@
 """Run the reference models: `python -m adapters {list,manifest,run,smoke}`.
 
 This command runs in the repository's own environment. It starts `twasr run` inside the model's
-environment, with the model's registry file selected, so nothing about a model is typed by hand.
+environment, or in this one for a hosted model, with the model's registry file selected, so nothing
+about a model is typed by hand.
 """
 
 import argparse
@@ -9,9 +10,11 @@ import json
 import os
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 from adapters import registry, smoke
+from adapters.api import client
 from adapters.registry import Model, RegistryError
 
 REPO = registry.ADAPTERS_DIR.parent
@@ -30,19 +33,44 @@ def envs_dir() -> Path:
 
 def run_command(model: Model, manifest: Path, out: Path, extra: list[str]) -> tuple[list[str], dict[str, str]]:
     """The `twasr run` command line and environment that run one registry model."""
-    if model.env is None:
+    selected = {registry.MODEL_ENV: str(registry.MODELS_DIR / f"{model.name}.toml")}
+    if model.api is not None:
+        # A hosted model runs in this repository's environment: its adapter needs the standard library only.
+        if not os.environ.get(model.api.key_env):
+            raise RegistryError([f"{model.name} reads its API key from {model.api.key_env}, which is not set"])
+        twasr = [sys.executable, "-m", "twasr.cli"]
+        env = {**os.environ, **selected, client.LOG_ENV: str(out.resolve() / client.LOG_FILE)}
+    elif model.env is None:
         raise RegistryError([f"{model.name} has no environment: only open-weights models run through this command"])
-    twasr = envs_dir() / model.env / "bin" / "twasr"
-    if not twasr.exists():
-        raise RegistryError([f"{twasr} does not exist. Build the environment first: bash adapters/envs/{model.env}.sh"])
-    argv = [str(twasr), "run", str(manifest.resolve()), "-o", str(out.resolve())]
+    else:
+        path = envs_dir() / model.env / "bin" / "twasr"
+        if not path.exists():
+            raise RegistryError(
+                [f"{path} does not exist. Build the environment first: bash adapters/envs/{model.env}.sh"]
+            )
+        twasr = [str(path)]
+        # Kernels that Triton compiles on first use are kept with the environment, not in the home directory.
+        defaults = {**OFFLINE, "TRITON_CACHE_DIR": str(path.parents[1] / ".cache" / "triton")}
+        env = {**defaults, **os.environ, **selected}
+    argv = [*twasr, "run", str(manifest.resolve()), "-o", str(out.resolve())]
     argv += ["--python", f"{model.adapter}:transcribe", "--engine", model.name]
-    argv += ["--model-id", model.model_id, "--model-revision", model.revision, "--access", model.access]
+    argv += ["--model-id", model.model_id, "--model-revision", revision(model, out), "--access", model.access]
     argv += ["--decoding", json.dumps(dict(model.decoding), ensure_ascii=False, sort_keys=True), *extra]
-    # Kernels that Triton compiles on first use are kept with the environment, not in the home directory.
-    defaults = {**OFFLINE, "TRITON_CACHE_DIR": str(twasr.parents[1] / ".cache" / "triton")}
-    env = {**defaults, **os.environ, registry.MODEL_ENV: str(registry.MODELS_DIR / f"{model.name}.toml")}
     return argv, env
+
+
+def revision(model: Model, out: Path) -> str:
+    """The revision `run.json` records.
+
+    A hosted model with no snapshot name in its entry is identified by the date its run started.
+    A resumed run keeps that date, because `twasr run` refuses to resume a run whose identity changed.
+    """
+    if model.revision or model.api is None:
+        return model.revision
+    try:
+        return json.loads((out / "run.json").read_text(encoding="utf-8"))["model_revision"]
+    except (FileNotFoundError, KeyError, ValueError):
+        return date.today().isoformat()
 
 
 def write_manifest(data_dir: Path, out: Path, per_language: int | None) -> int:
@@ -80,7 +108,8 @@ def table(models: list[Model]) -> str:
             model.languages[code].support + (f" ({measured[code]['verdict']})" if code in measured else "")
             for code in registry.LANGUAGES
         ]
-        row = [model.name, f"{model.model_id} @ {model.revision[:10]}", model.env or "", model.license, *languages]
+        source = f"{model.model_id} @ {model.revision[:10]}" if model.revision else f"{model.model_id} ({model.access})"
+        row = [model.name, source, model.env or "", model.license, *languages]
         row += [model.output_script, model.contamination_flag]
         row += [str(smoke_run.get("peak_gpu_mem_mib", "")), str(smoke_run.get("s_per_clip", ""))]
         rows.append(row)
@@ -113,7 +142,11 @@ def _smoke(args: argparse.Namespace) -> int:
         print(f"adapters: {model.name} wrote no run.json (twasr run exited with {status})", file=sys.stderr)
         return 1
     valid = twasr(["validate", str(args.manifest), str(args.out)])
-    summary = smoke.summarise(model, args.manifest, args.out, wall_s, peak, _hardware())
+    hosted = model.api is not None
+    summary = smoke.summarise(model, args.manifest, args.out, wall_s, peak, None if hosted else _hardware())
+    if hosted:
+        summary["revision"] = revision(model, args.out)
+        summary["api"] = client.log_summary(args.out / client.LOG_FILE)
     summary["twasr_run_exit"] = status
     summary["twasr_validate_exit"] = valid
     text = json.dumps(summary, ensure_ascii=False, indent=2)

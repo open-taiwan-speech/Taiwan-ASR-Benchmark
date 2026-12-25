@@ -59,6 +59,19 @@ class Component:
 
 
 @dataclass(frozen=True)
+class Api:
+    """How a hosted model is reached, what it costs, and what the vendor does with the audio."""
+
+    vendor: str
+    endpoint: str
+    key_env: str
+    """The environment variable that holds the API key. A key is read from the environment only."""
+    price: Mapping[str, Any]
+    data: Mapping[str, Any]
+    """Training use, retention and opt-out, each quoted from the vendor's terms, and their URLs."""
+
+
+@dataclass(frozen=True)
 class Model:
     name: str
     model_id: str
@@ -84,6 +97,8 @@ class Model:
     components: tuple[Component, ...]
     license_note: str
     smoke: Mapping[str, Any] | None
+    api: Api | None = None
+    """Set for an `api` entry, and only for one."""
 
     def model_language(self, language: str) -> str:
         """Map a benchmark language code, or "" for a withheld hint, to the model's own setting."""
@@ -163,7 +178,13 @@ def load(name_or_path: str | os.PathLike[str]) -> Model:
         components=tuple(Component(**component) for component in record.get("components", ())),
         license_note=record.get("license_note", ""),
         smoke=record.get("smoke"),
+        api=_api(record["api"]) if "api" in record else None,
     )
+
+
+def _api(table: dict) -> Api:
+    fields = {key: MappingProxyType(value) if isinstance(value, dict) else value for key, value in table.items()}
+    return Api(**fields)
 
 
 def names() -> list[str]:
@@ -207,20 +228,19 @@ _TOP = {
     "languages": dict,
     "contamination": dict,
 }
-_OPTIONAL = {"license_note": str, "decoding": dict, "caveats": list, "components": list, "smoke": dict}
+_OPTIONAL = {"license_note": str, "decoding": dict, "caveats": list, "components": list, "smoke": dict, "api": dict}
 _WEIGHTS = {"revision": str, "env": str, "params_b": (int, float)}
 """Required for open weights, which are pinned to a commit and run in a local environment.
 Optional for `api` and `private` entries, which have neither."""
-_SMOKE = {
-    "date": str,
-    "hardware": str,
-    "clips": int,
-    "peak_gpu_mem_mib": int,
-    "load_s": (int, float),
-    "s_per_clip": (int, float),
-    "rtfx": (int, float),
-    "languages": dict,
-}
+_API = {"vendor": str, "endpoint": str, "key_env": str, "price": dict, "data": dict}
+"""Required for an `api` entry, in its `[api]` table."""
+_PRICE = {"usd_per_audio_hour": (int, float), "basis": str, "source": str}
+_TOKEN_PRICE = {"usd_per_million_input_tokens": (int, float), "usd_per_million_output_tokens": (int, float)}
+"""For a vendor that bills tokens rather than audio time."""
+_DATA = {"training": str, "retention": str, "opt_out": str, "sources": list}
+_SMOKE = {"date": str, "clips": int, "s_per_clip": (int, float), "rtfx": (int, float), "languages": dict}
+_SMOKE_LOCAL = {"hardware": str, "peak_gpu_mem_mib": int, "load_s": (int, float)}
+"""Required for open weights, which a smoke run measures on a local machine."""
 _SMOKE_LANGUAGE = {"clips": int, "nonempty": int, "script": str, "verdict": str}
 
 
@@ -279,13 +299,34 @@ def _problems(record: dict, stem: str) -> list[str]:
             found = [f"'{where}revision' must be a full 40-character commit hash"]
         problems += found
 
+    if (record["access"] == "api") != ("api" in record):
+        problems.append('an [api] table is required for access = "api" and allowed only there')
+    elif "api" in record:
+        problems += _api_problems(record["api"])
+
     if "smoke" in record:
         smoke = record["smoke"]
-        found = _typed(smoke, _SMOKE, "smoke.")
+        found = _typed(smoke, _SMOKE, "smoke.") + _typed(smoke, _SMOKE_LOCAL, "smoke.", required=open_weights)
+        found += _typed(smoke, {"cost_usd": (int, float)}, "smoke.", required=False)
         for code, measured in ({} if found else smoke["languages"]).items():
             where = f"smoke.languages.{code}."
             inner = _one_of(code, LANGUAGES, f"'smoke.languages' key {code!r}")
             inner += _typed(measured, _SMOKE_LANGUAGE, where)
             found += inner or _one_of(measured["verdict"], VERDICTS, f"'{where}verdict'")
         problems += found
+    return problems
+
+
+def _api_problems(api: dict) -> list[str]:
+    problems = _typed(api, _API, "api.")
+    problems += [f"unknown key 'api.{key}'" for key in api if key not in _API]
+    if problems:
+        return problems
+    price, data = api["price"], api["data"]
+    problems += _typed(price, _PRICE, "api.price.") + _typed(price, _TOKEN_PRICE, "api.price.", required=False)
+    problems += [f"unknown key 'api.price.{key}'" for key in price if key not in {**_PRICE, **_TOKEN_PRICE}]
+    problems += _typed(data, _DATA, "api.data.")
+    problems += [f"unknown key 'api.data.{key}'" for key in data if key not in _DATA]
+    if not problems and not all(isinstance(url, str) and url.startswith("https://") for url in data["sources"]):
+        problems.append("'api.data.sources' must be a list of https URLs")
     return problems

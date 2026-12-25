@@ -1,0 +1,92 @@
+name = "gpt-transcribe"
+model_id = "gpt-transcribe"
+adapter = "adapters.api.openai_transcribe"
+access = "api"
+license = "OpenAI Services Agreement"
+license_note = "Benchmarking is expressly allowed: \"You may use OpenAI models for research, software development, model evaluation and benchmarking, and product development, within these boundaries.\" (https://openai.com/policies/usage-policies/). The boundary is not using outputs to train competing models. Services Agreement section 10 bars naming the other party in marketing without permission (https://openai.com/policies/services-agreement/)."
+gated = false
+output_script = "Hant"
+max_audio_s = 1000
+long_form = "Clips are sent whole. Files may be up to 25 MB and no duration limit is documented; 25 MB holds about 17 minutes of the benchmark's FLAC (at most 24 kB/s, measured)."
+no_hint_language = ""
+caveats = [
+    "Results are a snapshot of a service that can change under the same name. OpenAI lists no dated snapshot of gpt-transcribe, so the run date is the revision.",
+    "Taigi and Hakka have no language code; those clips are sent with the Taiwan Mandarin code, and the leaderboard must show them as unsupported.",
+    "The language goes in the languages array, which replaces the singular language field for this model.",
+    "The language code sets the script: with the hint withheld, the Traditional share of script-specific characters on zh-TW fell from 1.00 to 0.84.",
+    "Not deterministic at temperature 0: over 3 runs of the 20 smoke clips, 9 came back identical and the error rate moved by up to 0.009 per language. Run it three times and publish the median run with the range.",
+]
+
+[decoding]
+response_format = "json"
+temperature = 0
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh-tw"
+note = "Documented regional code: \"Regional zh locale codes, such as zh-cn, zh-tw, and zh-hk.\""
+
+[languages.nan-TW]
+support = "unsupported"
+model_language = "zh-tw"
+note = "No Min Nan code; the API rejects nan with HTTP 400. Sent the Taiwan Mandarin code, because the reference is a Mandarin rendering."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = "zh-tw"
+note = "No Hakka code; the API rejects hak with HTTP 400. Sent the Taiwan Mandarin code, because the reference is a Mandarin rendering."
+
+[languages.en]
+support = "supported"
+model_language = "en"
+
+[contamination]
+flag = "unknown"
+basis = "OpenAI does not disclose the training data."
+
+[api]
+vendor = "OpenAI"
+endpoint = "https://api.openai.com/v1/audio/transcriptions"
+key_env = "OPENAI_API_KEY"
+
+[api.price]
+usd_per_audio_hour = 0.27
+basis = "USD 0.0045 per minute of audio, billed by duration in whole seconds; each reply reports usage.seconds."
+source = "https://developers.openai.com/api/docs/pricing"
+
+[api.data]
+training = "Not used for training: \"As of March 1, 2023, data sent to the OpenAI API is not used to train or improve OpenAI models (unless you explicitly opt in to share data with us).\""
+retention = "The per-endpoint table lists /v1/audio/transcriptions with abuse-monitoring retention None. The same page says abuse-monitoring logs are \"retained for up to 30 days\" by default, so assume up to 30 days."
+opt_out = "Nothing to opt out of. Zero Data Retention needs OpenAI's prior approval."
+sources = ["https://developers.openai.com/api/docs/guides/your-data"]
+
+[smoke]
+date = "2026-12-25"
+clips = 20
+s_per_clip = 1.168
+rtfx = 16.9
+cost_usd = 0.0304
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "poor"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "sensible"

@@ -1,0 +1,98 @@
+name = "gemini-transcribe-1"
+model_id = "gemini-transcribe-1"
+adapter = "adapters.api.gemini_transcribe"
+access = "api"
+license = "Gemini API Additional Terms of Service"
+license_note = "No clause restricts benchmarking or publishing results. The nearest is \"You may not use the Services to develop models that compete with the Services\" (https://aistudio.google.com/docs/terms)."
+gated = false
+output_script = "Hant"
+max_audio_s = 3000
+long_form = "Clips are sent whole, inline. The model takes up to 8 h of audio, but an inline request may be at most 100 MB, about 50 minutes of the benchmark's FLAC once base64-encoded."
+no_hint_language = ""
+caveats = [
+    "Results are a snapshot of a service that can change. gemini-transcribe-1 is the stable name, and \"Stable models usually don't change\", but it is not a dated snapshot, so the run date is the revision; every reply's modelVersion is logged.",
+    "Taigi and Hakka have no language code; those clips are sent with the Taiwan Mandarin code, and the leaderboard must show them as unsupported.",
+    "Run only on a project with an active billing account. On the free tier, submitted audio is used to improve Google products and human reviewers may read it.",
+    "Deterministic: 3 runs of the 20 smoke clips gave the same text byte for byte, and two more with generationConfig.temperature = 0 gave it again, so no temperature is sent. Run it once.",
+    "Rate limits are per project and per day. Tier 1 allows 1,500 requests a day, fewer than a full run's 2,183 clips: the rest fail with a daily-quota error and the same command, run after midnight Pacific time, finishes the run.",
+]
+
+[decoding]
+store = false
+
+[languages.zh-TW]
+support = "experimental"
+model_language = "cmn-Hant-TW"
+note = "The documented list names Mandarin only as cmn-Hans-CN, among \"up to 93 languages, including the following\". The API accepts cmn-Hant-TW, the BCP-47 tag for Taiwan Mandarin, and honours it: on the 5 smoke clips it gave Traditional text, cmn-Hans-CN gave Simplified, and no hint gave a mix (Traditional share 0.41)."
+
+[languages.nan-TW]
+support = "unsupported"
+model_language = "cmn-Hant-TW"
+note = "No Min Nan code is documented. Sent the Taiwan Mandarin code, because the reference is a Mandarin rendering."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = "cmn-Hant-TW"
+note = "No Hakka code is documented. Sent the Taiwan Mandarin code, because the reference is a Mandarin rendering."
+
+[languages.en]
+support = "supported"
+model_language = "en-US"
+
+[contamination]
+flag = "unknown"
+basis = "Google does not disclose the training data."
+
+[api]
+vendor = "Google"
+endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-transcribe-1:generateContent"
+key_env = "GEMINI_API_KEY"
+
+[api.price]
+usd_per_audio_hour = 0.19
+usd_per_million_input_tokens = 1.25
+usd_per_million_output_tokens = 7.50
+basis = "USD 1.25 per million audio input tokens (25 tokens per second of audio) and USD 7.50 per million output tokens; Google estimates USD 0.19 per hour."
+source = "https://aistudio.google.com/docs/pricing#gemini-transcribe-1"
+
+[api.data]
+training = "Paid tier: \"Google doesn't use your prompts (including associated system instructions, cached content, and files such as images, videos, or documents) or responses to improve our products\". Free tier: content is used to improve Google products and human reviewers may read it."
+retention = "\"Google retains the following data for fifty-five (55) days for the purposes of detecting and preventing violations of the Prohibited Use Policy\". AI Studio request logging is switched off per request with store = false. The Gemini API has no zero-retention option; Google points to Vertex AI for that."
+opt_out = "Use a project with an active billing account (\"Your access to Gemini API is a 'Paid Service' only when accessing the API through a Cloud Project associated with an active billing account\"). On 2026-12-25 this key's project answered a call to gemini-4-neon, which has no free tier, so it is on the paid tier."
+sources = [
+    "https://aistudio.google.com/docs/terms",
+    "https://aistudio.google.com/docs/usage-policies",
+    "https://aistudio.google.com/docs/logs-datasets",
+    "https://aistudio.google.com/docs/zdr",
+]
+
+[smoke]
+date = "2026-12-25"
+clips = 20
+s_per_clip = 0.589
+rtfx = 33.5
+cost_usd = 0.0215
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "sensible"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 5
+script = "Hant"
+verdict = "poor"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "sensible"

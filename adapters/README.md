@@ -1,12 +1,13 @@
 # Reference model adapters
 
-This directory holds how each reference model is run through the [engine contract](../docs/adapter-contract.md): one registry file per model, one adapter module per model family, and one build script per Python environment. Nothing here is imported by `twasr`, and `twasr` gains no model dependency.
+This directory holds how each reference model is run through the [engine contract](../docs/adapter-contract.md): one registry file per model, one adapter module per model family, and one build script per Python environment. Open-weight models and commercial APIs share the registry and the commands; [docs/api-baselines.md](../docs/api-baselines.md) covers what is particular to the APIs. Nothing here is imported by `twasr`, and `twasr` gains no model dependency.
 
 ```
 adapters/
   models/<name>.toml   the registry: what the model is and how it is run
   <family>.py          an adapter: transcribe(audio_path, language) -> str
   envs/<env>.sh        builds one environment; <env>.in and <env>.txt pin its packages
+  api/                 the commercial API adapters and their HTTP client, standard library only
   registry.py          reads and validates the registry
   __main__.py          python -m adapters list | manifest | run | smoke
 ```
@@ -34,6 +35,8 @@ uv run python -m adapters run breeze-asr-26 runs/manifest.jsonl -o runs/breeze-a
 uv run twasr validate runs/manifest.jsonl runs/breeze-asr-26
 ```
 
+An API model runs the same way. It needs no environment or weights, only its key in the variable its `[api]` table names, for example `OPENAI_API_KEY=... uv run python -m adapters smoke gpt-transcribe runs/smoke.jsonl -o runs/smoke/gpt-transcribe`.
+
 `run` starts `twasr run` inside the model's environment with the Python-callable driver:
 
 ```bash
@@ -43,9 +46,9 @@ TWASR_MODEL=adapters/models/<name>.toml $TWASR_ENVS/<env>/bin/twasr run MANIFEST
 	--decoding '<the [decoding] table as JSON>'
 ```
 
-Everything on that command line comes from the registry file, so `run.json` records the pinned revision and the decoding settings that the adapter actually used. Any option `run` does not know is passed on to `twasr run`, for example `--limit 5` or `--no-language-hint`.
+Everything on that command line comes from the registry file, so `run.json` records the pinned revision and the decoding settings that the adapter actually used. An API model runs in this repository's environment, and its revision is the date its run started, kept when the run resumes. Any option `run` does not know is passed on to `twasr run`, for example `--limit 5` or `--no-language-hint`.
 
-`smoke` writes `smoke.json` next to the predictions: per language the number of clips, non-empty answers, errors and repetition loops, the script the text came out in, and overall the peak GPU memory of the run, the load time and the seconds per clip. It holds counts only, never transcript text. On a shared GPU, wrap the command in `flock <lock file>`.
+`smoke` writes `smoke.json` next to the predictions: per language the number of clips, non-empty answers, errors and repetition loops, the script the text came out in, and overall the peak GPU memory of the run, the load time and the seconds per clip. For an API model it adds the totals of the run's per-call log, `api_calls.jsonl`: calls, failures, retries, cost and the model versions the vendor reported. It holds counts only, never transcript text. On a shared GPU, wrap the command in `flock <lock file>`.
 
 ## The registry
 
@@ -54,9 +57,9 @@ Everything on that command line comes from the registry file, so `run.json` reco
 | Field | Meaning |
 | --- | --- |
 | `name` | The file name. Used as `engine` in `run.json`. |
-| `model_id`, `revision` | Hugging Face repo id and the full commit hash of the snapshot that is run. An `api` or `private` entry may leave `revision`, `env` and `params_b` out. |
+| `model_id`, `revision` | Hugging Face repo id and the full commit hash of the snapshot that is run. An `api` or `private` entry may leave `revision`, `env` and `params_b` out; an `api` entry without a `revision` is dated by its run. |
 | `adapter`, `env` | The adapter module and the environment it runs in. |
-| `access`, `license`, `license_note`, `gated` | `open-weights` for everything here; the licence as the pinned snapshot states it. |
+| `access`, `license`, `license_note`, `gated` | `open-weights` or `api`; the licence as the pinned snapshot states it, or for an API the vendor terms that govern it and what they say about benchmarking. |
 | `params_b` | Parameters, in billions. |
 | `output_script` | Script of Mandarin output with these settings: `Hant`, `Hans`, `mixed` or `Latn`. Observed, not claimed. |
 | `max_audio_s`, `long_form` | Longest audio decoded in one pass, and what the adapter does beyond it. Benchmark clips are 5 to 30 s. |
@@ -66,7 +69,8 @@ Everything on that command line comes from the registry file, so `run.json` reco
 | `[contamination]` | `flag` (`clean`, `low`, `possible`, `unknown`, `high`) and `basis`: how likely the training data overlaps the benchmark's broadcast sources. |
 | `caveats` | What a leaderboard reader needs to know. |
 | `[[components]]` | Anything else the model needs, pinned: another Hub repo or a vendor code repository. |
-| `[smoke]` | Measurements from a smoke run on one machine. Not a benchmark result. |
+| `[api]` | For an `api` entry only: `vendor`, `endpoint`, `key_env` (the environment variable holding the key), `[api.price]` (`usd_per_audio_hour`, token prices where the vendor bills tokens, `basis`, `source`) and `[api.data]` (`training`, `retention`, `opt_out`, quoted from the vendor, and their `sources`). |
+| `[smoke]` | Measurements from a smoke run on one machine. Not a benchmark result. An API entry has no `hardware`, `peak_gpu_mem_mib` or `load_s`, and may give `cost_usd`. |
 
 **Unsupported is not the same as bad.** Every model is run on all four languages. Where a model has no Taigi or Hakka mode, the adapter passes the most sensible setting (usually Mandarin) and the registry says `support = "unsupported"`. A leaderboard must show that cell as unsupported, not as a high error rate.
 

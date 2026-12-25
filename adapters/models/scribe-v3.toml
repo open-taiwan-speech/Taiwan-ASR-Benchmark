@@ -1,0 +1,96 @@
+name = "scribe-v3"
+model_id = "scribe_v3"
+adapter = "adapters.api.elevenlabs_scribe"
+access = "api"
+license = "ElevenLabs Terms of Service"
+license_note = "No clause restricts benchmarking or publishing results. The Prohibited Use Policy bars \"Using our Services or Output to develop, train, fine-tune, or improve any AI model or service, or including Output in a dataset used for any of those purposes\" (https://elevenlabs.io/use-policy), so transcripts must not be released as a dataset."
+gated = false
+output_script = "Hans"
+max_audio_s = 54000
+long_form = "Clips are sent whole. Files may be up to 5 GB and 15 h."
+no_hint_language = ""
+caveats = [
+    "Results are a snapshot of a service that can change under the same name. ElevenLabs' terms count \"every iteration within its version family\" as the same model, so the run date is the revision.",
+    "Taigi and Hakka are sent with the Mandarin code, and the leaderboard must show them as unsupported. The API also accepts nan (Min Nan), which its documentation does not list; that setting is untested.",
+    "Mandarin comes back in Simplified script: the API has no Traditional or Taiwan code.",
+    "Audio-event tags in square brackets are removed by dropping the words of type audio_event; the rest of the text is the vendor's.",
+    "Not deterministic at temperature 0: on 4 synthetic clips, one of 3 runs dropped a character. Run it three times and publish the median run with the range.",
+    "Uploads from accounts below Enterprise are used for training unless the account opts out, and this key cannot read the account's setting. The 20 smoke clips were sent on 2026-12-25 on the owner's instruction without the opt-out confirmed.",
+]
+
+[decoding]
+temperature = 0
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zho"
+note = "Documented as \"Mandarin Chinese (zho)\". The API rejects zh-TW and cmn; there is no Traditional or Taiwan variant."
+
+[languages.nan-TW]
+support = "unsupported"
+model_language = "zho"
+note = "No documented Min Nan support. The API accepts nan (it is in the validation list), which is not used here; the reference is a Mandarin rendering."
+
+[languages.hak-TW]
+support = "unsupported"
+model_language = "zho"
+note = "No Hakka code; the API rejects hak with HTTP 400. Sent the Mandarin code, because the reference is a Mandarin rendering."
+
+[languages.en]
+support = "supported"
+model_language = "eng"
+
+[contamination]
+flag = "unknown"
+basis = "ElevenLabs does not disclose the training data. The 20 smoke clips were sent without a confirmed training opt-out, so later iterations under this name may have trained on them."
+
+[api]
+vendor = "ElevenLabs"
+endpoint = "https://api.elevenlabs.io/v1/speech-to-text"
+key_env = "ELEVENLABS_API_KEY"
+
+[api.price]
+usd_per_audio_hour = 0.20
+basis = "USD 0.20 per hour of audio on every self-serve plan, billed per second with at least one credit per request; each reply reports its charge in the fiat-cost-before-overages header."
+source = "https://elevenlabs.io/pricing/api"
+
+[api.data]
+training = "Used for training unless the account opts out: \"By default, we don't train on any data from our Enterprise customers\", and the Terms of Service grant a perpetual licence to use content \"to improve the Services, and to develop new services and products\"."
+retention = "\"By default, ElevenLabs retains data, in accordance with the Privacy Policy\". Zero Retention Mode (enable_logging=false) \"may only be used by enterprise customers\"; this key's account got HTTP 403 \"Only users from the enterprise or trial tier can use ZRM mode.\""
+opt_out = "Account setting Terms and privacy > Data use > \"Improve the models for everyone\", off. It applies only to data sent after the change. This key lacks the user_read permission, so the setting cannot be read through the API."
+sources = [
+    "https://elevenlabs.io/docs/help-center/legal/is-my-data-used-to-improve-eleven-labs-ai-models",
+    "https://elevenlabs.io/terms-of-use",
+    "https://elevenlabs.io/docs/eleven-api/resources/zero-retention-mode",
+]
+
+[smoke]
+date = "2026-12-25"
+clips = 20
+s_per_clip = 1.274
+rtfx = 15.5
+cost_usd = 0.0211
+
+[smoke.languages.zh-TW]
+clips = 5
+nonempty = 5
+script = "Hans"
+verdict = "sensible"
+
+[smoke.languages.nan-TW]
+clips = 5
+nonempty = 5
+script = "Hans"
+verdict = "sensible"
+
+[smoke.languages.hak-TW]
+clips = 5
+nonempty = 4
+script = "Hans"
+verdict = "poor"
+
+[smoke.languages.en]
+clips = 5
+nonempty = 5
+script = "Latn"
+verdict = "sensible"

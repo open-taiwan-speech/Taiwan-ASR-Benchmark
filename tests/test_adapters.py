@@ -1,14 +1,18 @@
+import datetime
 import importlib
 import json
 import sys
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+import adapters.__main__ as cli
 import twasr.contract
 from adapters import registry, smoke
 from adapters.__main__ import main, run_command, write_manifest
+from adapters.api import client
 from adapters.registry import RegistryError
 
 REVISION = "0123456789abcdef0123456789abcdef01234567"
@@ -53,6 +57,23 @@ model_language = "en"
 flag = "unknown"
 basis = "training data undisclosed"
 """
+API_TABLE = """
+[api]
+vendor = "Example"
+endpoint = "https://api.example.org/v1/transcribe"
+key_env = "FAKE_API_KEY"
+
+[api.price]
+usd_per_audio_hour = 0.5
+basis = "per hour of audio"
+source = "https://example.org/pricing"
+
+[api.data]
+training = "not used"
+retention = "30 days"
+opt_out = "nothing to opt out of"
+sources = ["https://example.org/data"]
+"""
 FAKE_ADAPTER = """
 from adapters.registry import selected
 
@@ -84,9 +105,9 @@ def fake_env(tmp_path: Path, models_dir: Path, monkeypatch: pytest.MonkeyPatch) 
     return tmp_path
 
 
-def problems_after(models_dir: Path, old: str, new: str) -> str:
-    assert old in FAKE_MODEL
-    (models_dir / "fake.toml").write_text(FAKE_MODEL.replace(old, new), encoding="utf-8")
+def problems_after(models_dir: Path, old: str, new: str, model: str = FAKE_MODEL) -> str:
+    assert old in model
+    (models_dir / "fake.toml").write_text(model.replace(old, new), encoding="utf-8")
     with pytest.raises(RegistryError) as caught:
         registry.load("fake")
     return str(caught.value)
@@ -95,8 +116,9 @@ def problems_after(models_dir: Path, old: str, new: str) -> str:
 @pytest.mark.parametrize("name", registry.names())
 def test_every_registry_file_is_valid_and_points_at_a_real_adapter_and_environment(name):
     model = registry.load(name)
-    assert model.access == "open-weights"
-    assert (registry.ENVS_DIR / f"{model.env}.sh").exists(), f"no build script for environment {model.env!r}"
+    assert model.access in ("open-weights", "api")
+    if model.access == "open-weights":
+        assert (registry.ENVS_DIR / f"{model.env}.sh").exists(), f"no build script for environment {model.env!r}"
     assert model.adapter.startswith("adapters.")
     # The repository's own environment has no model library, so this import also proves that
     # the adapter loads its model lazily.
@@ -225,21 +247,88 @@ def test_only_run_passes_unknown_options_on(manifest, fake_env, tmp_path, capsys
     assert "unrecognized arguments: --limit 3" in capsys.readouterr().err
 
 
-def test_an_api_entry_needs_no_commit_hash_environment_or_parameter_count(manifest, models_dir, tmp_path, capsys):
-    hosted = FAKE_MODEL.replace('access = "open-weights"', 'access = "api"')
+def hosted(model: str = FAKE_MODEL, access: str = "api") -> str:
+    """The fake model as a hosted entry: no commit hash, environment or parameter count."""
+    model = model.replace('access = "open-weights"', f'access = "{access}"')
     for line in (f'revision = "{REVISION}"\n', 'env = "fake"\n', "params_b = 0.1\n"):
-        assert line in hosted
-        hosted = hosted.replace(line, "")
-    (models_dir / "fake.toml").write_text(hosted, encoding="utf-8")
+        assert line in model
+        model = model.replace(line, "")
+    return model + API_TABLE if access == "api" else model
+
+
+def test_an_api_entry_needs_no_commit_hash_environment_or_parameter_count(models_dir):
+    (models_dir / "fake.toml").write_text(hosted(), encoding="utf-8")
     model = registry.load("fake")
     assert (model.access, model.revision, model.env, model.params_b) == ("api", "", None, None)
+    assert (model.api.key_env, model.api.price["usd_per_audio_hour"]) == ("FAKE_API_KEY", 0.5)
 
-    dated = hosted.replace('adapter = "fake_adapter"', 'adapter = "fake_adapter"\nrevision = "2026-12-25"')
+    dated = hosted().replace('adapter = "fake_adapter"', 'adapter = "fake_adapter"\nrevision = "2026-12-25"')
     (models_dir / "fake.toml").write_text(dated, encoding="utf-8")
     assert registry.load("fake").revision == "2026-12-25"
 
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        (API_TABLE, "", 'an [api] table is required for access = "api"'),
+        ('vendor = "Example"\n', "", "missing api.'vendor'"),
+        ('vendor = "Example"', 'vendor = "Example"\nregion = "us"', "unknown key 'api.region'"),
+        ("usd_per_audio_hour = 0.5", 'usd_per_audio_hour = "0.5"', "'usd_per_audio_hour' has the wrong type"),
+        ('opt_out = "nothing to opt out of"\n', "", "missing api.data.'opt_out'"),
+        ('["https://example.org/data"]', '["see the website"]', "'api.data.sources' must be a list of https URLs"),
+    ],
+)
+def test_an_api_entry_must_state_its_endpoint_price_and_data_handling(models_dir, old, new, message):
+    (models_dir / "fake.toml").write_text(hosted(), encoding="utf-8")
+    assert message in problems_after(models_dir, old, new, hosted())
+
+
+def test_only_an_api_entry_may_have_an_api_table(models_dir):
+    assert "allowed only there" in problems_after(models_dir, "[contamination]", API_TABLE + "[contamination]")
+
+
+def test_an_api_smoke_run_needs_no_local_measurements(models_dir):
+    measured = '\n[smoke]\ndate = "2026-12-25"\nclips = 20\ns_per_clip = 1.2\nrtfx = 16.0\ncost_usd = 0.03\n'
+    measured += '[smoke.languages.en]\nclips = 5\nnonempty = 5\nscript = "Latn"\nverdict = "sensible"\n'
+    (models_dir / "fake.toml").write_text(hosted() + measured, encoding="utf-8")
+    assert registry.load("fake").smoke["cost_usd"] == 0.03
+    (models_dir / "fake.toml").write_text(FAKE_MODEL + measured, encoding="utf-8")
+    with pytest.raises(RegistryError, match="missing smoke.'peak_gpu_mem_mib'"):
+        registry.load("fake")
+
+
+def test_a_private_entry_has_no_environment_to_run_in(manifest, models_dir, tmp_path, capsys):
+    (models_dir / "fake.toml").write_text(hosted(access="private"), encoding="utf-8")
     assert main(["run", "fake", str(manifest), "-o", str(tmp_path / "run")]) == 1
     assert "fake has no environment" in capsys.readouterr().err
+
+
+def test_an_api_model_runs_here_and_is_dated_by_the_day_its_run_started(
+    manifest, fake_env, models_dir, tmp_path, monkeypatch
+):
+    (models_dir / "fake.toml").write_text(hosted(), encoding="utf-8")
+    monkeypatch.setenv("FAKE_API_KEY", "not-a-real-key")
+    monkeypatch.setattr(cli, "date", SimpleNamespace(today=lambda: datetime.date(2026, 12, 25)))
+    out = tmp_path / "run"
+    argv, env = run_command(registry.load("fake"), manifest, out, [])
+    assert argv[:3] == [sys.executable, "-m", "twasr.cli"]
+    assert env[client.LOG_ENV] == str(out.resolve() / client.LOG_FILE)
+
+    assert main(["run", "fake", str(manifest), "-o", str(out), "--limit", "2"]) == 0
+    monkeypatch.setattr(cli, "date", SimpleNamespace(today=lambda: datetime.date(2026, 12, 26)))
+    assert main(["run", "fake", str(manifest), "-o", str(out)]) == 0
+
+    run = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    assert (run["engine"], run["model_revision"], run["access"]) == ("fake", "2026-12-25", "api")
+    assert len((out / "predictions.jsonl").read_text(encoding="utf-8").splitlines()) == 4
+
+
+def test_an_api_model_does_not_start_without_its_key(manifest, models_dir, tmp_path, monkeypatch, capsys):
+    (models_dir / "fake.toml").write_text(hosted(), encoding="utf-8")
+    monkeypatch.delenv("FAKE_API_KEY", raising=False)
+    assert main(["run", "fake", str(manifest), "-o", str(tmp_path / "run")]) == 1
+    assert "FAKE_API_KEY, which is not set" in capsys.readouterr().err
+    assert not (tmp_path / "run").exists()
 
 
 def test_run_names_the_build_script_when_the_environment_is_missing(
@@ -356,3 +445,9 @@ verdict = "garbage"
         f"| fake | org/fake @ {REVISION[:10]} | fake | Apache-2.0 | supported | experimental"
         " | unsupported (garbage) | supported | Hant | unknown | 4321 | 0.75 |"
     )
+
+
+def test_list_names_a_hosted_model_by_its_access_instead_of_a_revision(models_dir, capsys):
+    (models_dir / "fake.toml").write_text(hosted(), encoding="utf-8")
+    assert main(["list"]) == 0
+    assert capsys.readouterr().out.splitlines()[2].startswith("| fake | org/fake (api) |  | Apache-2.0 |")
