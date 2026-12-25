@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "manifest.jsonl line",
+  "description": "One clip given to an engine. The reference text is never in this file.",
+  "type": "object",
+  "required": ["id", "audio", "language", "sampling_rate", "duration"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "description": "Stable clip id, unique across the benchmark.",
+      "type": "string",
+      "minLength": 1
+    },
+    "audio": {
+      "description": "Absolute path to a local audio file that libsndfile can decode.",
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "description": "Language spoken in the clip.",
+      "enum": ["nan-TW", "hak-TW", "zh-TW", "en"]
+    },
+    "sampling_rate": {
+      "description": "Sample rate of the audio file in Hz.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "duration": {
+      "description": "Length of the clip in seconds.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

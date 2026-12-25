@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "run.json",
+  "description": "What produced a predictions.jsonl.",
+  "type": "object",
+  "required": ["engine", "model_id", "model_revision", "access", "uses_language_hint"],
+  "additionalProperties": false,
+  "properties": {
+    "engine": {
+      "description": "Name of the engine or system.",
+      "type": "string",
+      "minLength": 1
+    },
+    "model_id": {
+      "description": "Model name, such as a Hugging Face repo id or an API model name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "model_revision": {
+      "description": "Commit, tag or dated snapshot of the model.",
+      "type": "string",
+      "minLength": 1
+    },
+    "access": {
+      "description": "How others can get the model.",
+      "enum": ["open-weights", "api", "private"]
+    },
+    "uses_language_hint": {
+      "description": "Whether the engine was given each clip's language.",
+      "type": "boolean"
+    },
+    "decoding": {
+      "description": "Decoding settings, such as beam size, temperature or prompt.",
+      "type": "object"
+    },
+    "dataset_revision": {
+      "description": "Revision of the dataset the manifest came from.",
+      "type": ["string", "null"]
+    },
+    "hardware": {
+      "type": ["string", "null"]
+    },
+    "date": {
+      "description": "Date of the run, YYYY-MM-DD.",
+      "type": ["string", "null"]
+    },
+    "notes": {
+      "type": ["string", "null"]
+    },
+    "timing": {
+      "description": "Measured speed over the clips that returned text. Informational, never ranked.",
+      "type": ["object", "null"],
+      "required": ["clips", "audio_s", "wall_s"],
+      "additionalProperties": false,
+      "properties": {
+        "clips": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "audio_s": {
+          "description": "Total audio duration of those clips in seconds.",
+          "type": "number",
+          "minimum": 0
+        },
+        "wall_s": {
+          "description": "Total wall-clock seconds the engine spent on those clips.",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

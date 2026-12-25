@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "predictions.jsonl line",
+  "description": "One engine output for one manifest id. A manifest id with no line is scored as an empty hypothesis.",
+  "type": "object",
+  "required": ["id", "text"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "description": "The manifest id this line answers.",
+      "type": "string",
+      "minLength": 1
+    },
+    "text": {
+      "description": "Raw transcript as the engine produced it, not normalised.",
+      "type": "string"
+    },
+    "error": {
+      "description": "Set when the engine failed on this clip. The clip is then scored as an empty hypothesis.",
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "latency_s": {
+      "description": "Seconds the engine spent on this clip. Informational, never ranked.",
+      "type": ["number", "null"],
+      "minimum": 0
+    }
+  }
+}
