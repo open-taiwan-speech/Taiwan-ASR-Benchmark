@@ -6,6 +6,9 @@ dist/
 .ruff_cache/
 .env
 
+# Local agent state: worktrees, session settings.
+.claude/
+
 # Benchmark data and run outputs never go in git: audio, subtitles, reports.
 /data/
 /runs/
