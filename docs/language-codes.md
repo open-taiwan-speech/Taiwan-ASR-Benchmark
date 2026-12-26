@@ -73,7 +73,7 @@ Sending `zh` for English instead of `en` was run on dataset 0.2.0 only: 10.98 WE
 - No setting closes the gap to Whisper large-v3 on Mandarin, Taigi or English: on dataset 0.3.0 it scores zh-TW 9.21, nan-TW 49.30 and en 5.31. On Hakka it is the other way round, 83.28 against Taiwan Tongues' 65.23.
 - Applying the vendor's `evaluate_asr.py` post-processing would raise every error rate, English by 3.30 points on dataset 0.2.0, because it deletes apostrophes. We do not apply it.
 
-**Decision.** The reference entry keeps its recipe. The three variants are registry entries marked as experiments and are shown in their own columns, never as the model's leaderboard result. At the next full rerun English switches to `zh` to match the vendor. A question to the vendor is drafted and not sent.
+**Decision.** The reference entry keeps its recipe. The three variants are registry entries marked as experiments and are shown in their own columns, never as the model's leaderboard result. At the next full rerun English switches to `zh` to match the vendor. The dataset 0.4.0 run is not that rerun: it keeps the 0.3.0 outputs and sent its added clips with the same codes as 0.3.0, `en` for English. A question to the vendor is drafted and not sent.
 
 ## Breeze-ASR-26
 

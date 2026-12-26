@@ -2,7 +2,7 @@
 
 Three commercial speech-to-text APIs run on the benchmark beside the open models: OpenAI `gpt-transcribe`, Google `gemini-transcribe-1` and ElevenLabs `scribe_v3`. This page says how they are run, what they are sent, how repeatable they are, what they cost, and what each vendor does with the audio. Every vendor fact was read on 2026-12-25 at the URL next to it.
 
-Every measured figure on this page comes from **dataset 0.2.0**, the preview dataset of 2026-12-26 (2,183 clips, 1,887 scored, 546 of them English), or from the 20-clip smoke set drawn from it. None of it was measured again on **dataset 0.3.0**, which has 2,179 clips and 1,817 scored, 476 of them English. Only the dataset's own size, under [Cost and time](#cost-and-time), is quoted for 0.3.0. A rate on one state is not comparable with a rate on the other.
+Every measured figure on this page comes from **dataset 0.2.0**, the preview dataset of 2026-12-26 (2,183 clips, 1,887 scored, 546 of them English), or from the 20-clip smoke set drawn from it. None of it was measured again on **dataset 0.3.0**, which has 2,179 clips and 1,817 scored, 476 of them English. Only the dataset's own size, under [Cost and time](#cost-and-time), is quoted for 0.3.0. A rate on one state is not comparable with a rate on the other. **Dataset 0.4.0** (3,938 clips, 3,365 scored, 952 of them English) adds 1,759 clips to those of 0.3.0; the only figures measured on it here are the cost and failures of the pass on those clips, under [Cost and time](#cost-and-time).
 
 A score for an API is a snapshot. The vendor can change the model behind a name without notice, so every result carries its run date, and the per-call log keeps the request ids the vendor returned. The registry entry keeps one `[[api.runs]]` record per full run: date, served model, failures, cost and repeatability. The first full run is the [preview run of 2026-12-26](#full-preview-run-2026-12-26).
 
@@ -10,7 +10,7 @@ A score for an API is a snapshot. The vendor can change the model behind a name 
 
 - **All three vendors are run.** On 2026-12-25 the owner accepted the vendors' content-licence terms, knowing that Google and ElevenLabs take a licence to submitted audio.
 - **The ElevenLabs smoke run was done without the training opt-out confirmed.** On 2026-12-25, on the owner's instruction, the 20 smoke clips were sent to `scribe_v3` without confirming that the account's training opt-out was on. 20 of 20 calls answered, 19 with text, all Mandarin in Simplified script, for US$0.021.
-- **Repeats.** `gpt-transcribe` and `scribe_v3` are run three times over the set, and the median run is published with the lowest and highest score beside it. `gemini-transcribe-1` is run once.
+- **Repeats.** `gpt-transcribe` and `scribe_v3` are run three times over the set, and the median run is published with the lowest and highest score beside it. `gemini-transcribe-1` is run once. Dataset 0.4.0 is the exception: its 1,759 added clips were sent once to each API, and its 2,179 clips from 0.3.0 keep one designated pass of the 0.3.0 passes (pass 2 of `gpt-transcribe`, pass 3 of `scribe_v3`, the one pass of `gemini-transcribe-1`). Its spread between passes is the one measured on the passes of 0.2.0 and 0.3.0.
 - **The full preview run.** On 2026-12-25 the owner approved sending every benchmark clip to the three vendors for evaluation, ElevenLabs without the training opt-out confirmed, with a spending cap of US$30 across the three and no plan change or paid feature.
 
 ## Files
@@ -116,6 +116,8 @@ Version 0.3.0 of the dataset has 2,179 clips and 10.52 h of audio, which is what
 
 All three together come to about US$17. Costs are measured from the usage each reply reports, priced at list rates. ElevenLabs reports its own charge in the `fiat-cost-before-overages` header. One credit was US$0.000364 and covered about 6.5 s: a 31.75 s clip cost 5 credits, and every clip of 4.6 to 8.4 s cost 1.
 
+The pass on the 1,759 clips that dataset 0.4.0 adds (8.61 h) was sent on 2026-12-26 and 2026-12-27, Taiwan time, together with 358 calls per API on clips dropped from the draw afterwards. Measured from the usage each reply reports, priced at list rates, all of those calls cost US$7.41 for the three APIs: `gpt-transcribe` US$2.86 (2,117 calls), `gemini-transcribe-1` US$2.48 (2,118 calls), `scribe_v3` US$2.06 (2,117 calls). Every call returned HTTP 200. `gemini-transcribe-1` stopped at `MAX_TOKENS` on one added Hakka clip on both tries; it is recorded as a failed prediction and was not retried.
+
 `twasr run` sends one clip at a time, which is well inside the per-minute limits: OpenAI's Launch tier allows 10,000 requests per minute (from this key's `x-ratelimit-limit-requests` header, read again on 2026-12-26; the reply has no token-limit header), and ElevenLabs allows 12 concurrent requests on this key's plan (its `maximum-concurrent-requests` header). Three passes side by side stay inside both. Gemini's limits are per project and per day, and its replies carry no limit header: Tier 1 allows 150 requests per minute but only 1,500 per day ([rate limits](https://aistudio.google.com/docs/rate-limits)), fewer than the 2,179 clips of version 0.3.0, and fewer than the 1,817 scored clips too. On Tier 1 every clip after the first 1,500 fails with a daily-quota error and the command exits 1. Run the same command after midnight Pacific time to send the remaining 679 and finish the run. On 2026-12-26 this key's project sent 2,184 requests within one Pacific day at about 85 a minute with no quota error, so it is above Tier 1 (inferred), where the daily limit is "Unlimited".
 
 ## Full preview run, 2026-12-26
@@ -189,7 +191,7 @@ For scale, `whisper-large-v3` has 0, 0, 21 and 6 on the last four rows. The coun
 - `gemini-transcribe-1` deletes much of the Hakka speech. It leaves 12 scored Hakka clips empty. On 81 scored Hakka clips of 15 s or more it writes under half the reference, 9 of them empty. 8,885 of its 17,510 Hakka errors are deletions. Its Hakka score measures that, not mistranscription.
 - `scribe_v3` writes verbatim by default. Fillers and repetitions that the captions leave out count as insertions: 3,362 of its 4,808 zh-TW errors in pass 3.
 - Neither OpenAI nor ElevenLabs reports which model served a request, so the run date is the only identity of those two results.
-- Every benchmark clip went to ElevenLabs without a confirmed training opt-out. A `scribe_v3` score from a run after 2026-12-26 may be contaminated.
+- Every benchmark clip went to ElevenLabs without a confirmed training opt-out. A `scribe_v3` score from a run after 2026-12-26 may be contaminated. The 1,759 clips that dataset 0.4.0 adds had never been sent to any of the three APIs before their one pass of 2026-12-26 and 2026-12-27 (inferred: none of their videos is in 0.2.0 or 0.3.0), so their pass cannot be contaminated by an earlier send; those clips also went to ElevenLabs without a confirmed opt-out.
 - The nan-TW and hak-TW references are Mandarin renderings, and no API claims Taigi or Hakka. Show those cells as unsupported.
 
 ## Data handling and terms

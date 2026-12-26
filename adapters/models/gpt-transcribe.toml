@@ -14,7 +14,7 @@ caveats = [
     "Taigi and Hakka have no language code; those clips are sent with the Taiwan Mandarin code, and the leaderboard must show them as unsupported.",
     "The language goes in the languages array, which replaces the singular language field for this model.",
     "The language code sets the script: with the hint withheld, the Traditional share of script-specific characters on zh-TW fell from 1.00 to 0.84 on the smoke clips. With zh-tw over dataset 0.2.0 it was 0.95, and about 40 of its 732 zh-TW clips came back mostly Simplified; the dataset 0.3.0 share is in the [[results]] record.",
-    "Not deterministic at temperature 0. Over 3 passes of dataset 0.2.0, 47% of the clips came back identical (Taigi 17%, Hakka 16%), yet a language's error rate moved by at most 0.37 points. The spread of each language over dataset 0.3.0 is in the [[results]] record. Run it three times and publish the median pass with the range.",
+    "Not deterministic at temperature 0. Over 3 passes of dataset 0.2.0, 47% of the clips came back identical (Taigi 17%, Hakka 16%), yet a language's error rate moved by at most 0.37 points. The spread of each language over dataset 0.3.0 is in the [[results]] record. Run it three times and publish the median pass with the range. In dataset 0.4.0 the 1,759 added clips ran once, and the clips from 0.3.0 keep one designated pass of the three (pass 2).",
     "The reply names no model version, in its body or its headers, so a run cannot show which model served it; the run date is the only identity.",
     "Billed in whole seconds rounded up: a 5.02 s clip is billed 6 s. Over dataset 0.2.0 that is USD 0.278 per audio hour against the list USD 0.27.",
 ]

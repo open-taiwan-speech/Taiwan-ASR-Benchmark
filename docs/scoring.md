@@ -40,7 +40,7 @@ Mandarin renderings, so those rates are not plain transcription accuracy.
 | chrF settings | sacreBLEU chrF with character 6-grams, no word n-grams and β = 2 | chrF++, or a shorter order for Han text | Not measured on real output. One wrong character in an eight-character line scores 0.797 at either end, 0.615 one place in, 0.457 two places in and 0.382 in the middle two places. |
 | Pooling | Counts pooled per group | Mean of per-utterance rates | On `zh-TW`, 16.85% and 11.76% against pooled 15.37% and 10.76% (audit, 1.0). |
 | Missing and failed predictions | Scored as empty hypotheses and counted in each summary | Skip them. SpeechIO scores only ids in the hypothesis file and drops empty hypotheses. Kaldi's `compute-wer --mode=present` skips absent ids only and scores an empty hypothesis as deletions [R2]. | None in the audit runs. |
-| Interval block | Episode | Programme | Not possible while each language has one programme. |
+| Interval block | Episode | Programme | Too few to use: in 0.4.0 each language has two to four programmes. |
 | Interval method | Approximate t interval over blocks on the log scale; for two systems, a t interval on the difference and an exact sign-flip test. Withheld below 6 blocks. | Bootstrap-t, which covers best when one episode is far worse than the rest but has unstable width | See "Intervals" under "Metrics and result fields". The percentile bootstrap it replaces covered 82% to 89% at 8 to 10 blocks. |
 | 二 / 兩 | Folded everywhere, so 兩岸 equals 二岸 and 兩手 equals 二手 | Fold only before a listed classifier, as `fix(scorer): align number, compound and variant handling with established practice` first proposed, or not at all | On the re-audit's 889 synthetic pairs, the global fold misses 84 must-equal pairs and wrongly equates 28 must-differ pairs. The classifier-only fold misses 149 and wrongly equates 20, and no fold misses 240 and 17. On the audit's runs the global fold removes 1 to 7 errors per group, at most 0.02 points. |
 | Parenthesised text in Han | Kept without the parentheses, as the leaderboard's Chinese normaliser does | Deleted, as Whisper's normaliser does | None. Neither audited model wrote brackets. The English path deletes only one-word tags such as `(laughs)` and keeps `(the big)` as words. |
@@ -149,15 +149,18 @@ traced this to captions that rewrite what was said. The audit does not name the
 episode; it is inferred to be Sustainable Footprints, the one English programme
 whose captions `dataset/README.md` ("What the references are") describes as
 rewritten. Dataset 0.3.0 leaves that episode out of scoring whole, so English is
-scored on 476 clips over 7 episodes; whether the known failure still bites has
-not been measured on 0.3.0. Read the English interval as weaker than 95% until
-it is.
+scored on 476 clips over 7 episodes; dataset 0.4.0 keeps it out and scores
+English on 952 clips over 20 videos. Whether the known failure still bites has
+not been measured on 0.3.0 or 0.4.0. Read the English interval as weaker than
+95% until it is.
 
 The audit's runs give real-shaped coverage. Each of 4,000 trials draws as many
 episodes as the group has, with replacement, and the truth is the pooled rate
 of all of them. For the equal-systems columns each episode's difference between
 the two systems gets a random sign. The block counts are dataset 0.1.0's; on
-dataset 0.3.0 `en` has 7 blocks, not 8, and the other three are unchanged.
+dataset 0.3.0 `en` has 7 blocks, not 8, and the other three are unchanged. On
+dataset 0.4.0, counting videos with scored clips, `zh-TW` has 21 blocks,
+`nan-TW` 20, `hak-TW` 24 and `en` 20.
 
 | Group (blocks) | turbo | Breeze | Paired | Equal systems, interval excludes 0 | Equal systems, sign-flip p ≤ 0.05 |
 | --- | ---: | ---: | ---: | ---: | ---: |

@@ -61,7 +61,7 @@ Track these steps as a todo list. Each one ends in a check, and the next step st
 
 ## Ask the user before
 
-- downloading the dataset (about 0.7 GB) or rebuilding it, which downloads 37 broadcasts from YouTube;
+- downloading the dataset (about 1.3 GB) or rebuilding it, which downloads 86 videos from YouTube;
 - sending benchmark audio to any service the user does not run, since the audio then leaves this machine;
 - a full run that will cost money or take hours, with your estimate from the smoke run;
 - any choice about the engine that you cannot read from its code or documentation, such as which model size or mode is the one to evaluate.

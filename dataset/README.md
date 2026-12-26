@@ -1,6 +1,6 @@
 # Dataset sources and rebuild pipeline
 
-This directory holds the source registry and the pipeline that turns 37 public-TV YouTube videos into benchmark segments. The same segments reach users two ways:
+This directory holds the source registry and the pipeline that turns 86 public-TV YouTube videos into benchmark segments. The same segments reach users two ways:
 
 - The Hugging Face dataset `open-taiwan-speech/taiwan-asr-benchmark` ships the cut audio and the references. It is gated: access is by request with automatic approval, for research use ([Publish to Hugging Face](#publish-to-hugging-face)).
 - The public rebuild path below lets you cut the same segments yourself from the original links. The rebuild checks each segment against `rebuild_manifest/` and reports what it could not reproduce.
@@ -175,8 +175,8 @@ A segment is scored when it has no row or its row says `cleared`. A video row ap
 | `markup` | The reference holds text nobody said: caption timing, tags, HTML entities, control or private-use characters. |
 | `repeated_cue` | A cue repeats the cue before it word for word. The speaker may have said it twice, or the captions may show one utterance twice. |
 | `language_mismatch` | The speech is not in the programme's language. `spoken_language` says which it is: `zh-TW` (Mandarin), `nan-TW`, `hak-TW`, `ja`, `ko`, or `und` when the check cannot name it. |
-| `reference_mismatch` | The reference does not follow the speech: the models hear almost no speech where it has words, or, in 我們的島 and the English programmes, both models' transcripts are far from it, or the two models agree with each other and reproduce less than 60% of it word for word. |
-| `boundary_mismatch` | Words cross the cut: the clip holds words of the next or previous caption, or loses words of its own, at a cut where two cues touch. 我們的島 and English programmes only. |
+| `reference_mismatch` | The reference does not follow the speech: the models hear almost no speech where it has words, or, in the Mandarin and English programmes, both models' transcripts are far from it, or the two models agree with each other and reproduce less than 60% of it word for word. |
+| `boundary_mismatch` | Words cross the cut: the clip holds words of the next or previous caption, or loses words of its own, at a cut where two cues touch. Mandarin and English programmes only. |
 
 Nobody listens to the clips, so the flags are final unless the owner edits a row. To change one, edit its line in `review.tsv`: set `review` to `cleared` to score the segment again, or add a line with `review` set to `manual` to exclude one. To leave a whole episode out, give each of its segments a `manual` row with the date of the decision as evidence (`decided=20261226`), and add the video to `OWNER_EXCLUDED` in `tests/test_manifest.py`, which fails if any of its segments lacks that row. Then check the file and copy the statuses into the manifest and into your data directory's metadata. Audio is not touched:
 
@@ -206,11 +206,11 @@ uv run python -m dataset.flag --data-dir data --transcripts <directory of whispe
 Qwen3-ASR writes the function words of Taigi speech in Taigi characters (伊 咱 拢 伫) and Hakka speech in Cantonese script (係 佢 冇 嘅). It never wrote any of these dialect characters, listed in `flag.py`, in 483 segments of Mandarin speech in 我們的島. The rules, with thresholds in `flag.py`:
 
 - Mandarin in a Taigi or Hakka programme: Qwen identifies Chinese and writes at most one dialect character, and Whisper or Qwen matches at least 30% of the reference in runs of four or more characters. In `nan-TW`, Whisper's error rate must also be within 0.2 of Breeze-ASR-26's. Whisper follows Taigi speech far worse than a Taigi model does, and Mandarin speech about as well.
-- Taigi, Hakka or another language in 我們的島: Qwen writes a dialect character, or identifies a language other than Chinese, English, Japanese or Korean. The dialect is named only when Qwen wrote two characters of one kind.
+- Taigi, Hakka or another language in the Mandarin programmes: Qwen writes a dialect character, or identifies a language other than Chinese, English, Japanese or Korean. The dialect is named only when Qwen wrote two characters of one kind.
 - Japanese, Korean or English in a Han-script programme, and Mandarin in an English one: Qwen identifies that language. Qwen calls Hakka speech Cantonese, Thai or Malay, and Amis speech Malay or Hindi, so only these four language names are trusted.
 - `reference_mismatch`, in any programme: Whisper and Qwen both write less than 30% as many tokens as the reference.
-- `reference_mismatch`, in 我們的島 and the English programmes, whose captions are meant to be verbatim: the error rate of both Whisper and Qwen against the reference is 0.6 or more, or Whisper and Qwen agree with each other (edit distance at most 0.35 of the longer transcript) and neither reproduces 60% of the reference in runs of matching tokens (four Han characters, or two English words). The second rule separates a rewritten caption from an edited one: a caption that only leaves out fillers and repeats keeps its words in the speech, so its coverage stays high however many words the speaker added. No segment of the three other English programmes falls below 60%.
-- `boundary_mismatch`, in 我們的島 and the English programmes, on a segment no other rule flags: at a cut where another cue starts or ends within 100 ms, Whisper and Qwen both leave out, or both add, at least two English words or three Han characters at that end of the reference, before any word of it matches. Only the ends of the alignment count, never the error rate, so an engine that is merely worse elsewhere cannot raise it.
+- `reference_mismatch`, in the Mandarin and English programmes, whose captions are meant to be verbatim: the error rate of both Whisper and Qwen against the reference is 0.6 or more, or Whisper and Qwen agree with each other (edit distance at most 0.35 of the longer transcript) and neither reproduces 60% of the reference in runs of matching tokens (four Han characters, or two English words). The second rule separates a rewritten caption from an edited one: a caption that only leaves out fillers and repeats keeps its words in the speech, so its coverage stays high however many words the speaker added. No segment of the three other English programmes falls below 60%.
+- `boundary_mismatch`, in the Mandarin and English programmes, on a segment no other rule flags: at a cut where another cue starts or ends within 100 ms, Whisper and Qwen both leave out, or both add, at least two English words or three Han characters at that end of the reference, before any word of it matches. Only the ends of the alignment count, never the error rate, so an engine that is merely worse elsewhere cannot raise it.
 - The error rules skip Taigi and Hakka references. They are Mandarin renderings, and every one of 8 `nan-TW` segments those rules flagged when they applied there was a faithful rendering in other words or number formats.
 
 Two Hakka models were tried and left out. `NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6` wrote text unrelated to the audio, and `adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0` did not separate Hakka speech from Mandarin any better than the Mandarin models.
@@ -240,7 +240,7 @@ The dataset card takes these readings from `card/flag_precision.tsv`, which a te
 
 Scaled to all flags, about 58 of the 318 segments the checks flag (18%) are false alarms, 3 of them in the episode the owner has since excluded whole. Half of them are Taigi narration in 台灣記事簿 that every model renders close to the Mandarin caption: the `nan-TW` Mandarin rule is right only about half the time. Requiring Whisper to be within 0.1 of Breeze-ASR-26 instead of 0.2 would halve those false alarms and miss about one Mandarin segment in seven; recall won.
 
-To estimate what is left, the 25 unflagged segments read at random per config on the earlier plan were carried over the same way. The scored counts are version 0.3.0's:
+To estimate what is left, the 25 unflagged segments read at random per config on the earlier plan were carried over the same way. The readings and the scored counts are version 0.3.0's; none was read in the videos that version 0.4.0 adds:
 
 | Config | Scored | Problems found |
 | --- | ---: | --- |
@@ -263,11 +263,11 @@ The checks catch caption-file residue, repeated cues, speech in a language Qwen3
 - edited captions that keep most of their words in the speech, such as 我們的島 captions without the speaker's fillers;
 - single wrong or missing words in a caption;
 - a word across a cut that only one of the two models hears, and every such cut in a Taigi or Hakka programme, where only the caption timing check above applies;
-- the two mistimed tracks that version 0.3.0 leaves uncorrected, `nn7WZCnIeNg` and `pX48VUVOTD4`;
+- the two mistimed tracks that versions 0.3.0 and 0.4.0 leave uncorrected, `nn7WZCnIeNg` and `pX48VUVOTD4`;
 - any error in a Taigi or Hakka reference that is still in Mandarin, since a rendering can differ from any model's in every word;
 - background music, overlapping speakers and on-screen text that no check looks for.
 
-How far each programme's captions sit from the speech, over its scored segments: the median and 90th percentile of the better of Whisper's and Qwen's error rates against the reference (WER for English, CER otherwise; Breeze-ASR-26 CER for 台灣記事簿), and the share of segments above 0.3. Most of a few points of error is the models' own; a median far above that means edited or rendered captions. The segment and excluded counts are version 0.3.0's.
+How far each programme's captions sit from the speech, over its scored segments: the median and 90th percentile of the better of Whisper's and Qwen's error rates against the reference (WER for English, CER otherwise; Breeze-ASR-26 CER for 台灣記事簿), and the share of segments above 0.3. Most of a few points of error is the models' own; a median far above that means edited or rendered captions. The table measured version 0.3.0, with its segment and excluded counts, and does not cover the programmes that version 0.4.0 adds.
 
 | Programme | Config | Segments | Excluded | Median | 90th percentile | Above 0.3 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -280,7 +280,7 @@ How far each programme's captions sit from the speech, over its scored segments:
 | 客家新聞雜誌 | hak-TW | 357 | 141 | not measurable | | |
 | 誰來作客 | hak-TW | 140 | 35 | not measurable | | |
 
-Sustainable Footprints (`E_cGvcUsyaI`, one interview) is the one programme whose English captions are rewritten rather than transcribed. The checks excluded 34 of its segments as furthest from the speech, 3 for repeated cues and 3 for words across the cut; the other 48 kept at least 60% of their words in the speech. On 2026-12-26 the owner excluded the whole episode from scoring, because rewritten captions are not verbatim references: `review.tsv` holds a `manual` `reference_mismatch` row with `decided=20261226` for each of its 88 segments, in place of the 40 automatic rows. The segments stay in the dataset with their audio and references. English is scored on 476 segments from the 7 other episodes, one more than the 6 an interval needs. 台灣記事簿 references are Mandarin renderings, so a Taigi engine is scored on translation as much as on recognition.
+Sustainable Footprints (`E_cGvcUsyaI`, one interview) is the one programme whose English captions are rewritten rather than transcribed. The checks excluded 34 of its segments as furthest from the speech, 3 for repeated cues and 3 for words across the cut; the other 48 kept at least 60% of their words in the speech. On 2026-12-26 the owner excluded the whole episode from scoring, because rewritten captions are not verbatim references: `review.tsv` holds a `manual` `reference_mismatch` row with `decided=20261226` for each of its 88 segments, in place of the 40 automatic rows. The segments stay in the dataset with their audio and references. In version 0.3.0 English is scored on 476 segments from the 7 other episodes, one more than the 6 an interval needs; in version 0.4.0, on 952 segments from 20 videos. 台灣記事簿 references are Mandarin renderings, so a Taigi engine is scored on translation as much as on recognition.
 
 ## What the manifest contains
 
@@ -331,15 +331,17 @@ uv run python scripts/scan_public_text.py --protected data runs --check <rendere
 
 Each data commit gets two tags: the dataset version, such as `v0.3.0`, which a score cites, and the manifest's revision, such as `v0.3.0-69c5a33c`, which `twasr score` records. One version names one set of data: `dataset.push` refuses to upload data whose version tag exists while its revision tag does not, so new statuses, references or audio need a new version. The tags stay on the first commit of those data; a later card-only commit does not move them. While the repository is still private, a corrected card can be brought under the tags by deleting both (`HfApi().delete_tag(repo_id, tag=..., repo_type="dataset")`) and running `dataset.push dataset` again, which tags the new head; once people have downloaded a tag, leave it where it is. The earlier commit stays in the history, and anyone can read the card of any commit once the repository is public.
 
-Before the dataset repository went public, its history was rewritten so that no commit carries an earlier wording of the card. An earlier version's manifest is in git history (0.2.0's at commit `2db9755`), and these two runs leave one commit per version, each tagged twice:
+Before the dataset repository went public, its history was rewritten so that no commit carries an earlier wording of the card. An earlier version's manifest is in git history (0.2.0's at commit `2db9755`), and these runs leave one commit per version, each tagged twice:
 
 ```bash
 git archive 2db9755 dataset/rebuild_manifest | tar -x -C <dir>    # the 0.2.0 manifest
 uv run python -m dataset.push dataset --data-dir <0.2.0 data> --manifest-dir <dir>/dataset/rebuild_manifest --withdraw
 uv run python -m dataset.push dataset --data-dir <0.3.0 data> --allow-audio-changes
+uv run python -m dataset.push dataset --data-dir <0.4.0 data> --dry-run
+uv run python -m dataset.push dataset --data-dir <0.4.0 data>
 ```
 
-The first publishes 0.2.0 under the superseded card, squashes the history into that one commit, deletes every tag and tags it `v0.2.0` and `v0.2.0-a1f2a846`. The second publishes 0.3.0 on top and tags it.
+The first publishes 0.2.0 under the superseded card, squashes the history into that one commit, deletes every tag and tags it `v0.2.0` and `v0.2.0-a1f2a846`. The second publishes 0.3.0 on top and tags it. The last two show, then publish, 0.4.0 on top. Version 0.4.0 only adds audio files: the 2,179 segments of 0.3.0 keep their ids and audio, and `dataset.push` counts as an audio change only a file it would replace or delete, so it needs no `--allow-audio-changes`. If the dry run reports audio it would replace or delete, stop and find out why.
 
 The cards are rendered from `card/dataset.md` and `card/results.md`, which share the access form in `card/gating.yaml`. Counts, hours, programmes, rights holders, exclusions and the revision are computed at upload time from the data, `sources.yaml` and the manifest; the precision of the flags comes from `card/flag_precision.tsv`. Git holds the templates only. They name programmes and hold no reference text, and their only numbers are fixed facts such as the changelog; the card of each version is rendered from them at upload time.
 
@@ -357,7 +359,7 @@ The form comes from the `extra_gated_*` fields of the card, which `dataset.push`
 
 ## Your responsibility when you rebuild
 
-The broadcasts and their captions belong to the rights holders named in `sources.yaml`: the Public Television Service Foundation (PTS) for 公視台語台, 我們的島 and TaiwanPlus, and Hakka TV for the Hakka programmes. This project holds no licence for them. The YouTube Terms of Service forbid downloading content unless YouTube shows a download option or the rights holder allows it.
+The broadcasts and their captions belong to the rights holders named in `sources.yaml`: the Public Television Service Foundation (PTS) for 公視台語台, 少年！恁的夢, 我們的島, 獨立特派員, 公視P#新聞實驗室 and TaiwanPlus, and Hakka TV for the Hakka programmes. This project holds no licence for them. The YouTube Terms of Service forbid downloading content unless YouTube shows a download option or the rights holder allows it.
 
 When you run the rebuild, you download the content yourself and you are responsible for doing so lawfully. Use the result only for research and evaluation. Do not redistribute the audio or the references, and do not train models on them. Delete your copy if a rights holder asks, or when a programme is taken down here.
 

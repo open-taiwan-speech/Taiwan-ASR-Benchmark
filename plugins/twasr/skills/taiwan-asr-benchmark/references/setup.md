@@ -44,7 +44,7 @@ cd "$TWASR_HOME" && uv run python -m dataset.build --verify --data-dir data
 ```
 
 - It needs `ffmpeg` and `ffprobe` on the `PATH`.
-- It downloads the audio and captions of 37 videos from YouTube. The user downloads them and is responsible for doing so lawfully. Say this before you start, and point at "Your responsibility when you rebuild" in `$TWASR_HOME/dataset/README.md`.
+- It downloads the audio and captions of 86 videos from YouTube. The user downloads them and is responsible for doing so lawfully. Say this before you start, and point at "Your responsibility when you rebuild" in `$TWASR_HOME/dataset/README.md`.
 - If it stops, run the same command again. It resumes and downloads nothing twice.
 - Exit 0 means every segment matched the published hashes. Exit 1 means some segments are missing or differ, usually because a video was deleted or re-edited. The rebuild keeps only matching segments, so the copy is still the benchmark's data, only smaller. Quote the matched count from `data/build_report.json` with any score. Exit 2 means the checkout and its manifest disagree. Update the checkout and try again.
 

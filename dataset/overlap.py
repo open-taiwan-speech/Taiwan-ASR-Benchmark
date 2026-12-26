@@ -4,8 +4,9 @@ Two videos repeat each other when they share a programme and a broadcast episode
 overlap: a re-upload, a segment of an episode already used whole, a highlight cut or a trailer. Caption
 overlap is the share of the shorter video's caption shingles that the other video also has. A shingle is
 8 Han characters in a row, punctuation and spaces removed, or 6 English words. Among the 37 videos of
-version 0.3.0 the largest share between any two is 0.0065 (2026-12-26), so THRESHOLD leaves a wide margin
-while any repeated passage of a few sentences still crosses it.
+version 0.3.0 the largest share between any two is 0.0065 (2026-12-26), and among the 86 of version 0.4.0 it
+is 0.0143 (2026-12-27), so THRESHOLD leaves a wide margin while any repeated passage of a few sentences
+still crosses it.
 
 Version 0.3.0 holds three broadcast episodes cut into several videos, each a different story of the
 episode. They are listed in SHARED_EPISODES and are the only programme and episode pairs that may repeat.
