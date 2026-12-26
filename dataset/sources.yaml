@@ -656,23 +656,6 @@ sources:
       - {start: "00:00:00.000", end: "00:05:47.759", reason: episode_cap}
       - {start: "00:17:47.759", end: "00:28:00.000", reason: episode_cap}
 
-  - video_id: 1NjBal_q9M0
-    url: https://www.youtube.com/watch?v=1NjBal_q9M0
-    language: en
-    reference_type: verbatim
-    subtitle_track: en
-    channel: "CONNECTED on TaiwanPlus"
-    programme: "The Chain Maker"
-    episode: "2026-09-28"
-    genre: talk
-    publish_date: 2026-09-28
-    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
-    terms_url: https://taiwanplus.com/copyright
-    license: YouTube Standard License, all rights reserved
-    exclude:
-      - {start: "00:00:00.000", end: "00:13:22.669", reason: episode_cap}
-      - {start: "00:25:22.669", end: "00:28:00.000", reason: episode_cap}
-
   - video_id: oy9LLwJzbTY
     url: https://www.youtube.com/watch?v=oy9LLwJzbTY
     language: en
@@ -703,6 +686,23 @@ sources:
     rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
     terms_url: https://taiwanplus.com/copyright
     license: YouTube Standard License, all rights reserved
+
+  - video_id: zQyYvyiZ21I
+    url: https://www.youtube.com/watch?v=zQyYvyiZ21I
+    language: en
+    reference_type: verbatim
+    subtitle_track: en
+    channel: "CONNECTED on TaiwanPlus"
+    programme: "The Chain Maker"
+    episode: "2026-12-04"
+    genre: talk
+    publish_date: 2026-12-04
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:08:26.289", reason: episode_cap}
+      - {start: "00:20:26.289", end: "00:28:00.000", reason: episode_cap}
 
   - video_id: 5IPOlTaCkEI
     url: https://www.youtube.com/watch?v=5IPOlTaCkEI

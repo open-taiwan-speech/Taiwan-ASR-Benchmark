@@ -3,14 +3,17 @@ import re
 
 from dataset.captions import CleanCue
 from dataset.select import (
+    MAX_CAPTION_WER,
     MIN_IN_LANGUAGE,
     WINDOW_MS,
     Programme,
     caption_problem,
+    caption_wer,
     choose,
     episode_key,
     in_language,
     load_rejected,
+    vtt_words,
     window,
 )
 
@@ -80,3 +83,35 @@ def test_the_walk_reads_each_replaced_video_with_its_reason(tmp_path):
     path = tmp_path / "replacements.tsv"
     path.write_text("video_id\treason\treplaced_by\nA\tcaption_timing_correction_proposed\tB\nC\tr2\t\n")
     assert load_rejected(path) == {"A": "caption_timing_correction_proposed", "C": "r2"}
+
+
+def test_caption_words_are_read_once_inside_the_window_without_sound_tags():
+    track = """WEBVTT
+Kind: captions
+Language: en
+
+00:00:00.000 --> 00:00:01.000
+[Music]
+
+00:00:01.000 --> 00:00:03.000
+Welcome <c>back</c> to the show
+
+00:00:03.000 --> 00:00:05.000
+Welcome back to the show
+
+00:00:05.000 --> 00:00:07.000
+it's a (laughs) quiet day
+
+00:01:00.000 --> 00:01:02.000
+outside the window
+"""
+    assert vtt_words(track, lambda ms: ms < 60_000) == "welcome back to the show it's a quiet day".split()
+
+
+def test_caption_wer_collapses_rolling_repeats_and_flags_a_track_that_departs_from_the_speech():
+    manual = "we rode north along the coast to the harbour".split()
+    rolled = "we rode north along we rode north along the coast to the harbour".split()
+    assert caption_wer(manual, rolled) == 0
+    paraphrase = "we went up the coastline toward the port".split()
+    assert caption_wer(manual, paraphrase) > MAX_CAPTION_WER
+    assert caption_wer(manual, manual[:-1]) == 1 / len(manual) <= MAX_CAPTION_WER

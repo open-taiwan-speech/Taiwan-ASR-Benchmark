@@ -36,6 +36,10 @@ Rules, in the order they apply:
   the built segments, so the walk cannot apply them. selection/<version>/replacements.tsv lists these videos
   and why; the walk, given that file with --rejected, logs each with its reason and takes the next video in
   draw order. `python -m dataset.select language --data D` lists the videos under the language rule.
+- A new English video is also replaced when its manual track departs from YouTube's automatic English track by
+  more than MAX_CAPTION_WER inside its window (`python -m dataset.select fidelity --data D`): its captions are
+  not a verbatim reference. A reserve is measured the same way before it takes the place (pass the candidate
+  registry with --registry).
 """
 
 import argparse
@@ -73,6 +77,7 @@ YIELD_AFTER, YIELD_MIN = 10, 3  # a new programme with fewer acceptances among i
 MIN_CAPTIONED_MS = 5 * 60_000
 DIALECT_SHARE = 0.01  # dialect characters per Han character above which captions are not a Mandarin rendering
 MIN_IN_LANGUAGE = 0.5  # share of a video's clips that must be in the programme's language after flagging
+MAX_CAPTION_WER = 0.15  # a new English video's manual track against YouTube's automatic one, inside its window
 LANGUAGE_ORDER = ("en", "hak-TW", "nan-TW", "zh-TW")  # the owner's priority
 EXCLUDED_TITLE = re.compile(
     r"精華|預告|搶先看|花絮|合輯|懶人包|(?i:#shorts|\bshorts?\b|highlights?|trailer|teaser|compilation|recap)"
@@ -635,6 +640,95 @@ def language(args) -> int:
     return 1 if any(v not in old for _, v in under) else 0
 
 
+def vtt_words(text: str, inside) -> list[str]:
+    """Lower-case words of a VTT track's cues whose midpoint `inside(ms)` accepts; bracketed sound tags left out.
+    A line repeated from the cue before is read once, as YouTube's automatic tracks roll each line twice."""
+    words, start, end, previous = [], None, None, None
+    for line in text.splitlines():
+        if "-->" in line:
+            start, end = (_vtt_ms(t.strip().split()[0]) for t in line.split("-->")[:2])
+            continue
+        line = re.sub(r"<[^>]+>", "", line).replace("&nbsp;", " ").strip()
+        if not line or start is None or line.startswith(("WEBVTT", "Kind:", "Language:", "NOTE")) or line == previous:
+            continue
+        previous = line
+        if inside((start + end) / 2):
+            words += re.findall(r"[a-z0-9']+", re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", line.lower()))
+    return words
+
+
+def _vtt_ms(t: str) -> int:
+    h, m, s = ([0] + t.split(":"))[-3:]
+    return round((int(h) * 3600 + int(m) * 60 + float(s)) * 1000)
+
+
+def caption_wer(manual: list[str], automatic: list[str]) -> float:
+    """Word error rate of YouTube's automatic track against the manual one, after collapsing the automatic track's
+    immediate repeats of 1 to 8 words (its rolling lines)."""
+    from rapidfuzz.distance import Levenshtein
+
+    for n in range(8, 0, -1):
+        i, kept = 0, []
+        while i < len(automatic):
+            if i >= n and automatic[i : i + n] == kept[-n:]:
+                i += n
+                continue
+            kept.append(automatic[i])
+            i += 1
+        automatic = kept
+    return Levenshtein.distance(manual, automatic) / max(len(manual), 1)
+
+
+def fetch_automatic(video_id: str, cache: Path) -> Path | None:
+    """YouTube's automatic English track (en-orig) of one video, cached on disk; None if it has none."""
+    import yt_dlp
+
+    path = cache / video_id / "automatic.en-orig.vtt"
+    if path.exists():
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with _ydl() as ydl:
+            info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
+            formats = (info.get("automatic_captions") or {}).get("en-orig") or []
+            url = next((f["url"] for f in formats if f.get("ext") == "vtt"), None)
+            if url is None:
+                return None
+            path.write_bytes(ydl.urlopen(url).read())
+    except yt_dlp.utils.DownloadError as e:
+        if re.search(r"(?i)sign in to confirm|429|too many requests|rate.?limit", str(e)):
+            raise Blocked(str(e)) from e
+        return None
+    return path
+
+
+def fidelity(args) -> int:
+    """Print each new English video's caption WER inside its window; exit 1 if one is over MAX_CAPTION_WER."""
+    old = {s.video_id for s in load_registry(args.old_registry).sources}
+    worst = 0.0
+    for s in load_registry(args.registry).sources:
+        if s.language != Language.EN or s.video_id in old:
+            continue
+        cap = [e for e in s.exclude if e.reason == "episode_cap"]
+
+        def inside(ms, cap=cap):
+            return not any(e.start_ms <= ms < e.end_ms for e in cap)
+
+        manual = args.data / "cache" / s.video_id / f"subtitles.{s.subtitle_track}.vtt"
+        if not (args.out / s.video_id / "automatic.en-orig.vtt").exists():
+            time.sleep(args.pause)
+        automatic = fetch_automatic(s.video_id, args.out)
+        if automatic is None:
+            print(f"{s.video_id}\t{s.programme}\tno automatic track")
+            continue
+        m = vtt_words(manual.read_text(encoding="utf-8"), inside)
+        wer = caption_wer(m, vtt_words(automatic.read_text(encoding="utf-8", errors="replace"), inside))
+        worst = max(worst, wer)
+        verdict = "replace" if wer > MAX_CAPTION_WER else "ok"
+        print(f"{s.video_id}\t{s.programme}\t{len(m)} words\t{wer:.3f}\t{verdict}")
+    return 1 if worst > MAX_CAPTION_WER else 0
+
+
 def _finish(args, plan, accepted, log) -> None:
     older = {x[2] for x in log if x[3] == "accepted_older_pool"}
     seen = Counter()
@@ -777,6 +871,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m dataset.select", description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("language")
+    sub.add_parser("fidelity")
     for name in ("draw", "walk", "records"):
         p = sub.add_parser(name)
         p.add_argument("--out", type=Path, required=True)
@@ -795,8 +890,15 @@ def main(argv: list[str] | None = None) -> int:
     sub.choices["records"].add_argument("--skip", nargs="*", help="video ids to leave out")
     sub.choices["language"].add_argument("--data", type=Path, required=True, help="a built, flagged data dir")
     sub.choices["language"].add_argument("--old-registry", type=Path, help="videos kept from the previous version")
+    fid = sub.choices["fidelity"]
+    fid.add_argument("--data", type=Path, required=True, help="data dir whose cache holds the manual tracks")
+    fid.add_argument("--old-registry", type=Path, required=True, help="videos kept from the previous version")
+    fid.add_argument("--registry", type=Path, default=REGISTRY_PATH)
+    fid.add_argument("--out", type=Path, required=True, help="cache for the automatic tracks")
+    fid.add_argument("--pause", type=float, default=4.0, help="seconds between requests")
     args = parser.parse_args(argv)
-    return {"draw": draw, "walk": walk, "records": records, "language": language}[args.cmd](args)
+    commands = {"draw": draw, "walk": walk, "records": records, "language": language, "fidelity": fidelity}
+    return commands[args.cmd](args)
 
 
 if __name__ == "__main__":
