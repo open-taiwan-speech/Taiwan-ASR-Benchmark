@@ -69,6 +69,9 @@ class Api:
     price: Mapping[str, Any]
     data: Mapping[str, Any]
     """Training use, retention and opt-out, each quoted from the vendor's terms, and their URLs."""
+    runs: tuple[Mapping[str, Any], ...] = ()
+    """Each full run over the benchmark, oldest first. A hosted model can change under the same name,
+    so a result is a dated snapshot: what was served, how repeatable it was and what it cost."""
 
 
 @dataclass(frozen=True)
@@ -184,6 +187,7 @@ def load(name_or_path: str | os.PathLike[str]) -> Model:
 
 def _api(table: dict) -> Api:
     fields = {key: MappingProxyType(value) if isinstance(value, dict) else value for key, value in table.items()}
+    fields["runs"] = tuple(MappingProxyType(run) for run in table.get("runs", ()))
     return Api(**fields)
 
 
@@ -234,6 +238,21 @@ _WEIGHTS = {"revision": str, "env": str, "params_b": (int, float)}
 Optional for `api` and `private` entries, which have neither."""
 _API = {"vendor": str, "endpoint": str, "key_env": str, "price": dict, "data": dict}
 """Required for an `api` entry, in its `[api]` table."""
+_API_RUN = {
+    "date": str,
+    "dataset": str,
+    "clips": int,
+    "passes": int,
+    "served_model": str,
+    "failed_clips": int,
+    "s_per_clip": (int, float),
+    "cost_usd": (int, float),
+    "usd_per_audio_hour": (int, float),
+}
+"""One `[[api.runs]]` entry: a full run of every clip, `passes` times."""
+_API_RUN_REPEATS = {"identical_share": (int, float), "max_range_points": (int, float)}
+"""Required when a run has more than one pass: the share of clips with the same text in every pass, and the
+largest spread of a language's error rate across the passes, in percentage points."""
 _PRICE = {"usd_per_audio_hour": (int, float), "basis": str, "source": str}
 _TOKEN_PRICE = {"usd_per_million_input_tokens": (int, float), "usd_per_million_output_tokens": (int, float)}
 """For a vendor that bills tokens rather than audio time."""
@@ -318,10 +337,20 @@ def _problems(record: dict, stem: str) -> list[str]:
 
 
 def _api_problems(api: dict) -> list[str]:
-    problems = _typed(api, _API, "api.")
-    problems += [f"unknown key 'api.{key}'" for key in api if key not in _API]
+    problems = _typed(api, _API, "api.") + _typed(api, {"runs": list}, "api.", required=False)
+    problems += [f"unknown key 'api.{key}'" for key in api if key not in {**_API, "runs": list}]
     if problems:
         return problems
+    for number, run in enumerate(api.get("runs", []), start=1):
+        where = f"api.runs[{number}]."
+        if not isinstance(run, dict):
+            problems.append(f"'{where[:-1]}' must be a table")
+            continue
+        repeated = isinstance(run.get("passes"), int) and run["passes"] > 1
+        problems += _typed(run, _API_RUN, where) + _typed(run, _API_RUN_REPEATS, where, required=repeated)
+        problems += _typed(run, {"note": str}, where, required=False)
+        known = {**_API_RUN, **_API_RUN_REPEATS, "note": str}
+        problems += [f"unknown key '{where}{key}'" for key in run if key not in known]
     price, data = api["price"], api["data"]
     problems += _typed(price, _PRICE, "api.price.") + _typed(price, _TOKEN_PRICE, "api.price.", required=False)
     problems += [f"unknown key 'api.price.{key}'" for key in price if key not in {**_PRICE, **_TOKEN_PRICE}]

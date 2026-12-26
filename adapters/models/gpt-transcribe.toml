@@ -13,8 +13,10 @@ caveats = [
     "Results are a snapshot of a service that can change under the same name. OpenAI lists no dated snapshot of gpt-transcribe, so the run date is the revision.",
     "Taigi and Hakka have no language code; those clips are sent with the Taiwan Mandarin code, and the leaderboard must show them as unsupported.",
     "The language goes in the languages array, which replaces the singular language field for this model.",
-    "The language code sets the script: with the hint withheld, the Traditional share of script-specific characters on zh-TW fell from 1.00 to 0.84.",
-    "Not deterministic at temperature 0: over 3 runs of the 20 smoke clips, 9 came back identical and the error rate moved by up to 0.009 per language. Run it three times and publish the median run with the range.",
+    "The language code sets the script: with the hint withheld, the Traditional share of script-specific characters on zh-TW fell from 1.00 to 0.84 on the smoke clips. With zh-tw over the preview set it was 0.95, and about 40 of the 732 zh-TW clips came back mostly Simplified.",
+    "Not deterministic at temperature 0. Over 3 passes of the preview set, 47% of the clips came back identical (Taigi 17%, Hakka 16%), yet a language's error rate moved by at most 0.37 points. Run it three times and publish the median pass with the range.",
+    "The reply names no model version, in its body or its headers, so a run cannot show which model served it; the run date is the only identity.",
+    "Billed in whole seconds rounded up: a 5.02 s clip is billed 6 s. Over the preview set that is USD 0.278 per audio hour against the list USD 0.27.",
 ]
 
 [decoding]
@@ -59,6 +61,20 @@ training = "Not used for training: \"As of March 1, 2023, data sent to the OpenA
 retention = "The per-endpoint table lists /v1/audio/transcriptions with abuse-monitoring retention None. The same page says abuse-monitoring logs are \"retained for up to 30 days\" by default, so assume up to 30 days."
 opt_out = "Nothing to opt out of. Zero Data Retention needs OpenAI's prior approval."
 sources = ["https://developers.openai.com/api/docs/guides/your-data"]
+
+[[api.runs]]
+date = "2026-12-26"
+dataset = "preview-2026-12-26-9c8d9901b6942597"
+clips = 2183
+passes = 3
+served_model = "not reported"
+failed_clips = 0
+s_per_clip = 0.93
+cost_usd = 8.76
+usd_per_audio_hour = 0.278
+identical_share = 0.47
+max_range_points = 0.37
+note = "Preview dataset, every clip including the 296 left out of scoring. The account ran out of credit 32 minutes in, and the 366 clips left unanswered (121 English in pass 1, 120 Mandarin in pass 2, 125 Hakka in pass 3) were sent about 3 hours later, from 01:15 UTC on 2026-12-26, which is the same date in Taiwan. On those clips the later answers matched the other passes: error rates within 0.9 points and about the same share of identical text. The record is one snapshot, dated 2026-12-26, sent between 21:53 UTC on 2026-12-25 and 01:17 UTC on 2026-12-26."
 
 [smoke]
 date = "2026-12-25"

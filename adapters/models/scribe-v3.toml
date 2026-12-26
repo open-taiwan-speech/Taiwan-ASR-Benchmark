@@ -12,10 +12,11 @@ no_hint_language = ""
 caveats = [
     "Results are a snapshot of a service that can change under the same name. ElevenLabs' terms count \"every iteration within its version family\" as the same model, so the run date is the revision.",
     "Taigi and Hakka are sent with the Mandarin code, and the leaderboard must show them as unsupported. The API also accepts nan (Min Nan), which its documentation does not list; that setting is untested.",
-    "Mandarin comes back in Simplified script: the API has no Traditional or Taiwan code.",
-    "Audio-event tags in square brackets are removed by dropping the words of type audio_event; the rest of the text is the vendor's.",
-    "Not deterministic at temperature 0: on 4 synthetic clips, one of 3 runs dropped a character. Run it three times and publish the median run with the range.",
-    "Uploads from accounts below Enterprise are used for training unless the account opts out, and this key cannot read the account's setting. The 20 smoke clips were sent on 2026-12-25 on the owner's instruction without the opt-out confirmed.",
+    "Mandarin comes back in Simplified script: the API has no Traditional or Taiwan code. Over the preview set the Traditional share of script-specific characters was 0.002 on zh-TW.",
+    "Audio-event tags in square brackets are removed by dropping the words of type audio_event; the rest of the text is the vendor's. Over the preview set about 300 clips a pass carried tags, and no bracket was left in the text.",
+    "Verbatim by default: fillers and repetitions that the captions leave out count as insertions. Insertions are 3,362 of its 4,808 Mandarin errors in the designated preview pass, against 1,830 of 4,067 for whisper-large-v3.",
+    "Not deterministic at temperature 0. Over 3 passes of the preview set, 38% of the clips came back identical (Taigi 6%, Hakka 11%). The error rate moved by 0.12 points on zh-TW and 0.02 on en, but by 3.8 on nan-TW and 2.2 on hak-TW, where a few clips run away in one pass and not in another: five clips made 3.3 of the 3.8 points. Run it three times and publish the median pass with the range; on nan-TW the range is as wide as the gap to the models next to it.",
+    "Uploads from accounts below Enterprise are used for training unless the account opts out, and this key cannot read the account's setting. The 20 smoke clips were sent on 2026-12-25, and all 2,183 benchmark clips three times on 2026-12-26, on the owner's instruction without the opt-out confirmed.",
 ]
 
 [decoding]
@@ -42,7 +43,7 @@ model_language = "eng"
 
 [contamination]
 flag = "unknown"
-basis = "ElevenLabs does not disclose the training data. The 20 smoke clips were sent without a confirmed training opt-out, so later iterations under this name may have trained on them."
+basis = "ElevenLabs does not disclose the training data. The 20 smoke clips (2026-12-25) and every benchmark clip (2026-12-26) were sent without a confirmed training opt-out, so iterations under this name after 2026-12-26 may have trained on the benchmark audio. Treat a later run's score as possibly contaminated."
 
 [api]
 vendor = "ElevenLabs"
@@ -63,6 +64,20 @@ sources = [
     "https://elevenlabs.io/terms-of-use",
     "https://elevenlabs.io/docs/eleven-api/resources/zero-retention-mode",
 ]
+
+[[api.runs]]
+date = "2026-12-26"
+dataset = "preview-2026-12-26-9c8d9901b6942597"
+clips = 2183
+passes = 3
+served_model = "not reported"
+failed_clips = 0
+s_per_clip = 1.36
+cost_usd = 6.29
+usd_per_audio_hour = 0.199
+identical_share = 0.38
+max_range_points = 3.8
+note = "Preview dataset, every clip including the 296 left out of scoring. No call failed or needed a retry. The reply names no model version. The cost is the vendor's own fiat-cost-before-overages header, USD 2.098 a pass."
 
 [smoke]
 date = "2026-12-25"

@@ -38,7 +38,13 @@ MIME_TYPES = {".flac": "audio/flac", ".wav": "audio/wav", ".mp3": "audio/mpeg", 
 
 
 class ApiError(Exception):
-    pass
+    """A clip the API did not transcribe. A reply that was billed but holds no usable transcript, such as
+    one cut off at the output-token limit, carries what was served and its cost, so the call log keeps it."""
+
+    def __init__(self, message: str, served: Mapping[str, Any] | None = None, cost_usd: float | None = None):
+        super().__init__(message)
+        self.served = served
+        self.cost_usd = cost_usd
 
 
 @dataclass(frozen=True)
@@ -95,6 +101,8 @@ def transcribe(build: Build, parse: Parse, audio_path: str, language: str) -> st
         return transcript.text
     except Exception as exc:
         entry["error"] = f"{type(exc).__name__}: {exc}"
+        if isinstance(exc, ApiError) and exc.served is not None:
+            entry |= {"served": dict(exc.served), "cost_usd": exc.cost_usd}
         raise
     finally:
         entry["seconds"] = round(time.perf_counter() - started, 3)

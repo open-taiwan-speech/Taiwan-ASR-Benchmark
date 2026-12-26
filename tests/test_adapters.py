@@ -297,6 +297,55 @@ def test_an_api_smoke_run_needs_no_local_measurements(models_dir):
         registry.load("fake")
 
 
+API_RUN = """
+[[api.runs]]
+date = "2026-12-26"
+dataset = "preview"
+clips = 2183
+passes = 3
+served_model = "not reported"
+failed_clips = 0
+s_per_clip = 1.1
+cost_usd = 8.7
+usd_per_audio_hour = 0.28
+identical_share = 0.4
+max_range_points = 0.5
+"""
+
+
+def test_an_api_entry_records_each_full_run_as_a_dated_snapshot(models_dir):
+    (models_dir / "fake.toml").write_text(hosted() + API_RUN, encoding="utf-8")
+    (run,) = registry.load("fake").api.runs
+    assert (run["date"], run["served_model"], run["passes"], run["identical_share"]) == (
+        "2026-12-26",
+        "not reported",
+        3,
+        0.4,
+    )
+    (models_dir / "fake.toml").write_text(hosted(), encoding="utf-8")
+    assert registry.load("fake").api.runs == ()
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("identical_share = 0.4\n", "", "missing api.runs[1].'identical_share'"),
+        ('served_model = "not reported"\n', "", "missing api.runs[1].'served_model'"),
+        ("cost_usd = 8.7", 'cost_usd = "8.7"', "'cost_usd' has the wrong type"),
+        ("max_range_points = 0.5", "max_range_points = 0.5\nseed = 1", "unknown key 'api.runs[1].seed'"),
+    ],
+)
+def test_a_full_api_run_states_what_was_served_what_it_cost_and_how_repeatable_it_was(models_dir, old, new, message):
+    assert message in problems_after(models_dir, old, new, hosted() + API_RUN)
+
+
+def test_a_single_pass_run_needs_no_repeatability_measure(models_dir):
+    single = API_RUN.replace("passes = 3", "passes = 1")
+    single = single.replace("identical_share = 0.4\n", "").replace("max_range_points = 0.5\n", "")
+    (models_dir / "fake.toml").write_text(hosted() + single, encoding="utf-8")
+    assert registry.load("fake").api.runs[0]["passes"] == 1
+
+
 def test_a_private_entry_has_no_environment_to_run_in(manifest, models_dir, tmp_path, capsys):
     (models_dir / "fake.toml").write_text(hosted(access="private"), encoding="utf-8")
     assert main(["run", "fake", str(manifest), "-o", str(tmp_path / "run")]) == 1

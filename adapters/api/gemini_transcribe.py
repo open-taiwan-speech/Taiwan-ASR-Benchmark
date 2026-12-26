@@ -33,14 +33,12 @@ def parse(model: Model, reply: Reply) -> Transcript:
     if not candidates:
         raise ApiError(f"HTTP {reply.status}: no candidate, promptFeedback {payload.get('promptFeedback')}")
     candidate = candidates[0]
-    if candidate.get("finishReason") != "STOP":
-        raise ApiError(f"HTTP {reply.status}: finishReason {candidate.get('finishReason')}, not STOP")
-    turns = [part["audioTranscription"] for part in candidate.get("content", {}).get("parts", [])]
+    turns = [part.get("audioTranscription") for part in candidate.get("content", {}).get("parts", [])]
     usage = payload.get("usageMetadata", {})
     served = {
         "model_version": payload.get("modelVersion"),
         "response_id": payload.get("responseId"),
-        "detected_languages": [turn.get("languageCode") for turn in turns],
+        "detected_languages": [turn.get("languageCode") for turn in turns if turn is not None],
         "usage": usage,
     }
     output_tokens = usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0)
@@ -48,6 +46,11 @@ def parse(model: Model, reply: Reply) -> Transcript:
         usage.get("promptTokenCount", 0) * model.api.price["usd_per_million_input_tokens"]
         + output_tokens * model.api.price["usd_per_million_output_tokens"]
     ) / 1e6
+    if candidate.get("finishReason") != "STOP":
+        # Billed all the same: a reply cut off at MAX_TOKENS can hold many thousand output tokens.
+        raise ApiError(f"HTTP {reply.status}: finishReason {candidate.get('finishReason')}, not STOP", served, cost)
+    if None in turns:
+        raise ApiError(f"HTTP {reply.status}: a part holds no audioTranscription", served, cost)
     # Turns carry no whitespace between them, so the docs join them with a space.
     return Transcript(" ".join(turn.get("text", "") for turn in turns), served, cost)
 

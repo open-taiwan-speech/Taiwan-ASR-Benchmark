@@ -257,6 +257,32 @@ def test_gemini_blocked_reply_is_an_error_not_empty_text(stub: Stub, select, aud
         gemini_transcribe.transcribe(str(audio), "zh-TW")
 
 
+def test_gemini_reply_cut_off_at_the_token_limit_is_an_error_whose_cost_is_logged(
+    stub: Stub, select, audio: Path, tmp_path: Path
+) -> None:
+    select("gemini-transcribe-1")
+    reply = json.loads(json.dumps(OK["gemini-transcribe-1"]))
+    reply["candidates"][0]["finishReason"] = "MAX_TOKENS"
+    reply["usageMetadata"]["candidatesTokenCount"] = 20000
+    stub.reply(200, reply)
+    with pytest.raises(ApiError, match="MAX_TOKENS"):
+        gemini_transcribe.transcribe(str(audio), "zh-TW")
+    [call] = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert "MAX_TOKENS" in call["error"]
+    assert call["served"]["model_version"] == "gemini-transcribe-1"
+    assert call["cost_usd"] == pytest.approx((76 * 1.25 + 20000 * 7.50) / 1e6)
+    assert client.log_summary(tmp_path / "calls.jsonl")["cost_usd"] == round(call["cost_usd"], 4)
+
+
+def test_gemini_part_without_a_transcription_is_an_error(stub: Stub, select, audio: Path) -> None:
+    select("gemini-transcribe-1")
+    reply = json.loads(json.dumps(OK["gemini-transcribe-1"]))
+    reply["candidates"][0]["content"]["parts"].append({"text": "not a transcription"})
+    stub.reply(200, reply)
+    with pytest.raises(ApiError, match="no audioTranscription"):
+        gemini_transcribe.transcribe(str(audio), "zh-TW")
+
+
 def test_gemini_silence_is_an_empty_transcript(stub: Stub, select, audio: Path) -> None:
     select("gemini-transcribe-1")
     stub.reply(200, {"candidates": [{"finishReason": "STOP", "index": 0}], "usageMetadata": {"promptTokenCount": 51}})

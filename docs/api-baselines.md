@@ -2,13 +2,14 @@
 
 Three commercial speech-to-text APIs run on the benchmark beside the open models: OpenAI `gpt-transcribe`, Google `gemini-transcribe-1` and ElevenLabs `scribe_v3`. This page says how they are run, what they are sent, how repeatable they are, what they cost, and what each vendor does with the audio. Every vendor fact was read on 2026-12-25 at the URL next to it.
 
-A score for an API is a snapshot. The vendor can change the model behind a name without notice, so every result carries its run date, and the per-call log keeps the request ids the vendor returned.
+A score for an API is a snapshot. The vendor can change the model behind a name without notice, so every result carries its run date, and the per-call log keeps the request ids the vendor returned. The registry entry keeps one `[[api.runs]]` record per full run: date, served model, failures, cost and repeatability. The first full run is the [preview run of 2026-12-26](#full-preview-run-2026-12-26).
 
 ## Owner decisions
 
 - **All three vendors are run.** On 2026-12-25 the owner accepted the vendors' content-licence terms, knowing that Google and ElevenLabs take a licence to submitted audio.
 - **The ElevenLabs smoke run was done without the training opt-out confirmed.** On 2026-12-25, on the owner's instruction, the 20 smoke clips were sent to `scribe_v3` without confirming that the account's training opt-out was on. 20 of 20 calls answered, 19 with text, all Mandarin in Simplified script, for US$0.021.
 - **Repeats.** `gpt-transcribe` and `scribe_v3` are run three times over the set, and the median run is published with the lowest and highest score beside it. `gemini-transcribe-1` is run once.
+- **The full preview run.** On 2026-12-25 the owner approved sending every benchmark clip to the three vendors for evaluation, ElevenLabs without the training opt-out confirmed, with a spending cap of US$30 across the three and no plan change or paid feature.
 
 ## Files
 
@@ -33,6 +34,21 @@ for n in 1 2 3; do uv run python -m adapters run scribe-v3 runs/manifest.jsonl -
 ```
 
 `run` calls `twasr run` with `--python <adapter>:transcribe` and takes `--model-id`, `--access api` and `--decoding` from the registry file. The model revision is the date the run started. Running the same command again resumes, and keeps that date.
+
+`twasr run` sends one clip at a time and a pass cannot be split. The passes of one model can run side by side instead, each its own command with its own directory, `run.json` and call log. Give the later passes the manifest rotated by a third, so that no clip is sent by two passes within minutes of each other:
+
+```bash
+python - <<'PY'
+lines = open("runs/manifest.jsonl").readlines()
+for start in (len(lines) // 3, 2 * len(lines) // 3):
+	open(f"runs/manifest.from{start}.jsonl", "w").writelines(lines[start:] + lines[:start])
+PY
+uv run python -m adapters run scribe-v3 runs/manifest.jsonl -o runs/scribe-v3-run1 &
+uv run python -m adapters run scribe-v3 runs/manifest.from727.jsonl -o runs/scribe-v3-run2 &
+uv run python -m adapters run scribe-v3 runs/manifest.from1455.jsonl -o runs/scribe-v3-run3 &
+```
+
+A rotated manifest holds the same lines, so `twasr validate` and `twasr score` treat the pass like any other. Resume a pass with the manifest it started with.
 
 Each run directory also gets `api_calls.jsonl`, one line per call: the language code sent, the vendor's request id, served model version where the API reports one, detected language, usage, cost, latency and any error. It never holds transcript text. `smoke` writes `smoke.json` with counts and script per language, seconds per clip, and the call log's totals: calls, failures, retries, cost and served model versions.
 
@@ -76,7 +92,7 @@ The language code matters more than expected for script. OpenAI with `zh-tw` and
 
 ## Repeatability
 
-Each API ran three times over the same clips with the settings above. OpenAI and Gemini used the 20 smoke clips. ElevenLabs used 4 synthetic clips, because the repeat runs came before the owner's instruction to send it benchmark audio; its one run on the 20 smoke clips is under [Owner decisions](#owner-decisions).
+The measurements on the full preview set are in [Repeatability on the full set](#repeatability-on-the-full-set). The first measurements, below, came from small sets. Each API ran three times over the same clips with the settings above. OpenAI and Gemini used the 20 smoke clips. ElevenLabs used 4 synthetic clips, because the repeat runs came before the owner's instruction to send it benchmark audio; its one run on the 20 smoke clips is under [Owner decisions](#owner-decisions).
 
 | API | Clips with identical text in all 3 runs | Mean character distance between runs | Spread of the error rate |
 | --- | --- | --- | --- |
@@ -98,7 +114,79 @@ The dataset has 2,183 clips and 10.52 h of audio, which is what `twasr manifest`
 
 All three together come to about US$17. Costs are measured from the usage each reply reports, priced at list rates. ElevenLabs reports its own charge in the `fiat-cost-before-overages` header. One credit was US$0.000364 and covered about 6.5 s: a 31.75 s clip cost 5 credits, and every clip of 4.6 to 8.4 s cost 1.
 
-`twasr run` sends one clip at a time, which is well inside the per-minute limits: OpenAI's Launch tier allows 10,000 requests per minute (from this key's `x-ratelimit-limit-requests` header), and ElevenLabs allows 12 concurrent requests on this key's plan. Gemini's limits are per project and per day: Tier 1 allows 150 requests per minute but only 1,500 per day ([rate limits](https://aistudio.google.com/docs/rate-limits)), fewer than the 2,183 clips, and fewer than the 1,887 scored clips too. On Tier 1 every clip after the first 1,500 fails with a daily-quota error and the command exits 1. Run the same command after midnight Pacific time to send the remaining 683 and finish the run.
+`twasr run` sends one clip at a time, which is well inside the per-minute limits: OpenAI's Launch tier allows 10,000 requests per minute (from this key's `x-ratelimit-limit-requests` header, read again on 2026-12-26; the reply has no token-limit header), and ElevenLabs allows 12 concurrent requests on this key's plan (its `maximum-concurrent-requests` header). Three passes side by side stay inside both. Gemini's limits are per project and per day, and its replies carry no limit header: Tier 1 allows 150 requests per minute but only 1,500 per day ([rate limits](https://aistudio.google.com/docs/rate-limits)), fewer than the 2,183 clips, and fewer than the 1,887 scored clips too. On Tier 1 every clip after the first 1,500 fails with a daily-quota error and the command exits 1. Run the same command after midnight Pacific time to send the remaining 683 and finish the run. On 2026-12-26 this key's project sent 2,184 requests within one Pacific day at about 85 a minute with no quota error, so it is above Tier 1 (inferred), where the daily limit is "Unlimited".
+
+## Full preview run, 2026-12-26
+
+Each API transcribed all 2,183 clips of the preview dataset between 21:53 and 22:44 UTC on 2026-12-25, which was 2026-12-26 in Taiwan. The OpenAI clips left by a credit error were sent between 01:15 and 01:17 UTC on 2026-12-26. The dataset is the state the open-weight preview runs used: `twasr check-data` matched every segment, and the metadata and audio hashes matched that snapshot. The 296 clips that review leaves out of scoring were sent too. `gpt-transcribe` and `scribe_v3` ran three passes and `gemini-transcribe-1` ran one, with the settings in [What each API is sent](#what-each-api-is-sent). The scores are preview results against broadcaster captions that no person has checked. Run directories, call logs and scores stay outside git.
+
+### How the passes ran
+
+- Each pass was its own `python -m adapters run`, so each has its own `run.json` and `api_calls.jsonl`.
+- The passes of one model ran side by side, and the three vendors ran at the same time. No vendor had more than three requests in flight.
+- Passes 2 and 3 read the manifest rotated to start at clip 729 and at clip 1,456. Two passes sent the same clip at least 728 clips apart, 11 to 17 minutes depending on the vendor.
+- A watchdog read the call logs every minute. It would have stopped every pass at US$28, and a vendor whose cost per audio hour passed 1.3 times the registry price. Neither line was reached.
+
+### Failures
+
+| API | Unanswered clips | Cause | Outcome |
+| --- | --- | --- | --- |
+| `gpt-transcribe` | 121, 120 and 125 in passes 1, 2 and 3 | 32 minutes in, every pass got HTTP 429 "You have no credits remaining". The adapter does not retry it. | Resolved. Pass 1 had lost English clips, pass 2 Mandarin and pass 3 Hakka. After the owner added credit, the same commands sent the 366 clips about 3 hours later. All were answered, for US$0.51. |
+| `gemini-transcribe-1` | 1 Taigi clip | Both tries stopped at `MAX_TOKENS` after 60 s. The logged try held 32,768 output tokens. | Left failed. The scorer counts it as an empty hypothesis and marks the run incomplete. |
+| `scribe_v3` | 0 | None. No call needed a retry. | Complete. |
+
+`gemini-transcribe-1` also answered 17 clips with empty text, 14 of them scored. Sent again, all 17 came back empty, so those empty answers are the model's output, not failed calls.
+
+### Measured cost and time
+
+| API | Cost per pass | Cost per audio hour | Wall time per pass | Seconds per request | Projected per pass |
+| --- | --- | --- | --- | --- | --- |
+| `gpt-transcribe` | US$2.92 | US$0.278 | 32.5 min until the credit ran out, then 2 min for the rest | 0.93 | US$2.9, 43 min |
+| `gemini-transcribe-1` | US$2.50, of which US$0.49 is the two `MAX_TOKENS` replies | US$0.24, or US$0.19 for the answered clips | 25 min | 0.66 | US$2.1, 21 min |
+| `scribe_v3` | US$2.098 | US$0.199 | 49 to 50 min | 1.36 | US$2.0, 46 min |
+
+The run cost US$17.57 in all, including US$0.01 of probes. The OpenAI cost comes from `usage.seconds`, which rounds each clip up to a whole second. The ElevenLabs cost is the vendor's own `fiat-cost-before-overages` header. The Gemini cost comes from the token counts in each reply, at list prices. The first `MAX_TOKENS` reply was logged without a cost, and its cost is taken from the retry of the same clip.
+
+### Repeatability on the full set
+
+The figures cover all 2,183 clips. The spread of the error rate covers the scored clips.
+
+| | `gpt-transcribe` | `scribe_v3` |
+| --- | --- | --- |
+| Clips with identical text in every pass | 47%: zh-TW 59%, nan-TW 17%, hak-TW 16%, en 77% | 38%: zh-TW 48%, nan-TW 6%, hak-TW 11%, en 67% |
+| The same, after normalisation | 52% | 48% |
+| Mean edit distance between two passes, per reference token | zh-TW 0.013, nan-TW 0.057, hak-TW 0.121, en 0.005 | zh-TW 0.023, nan-TW 0.199, hak-TW 0.296, en 0.005 |
+| Spread of the error rate across passes, in points | zh-TW 0.06, nan-TW 0.30, hak-TW 0.37, en 0.01 | zh-TW 0.12, nan-TW 3.82, hak-TW 2.22, en 0.02 |
+| `twasr compare` between passes | No pair differs. Every 95% interval lies within 0.83 points of zero. | No pair differs. The intervals reach 0.39 points from zero on zh-TW, 0.08 on en, 11.3 on nan-TW and 9.3 on hak-TW. |
+
+The text changes often, but the error rate of `gpt-transcribe` moves by at most 0.37 points. On the board, neighbouring open models differ by about 0.5 points on zh-TW and en, by 2.2 points or more on nan-TW and by 0.9 points or more on hak-TW. Three passes are enough for it.
+
+`scribe_v3` is as stable on zh-TW and en. On nan-TW and hak-TW a few clips run away in one pass and not in another. Five clips make 3.3 of the 3.82 points between passes 1 and 2 on nan-TW. That spread is as large as the gap to `whisper-large-v3` on nan-TW, where the median pass is 1.2 points worse with a 95% interval of -1.7 to +4.2 points. The three passes range from 0.3 to 4.1 points worse. The median pass is robust to one runaway pass, but three passes cannot place `scribe_v3` against its neighbours on nan-TW. The designated pass for the board is the pass whose mean rate over the four languages is the median: `gpt-transcribe` pass 2 and `scribe_v3` pass 3.
+
+### Checks on what was measured
+
+| Check | `gpt-transcribe` | `gemini-transcribe-1` | `scribe_v3` |
+| --- | --- | --- | --- |
+| Code sent, from the call log | `zh-tw` for zh-TW, nan-TW and hak-TW, `en` for en | `cmn-Hant-TW` for zh-TW, nan-TW and hak-TW, `en-US` for en | `zho` for zh-TW, nan-TW and hak-TW, `eng` for en |
+| Model the vendor reported | None. The reply names no model. | `gemini-transcribe-1` on all 2,182 answers | None. The reply names no model. |
+| Language the vendor detected | `zh` or `en`, as sent | Not returned | `zho` or `eng`, as sent |
+| Traditional share of script-specific characters, zh-TW | 0.95 | 1.00 | 0.002 |
+| Tags, timestamps or speaker labels left in the text | A bracketed note in 1 or 2 English clips | None | None. About 300 clips a pass had audio-event tags, all removed |
+| Scored clips answered in another language | 0 or 1 | 1, a Hakka clip answered in Korean | 6 to 8, mostly Hakka |
+| Scored clips answered with empty text | 0 | 14: 12 Hakka, 2 English | 18 to 22, Taigi and Hakka, mostly different clips in each pass |
+| Scored clips of 15 s or more with output under half the reference length | 3 or 4 | 110: 81 Hakka, 26 Taigi | 39 to 46 |
+| Scored clips with output over twice the reference length | 1 or 2 | 1, and the `MAX_TOKENS` clip | 6 to 10 |
+
+For scale, `whisper-large-v3` has 0, 0, 21 and 6 on the last four rows. The counts were taken from the predictions and the private scoring files, and no text was copied out.
+
+### Before publishing an API number
+
+- 366 `gpt-transcribe` clips were answered about 3 hours after the rest. On those clips the later answers matched the other passes to within 0.9 points, so the run counts as one snapshot dated 2026-12-26. The API names no model version, so that match is the only evidence.
+- `gemini-transcribe-1` deletes much of the Hakka speech. It leaves 12 scored Hakka clips empty. On 81 scored Hakka clips of 15 s or more it writes under half the reference, 9 of them empty. 8,885 of its 17,510 Hakka errors are deletions. Its Hakka score measures that, not mistranscription.
+- `scribe_v3` writes verbatim by default. Fillers and repetitions that the captions leave out count as insertions: 3,362 of its 4,808 zh-TW errors in pass 3.
+- Neither OpenAI nor ElevenLabs reports which model served a request, so the run date is the only identity of those two results.
+- Every benchmark clip went to ElevenLabs without a confirmed training opt-out. A `scribe_v3` score from a run after 2026-12-26 may be contaminated.
+- The nan-TW and hak-TW references are Mandarin renderings, and no API claims Taigi or Hakka. Show those cells as unsupported.
 
 ## Data handling and terms
 
@@ -128,6 +216,6 @@ The owner approved sending benchmark clips to these three vendors for evaluation
 
 - `predictions.jsonl` has no field for per-request metadata, so the request ids, served versions and costs go to `api_calls.jsonl` beside it.
 - `run.json` records the `[decoding]` table, not the code sent for each language. That mapping is in the registry entry, and each call's `sent_language` is in `api_calls.jsonl`.
-- `twasr run` does not write `latency_s`, although the schema has it. The per-clip latency is in `api_calls.jsonl`.
-- On resume, `run.json` `timing` covers only the last invocation.
+- `run.json` `timing` sums each answered clip's `latency_s`, so it is the time spent in requests, not the wall time of a pass that ran beside others or was resumed. The wall time is the span of the call log's `time` stamps.
+- A Gemini reply cut off at `MAX_TOKENS` is billed for its output tokens but holds no usable transcript. The adapter records the clip as failed and logs the reply's usage and cost with the error. Earlier versions of the adapter logged no cost for it.
 - The existing OpenAI-compatible driver can reach `gpt-transcribe` with no code (`twasr run manifest.jsonl -o OUT --openai-url https://api.openai.com/v1 --model-id gpt-transcribe --model-revision 2026-12-25 --access api --api-key-env OPENAI_API_KEY --decoding '{"temperature": 0}'`). It sends the benchmark code as the singular `language` field, so every nan-TW and hak-TW clip fails with HTTP 400 ("Language code 'nan-TW' is not recognized"). It also has no retries and keeps no request ids. The benchmark uses the adapter.
