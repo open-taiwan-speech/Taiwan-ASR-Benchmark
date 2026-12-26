@@ -255,7 +255,7 @@ Options for a meaning-level companion:
 - No corpus above filters its *test* set by ASR agreement; all filter training data and hand-check the test data. [V][S28][S10][S27]
 - If test utterances are kept only when model X agrees with the caption, the surviving set is the part X finds easy, and X and its fine-tunes gain an advantage the benchmark cannot see. [I] WenetSpeech's separation of the transcription and alignment models is the closest stated safeguard. [V][S10] Whisper's check of its own normaliser against an independent one is the same concern at the scoring stage. [V][S5]
 - Rule [I]: use ASR for timing, alignment and ordering the human review queue. Never use it as the discard criterion for the test set. If a discard filter is unavoidable, use at least two unrelated architectures, publish the discard rate per language, and name the filter models on the dataset card so their descendants can be flagged in the results.
-- Six of the draft's ten comparison models are Whisper or Whisper fine-tunes (three Whisper checkpoints, Breeze ASR 25 and 26, Taiwan Tongues), so a Whisper-based filter would bias the main table. [I], base models [V][S14][S15][S16], model list from `docs/draft.md`
+- Six of the draft's ten comparison models are Whisper or Whisper fine-tunes (three Whisper checkpoints, Breeze ASR 25 and 26, Taiwan Tongues), so a Whisper-based filter would bias the main table. [I], base models [V][S14][S15][S16], model list from the owner's brief, surveyed in `docs/research/04-models.md`
 
 ## 5. Dataset format on Hugging Face
 

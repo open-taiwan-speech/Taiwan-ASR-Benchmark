@@ -11,7 +11,7 @@ This is a research summary, not legal advice. Nobody was contacted.
 ## 0. Bottom line
 
 1. **The "Common Voice-like" plan is not viable for this source material.** Common Voice is CC0 because every contributor dedicates their own recording. A third party cannot put CC0 or CC-BY on clips cut from PTS / 公視台語台 / 客家電視 / TaiwanPlus programmes: the broadcasters' own terms reserve all rights, and only a rights holder can grant a Creative Commons licence. Being non-profit does not change that.
-2. **All 37 URLs in `docs/draft.md` carry the standard YouTube licence**, not CC-BY (probed today).
+2. **All 37 videos in `dataset/sources.yaml` carry the standard YouTube licence**, not CC-BY (probed today).
 3. **Every existing Taiwanese broadcast-derived speech corpus is closed**: MATBN (公視新聞), HAT-Broadcast (客家電視/電台), NER-Trs (教育電台) are all licensed by agreement, with no redistribution. The government's own Taiwan Tongues sample datasets use Common Voice and synthetic speech, not broadcast audio.
 4. **Taiwan has no text-and-data-mining exception, infringement is criminal as well as civil, and there is a 2025 precedent** of a state-funded news agency (中央社) filing a criminal complaint against a student who shared a free dataset.
 5. **Recommended route**: build the openly redistributable benchmark from clean-licensed audio (e), ask the broadcasters and 客委會 for written permission in parallel (d), and until permission arrives treat broadcaster material as an IDs-plus-timestamps reconstruction track (c) rather than hosted audio.

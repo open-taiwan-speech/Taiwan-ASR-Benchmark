@@ -1,6 +1,6 @@
 # Taiwan ASR Benchmark 實作計畫
 
-日期：2026-12-25。依據：`docs/draft.md` 與 `docs/research/01`–`05` 五份調查。
+日期：2026-12-25。依據：owner 最初的構想草稿（未收進 repo；其中 37 支影片已登記在 `dataset/sources.yaml`）與 `docs/research/01`–`05` 五份調查。
 本檔是計畫，不含實作。每個 PR 一個分支，經 pull request 併入 `main`（GitHub flow）。
 
 ## 目標

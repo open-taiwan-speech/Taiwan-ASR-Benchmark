@@ -143,46 +143,44 @@ The 台語 and 客語 tracks are statistically indistinguishable from the Mandar
 ### Evidence 2 — the same channel writes 台文漢字 in its descriptions, but not in its subtitles [measured]
 
 Every 台語 video description has a Mandarin paragraph, then `---`, then a 台文漢字 paragraph. The subtitles follow the Mandarin register. For `KRKnBpB00UU`:
-- Mandarin description: 「[quotation removed]」
-- 台文 description: 「[quotation removed]」
-- The video title also carries the 台文 form: 【[quotation removed]】.
+- The two paragraphs tell the same story. The 台文 one uses Taigi function words such as 佇, 予, 佮 and 毋 where the Mandarin one uses 在 and 被; the subtitles of the same video use none of them.
+- The video title also carries a 台文 form of the episode name.
 
 The channel therefore has 台文 writing capacity and deliberately subtitles in Mandarin. [inferred]
 
 ### Evidence 3 — audio check on a 台語 video (`KRKnBpB00UU`, 100–160 s) [measured, interpretation inferred]
 
 - Whisper language ID: `zh` 0.85 / 0.88 (it has no Taigi class). Whisper large-v3 forced to `zh` produced text with **CER 0.39** against the subtitles. That is far too high for Mandarin audio with a verbatim reference. [measured]
-- The divergences are phonetic traces of Taigi under a Mandarin subtitle [inferred]:
-  - sub「[quotation removed]」 vs ASR「[quotation removed]」. ASR 須要 ≈ Taigi 隨 sûi "immediately".
-  - sub「[quotation removed]」 vs ASR「[quotation removed]」. 座 ≈ 紙 tsuá.
-  - sub「[quotation removed]」 vs ASR「[quotation removed]」. 宗 ≈ 冬 tang "year", i.e. 十幾冬.
-  - sub「[quotation removed]」 vs ASR「日控100年」. ≈ jī-khòng-it-pat.
-  - sub「[quotation removed]」 vs ASR「[quotation removed]」.
+- The divergences are phonetic traces of Taigi under a Mandarin subtitle [inferred]. In five cues the subtitle has the Mandarin meaning while Whisper wrote Mandarin characters that sound like the Taigi words the speaker said:
+  - 00:02:27.579: the Taigi adverb 隨 sûi "immediately".
+  - 00:02:26.244: Taigi 紙 tsuá "paper".
+  - 00:01:49.140: Taigi 冬 tang "year".
+  - 00:01:56.147: a year read digit by digit in Taigi (jī-khòng-it-pat).
+  - 00:02:18.903: a phrase about a criminal case, which came out as an unrelated Mandarin title.
+
+  An invented example of the pattern, not taken from the audio: the speaker says Taigi 歸工 kui-kang "all day", the subtitle writes Mandarin 整天, and a Mandarin-only model writes 規公, which matches neither.
 - **Timing is good.** Median offset between cue start and the nearest ASR word onset is −0.01 s, mean absolute 0.25 s, and 27 of 28 cues fall within ±0.4 s. The 28th straddles the slice start. [measured] Cue *timing* is usable for segmentation; cue *text* is not a Taigi transcript.
 
 ### 台語 cue lines that show the pattern (`zh-TW` track, timestamps from the VTT) [measured]
 
-1. `KRKnBpB00UU` 00:01:49.140 「[quotation removed]」
-2. `KRKnBpB00UU` 00:02:07.525 「[quotation removed]」 (illustrative Taigi phrasing: [quotation removed])
-3. `KRKnBpB00UU` 00:02:23.007 「[quotation removed]」 (illustrative Taigi: [quotation removed])
-4. `YenAKXjslWk` 00:02:47.000 「[quotation removed]」
-5. `YenAKXjslWk` 00:02:56.009 「[quotation removed]」
-6. `i_e65cD7p7A` 00:01:58.066 「[quotation removed]」
-7. `byfTL4L2GYY` 00:04:16.055 「[quotation removed]」
-8. `i_e65cD7p7A` 00:08:48.400 「[quotation removed]」. A Taigi word is kept only when the word itself is the topic (an episode about 鹿港腔), with a Mandarin gloss.
-9. `E5UG2XFAvDw` 00:06:31.991 「[quotation removed]」. A rare leak of Taigi grammar (resumptive 伊); 1 of 2,824 cues.
+The cues are cited by video and start time; read them in the video's caption track. Between them they use Mandarin words (年, 我們, 沒有, 什麼, 很, 在, 為什麼) where spoken Taigi uses 冬, 阮 or 咱, 無, 啥物, 真, 佇 and 為啥物. An invented example of the rendering, not taken from the captions: the speaker says 我毋知影, and the subtitle reads 我不知道.
 
-### Quoted 客語 cue lines [measured]
+1. `KRKnBpB00UU` 00:01:49.140, 00:02:07.525 and 00:02:23.007.
+2. `YenAKXjslWk` 00:02:47.000 and 00:02:56.009 (the second also writes a number in digits).
+3. `i_e65cD7p7A` 00:01:58.066 and `byfTL4L2GYY` 00:04:16.055.
+4. `i_e65cD7p7A` 00:08:48.400. A Taigi word is kept only when the word itself is the topic (an episode about 鹿港腔): it stands in 「」 with a Mandarin gloss in parentheses.
+5. `E5UG2XFAvDw` 00:06:31.991. A rare leak of Taigi grammar (resumptive 伊); 1 of 2,824 cues.
 
-1. `nn7WZCnIeNg` 00:02:31.084 「[quotation removed]」
-2. `nn7WZCnIeNg` 00:02:56.876 「[quotation removed]」 (illustrative Hakka: [quotation removed])
-3. `Q0Do_tJmsX8` 00:02:50.099 「[quotation removed]」
-4. `Q0Do_tJmsX8` 00:02:51.934 「[quotation removed]」
-5. `vGs003-AZZ0` 00:02:12.662 「[quotation removed]」 / 「[quotation removed]」
-6. `pX48VUVOTD4` 00:01:58.051 「[quotation removed]」 / 「[quotation removed]」 / 「[quotation removed]」
-7. `pX48VUVOTD4` 00:01:55.198 「[quotation removed]」
-8. `Lqvxe7WCLHI` 00:01:34.594 「[quotation removed]」. A Hakka music term kept with a Mandarin gloss.
-9. Exception: `vGs003-AZZ0` 00:09:48.851 「[quotation removed]」, 00:09:52.454 「[quotation removed]」. A **sung** Hakka 山歌 lyric is transcribed verbatim in 客語漢字; spoken Hakka is not.
+### 客語 cue lines that show the pattern [measured]
+
+Between them these cues use Mandarin words (我, 我們, 不, 怎麼, 跟, 下午) where spoken Hakka uses 𠊎, 𠊎兜, 毋, 仰般, 摎 and 下晝. An invented example, not taken from the captions: the speaker says 𠊎毋知, and the subtitle reads 我不知道.
+
+1. `nn7WZCnIeNg` 00:02:31.084 (a two-line cue with a quoted clause in 「」) and 00:02:56.876.
+2. `Q0Do_tJmsX8` 00:02:50.099 (a word in parentheses that was not spoken) and 00:02:51.934.
+3. `vGs003-AZZ0` 00:02:12.662.
+4. `pX48VUVOTD4` 00:01:55.198 and 00:01:58.051 (one sentence over three cues).
+5. `Lqvxe7WCLHI` 00:01:34.594. A Hakka music term kept with a Mandarin gloss in parentheses.
+6. Exception: `vGs003-AZZ0` 00:09:48.851 and 00:09:52.454. A **sung** Hakka 山歌 lyric is transcribed verbatim in 客語漢字, with 毋 in both lines; spoken Hakka is not.
 
 ### What I could not determine
 
