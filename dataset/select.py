@@ -187,11 +187,11 @@ def episode_key(p: Programme, title: str, upload: dt.date | None, video_id: str,
 def used_ids(registry_path: Path, data_dirs: list[Path]) -> set[str]:
     ids = {s.video_id for s in load_registry(registry_path).sources}
     ids |= {s.video_id for s in load_registry(registry_path).withdrawn}
-    log = subprocess.run(
-        ["git", "log", "--all", "-p", "--", str(registry_path)],
+    log = subprocess.run(  # every video sources.yaml has listed on main, so a withdrawn one is never drawn again
+        ["git", "log", "main", "-p", "--", "dataset/sources.yaml"],
         capture_output=True,
         text=True,
-        cwd=registry_path.parent,
+        cwd=Path(__file__).parent.parent,
     ).stdout
     ids |= set(re.findall(r"video_id:\s*([A-Za-z0-9_-]{11})", log))
     for d in data_dirs:

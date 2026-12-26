@@ -23,8 +23,20 @@ en:
      channels: [UComl1gAjeqAAiRR6s3ae73w], title: "(?i)generation why"}
   - {name: Taiwan Unfiltered, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
      channels: [UComl1gAjeqAAiRR6s3ae73w], title: "(?i)taiwan unfiltered"}
-  - {name: Between Us, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
+  # Between Us was closed after the first draw: Qwen3-ASR hears Chinese in every clip checked, so its English
+  # track translates the speech. The four programmes below replace it, from the survey's list of English
+  # programmes whose automatic captions agree with the manual track (WER 0.10 to 0.15). City Escape, also on
+  # that list, is left out: its channel (Taiwan Food & Travel) does not show that TaiwanPlus runs it.
+  - {name: Between Us, status: closed, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
      channels: [UCVQwt4e11g_U_307IPSWR6Q], title: "(?i)between us"}
+  - {name: Order Up, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
+     channels: [UCGlv0i0qIp9WjS_0AlJy-BQ], title: "(?i)\\|\\s*order up"}
+  - {name: The Bikeman in Taiwan, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
+     channels: [UCGlv0i0qIp9WjS_0AlJy-BQ], title: "(?i)bikeman in taiwan"}
+  - {name: Namaste Taiwan, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
+     channels: [UCGlv0i0qIp9WjS_0AlJy-BQ], title: "(?i)namaste taiwan"}
+  - {name: Straight to the Source, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
+     channels: [UCVQwt4e11g_U_307IPSWR6Q], title: "(?i)straight to the source"}
   - {name: TaiwanPlus News, status: new, genre: news, prefix: en, rights_from: wN3ZJPyOJdA,
      channels: [UCCJBSLNtozkO-NqjpPZujiQ], title: "(?i)taiwanplus news"}
   - {name: Taiwan Talks, status: new, genre: talk, prefix: en, rights_from: wN3ZJPyOJdA,
