@@ -96,13 +96,12 @@ live = false
 [page.targets.report]
 live = false
 # The public clip-by-clip viewer: a random sample of 100 clips per language, each clip's reference beside each
-# model's output; it hosts no audio. Its address is set here once and may change at the final move. It stays off
-# until the owner opens it. Its deep links, as its builder gave them: #clips/<language> (that language, all models),
+# model's output; it hosts no audio. Its address is set here once and may change at the final move. It is open. Its deep links, as its builder gave them: #clips/<language> (that language, all models),
 # #clips/all/<model> (that model, all languages), #clips/<language>/<model>, #clip/<clip id>. The page links to
 # it under each language's chart (`language`, with {lang}) and from each model's details (`model`, with {run});
 # tests/manual/links.py checks every such link against the viewer's own data/index.json.
 [page.targets.viewer]
-live = false
+live = true
 href = "https://twasr-results.pages.dev/"
 model = "https://twasr-results.pages.dev/#clips/all/{run}"
 language = "https://twasr-results.pages.dev/#clips/{lang}"

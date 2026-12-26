@@ -213,7 +213,12 @@ def test_the_committed_copy_says_what_holds_today():
     raw = (ROOT / DEFAULT_COPY).read_text(encoding="utf-8")
     copy = load_copy(ROOT / DEFAULT_COPY, set(_registry_extras(REGISTRY)))
     targets = copy.page["targets"]
-    assert {name for name, target in targets.items() if target["live"]} == {"repository", "dataset", "threads"}
+    assert {name for name, target in targets.items() if target["live"]} == {
+        "repository",
+        "dataset",
+        "threads",
+        "viewer",
+    }
     assert targets["viewer"].get("unlisted") is True
     viewer = targets["viewer"]  # deep links as the viewer's builder gave them; nowhere else
     assert (
@@ -282,9 +287,10 @@ def test_the_committed_copy_points_at_the_organisations_repository_dataset_and_t
     assert targets["dataset"]["href"] == rules.DATASET
     assert rules.DATASET == "https://huggingface.co/datasets/open-taiwan-speech/taiwan-asr-benchmark"
     assert targets["threads"]["href"] == rules.THREADS == "https://www.threads.com/@miblue119"
-    for name in ("leaderboard", "results", "report", "viewer"):  # not open: no link a reader could follow
+    for name in ("leaderboard", "results", "report"):  # not open: no link a reader could follow
         assert not targets[name]["live"]
-    assert targets["viewer"]["href"] == "https://twasr-results.pages.dev/"  # one setting; off until the owner opens it
+    assert targets["viewer"]["live"]  # the public clip-by-clip viewer is open
+    assert targets["viewer"]["href"] == "https://twasr-results.pages.dev/"  # one setting
     # Every address the copy file and the page's own code can put on the page keeps the rules too.
     sources = [
         ROOT / DEFAULT_COPY,
