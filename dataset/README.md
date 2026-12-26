@@ -225,6 +225,7 @@ Precision was measured by reading model transcripts, not by listening. A segment
 | --- | --- | ---: | --- | ---: | ---: | ---: |
 | `language_mismatch`, Mandarin | hak-TW | 160 | 59 (44 carried over, 15 at random) | 49 (43 Mandarin, 6 mixed) | 8 | 2 |
 | `language_mismatch`, Mandarin | nan-TW | 62 | 42 (30 carried over, 12 at random) | 21 (14 Mandarin, 7 mixed) | 19 | 2 |
+| `language_mismatch`, Mandarin | en | 35 | all | 35 (28 Mandarin under translated captions, 7 mixed) | 0 | 0 |
 | `language_mismatch`, `reference_mismatch` | zh-TW | 20 | all | 18 (Taigi or Amis speech) | 2 | 0 |
 | `language_mismatch`, Japanese or Korean | hak-TW | 5 | all | 5 | 0 | 0 |
 | `reference_mismatch` | en | 34 | 17, including the 4 nearest the threshold | 17 (captions rewritten) | 0 | 0 |

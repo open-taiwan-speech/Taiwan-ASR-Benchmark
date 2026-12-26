@@ -1,6 +1,7 @@
 flags	language	spoken_language	flagged	read	real_problem	false_alarm	unclear	label_en	label_zh
 language_mismatch	hak-TW	zh-TW	160	59	49	8	2	Mandarin heard in a Hakka programme	客語節目中聽到華語
 language_mismatch	nan-TW	zh-TW	62	42	21	19	2	Mandarin heard in a Taigi programme	台語節目中聽到華語
+language_mismatch	en	zh-TW	35	35	35	0	0	Mandarin heard in an English programme	英語節目中聽到華語
 language_mismatch,reference_mismatch	zh-TW	*	20	20	18	2	0	Other speech or mismatched reference in 我們的島	我們的島的其他語言或對不上的參考答案
 language_mismatch	hak-TW	ja,ko	5	5	5	0	0	Japanese or Korean heard in a Hakka programme	客語節目中聽到日語或韓語
 reference_mismatch	en	*	34	17	17	0	0	English captions rewritten	英語字幕被改寫
