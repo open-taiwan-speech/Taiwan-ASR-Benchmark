@@ -126,6 +126,22 @@
     var choice = readChoice(location.search, runs);
     choice.values = readValues(location.search);
     var unknown = figure.querySelector(".mx-unknown"), values = figure.querySelectorAll(".vb-vals");
+    // Bar mode shows one language's panel at a time, or all of them: ?panel=<language code> or ?panel=all.
+    // The first language is the default and leaves no parameter.
+    var panelButtons = figure.querySelectorAll(".mxb-langs button");
+    var panelNames = Array.prototype.map.call(panelButtons, function (button) { return button.getAttribute("data-panel"); });
+    function readPanel(search) {
+      var asked = new URLSearchParams(search).get("panel");
+      return panelNames.indexOf(asked) >= 0 ? asked : panelNames[0];
+    }
+    function writePanel(search) {
+      var params = new URLSearchParams(search);
+      if (choice.view === "bars" && choice.panel !== panelNames[0]) params.set("panel", choice.panel);
+      else params.delete("panel");
+      var query = params.toString().replace(/%7E/gi, "~");
+      return query ? "?" + query : "";
+    }
+    choice.panel = readPanel(location.search);
     // A link naming models this page lacks: the status line says how many, until the choice changes.
     function tellUnknown(search) {
       var count = unknownIds(search, runs);
@@ -188,12 +204,18 @@
       figure.querySelector(".mx-tab").hidden = choice.view === "bars";
       figure.querySelector(".mxb").hidden = choice.view !== "bars";
       figure.classList.toggle("is-bars", choice.view === "bars");
+      figure.querySelectorAll(".mxb-panel").forEach(function (panel) {
+        panel.hidden = choice.panel !== "all" && panel.getAttribute("data-panel") !== choice.panel;
+      });
+      panelButtons.forEach(function (button) {
+        button.setAttribute("aria-pressed", String(button.getAttribute("data-panel") === choice.panel));
+      });
       figure.classList.toggle("show-values", !!choice.values);
       values.forEach(function (button) { button.setAttribute("aria-pressed", String(!!choice.values)); });
       figure.querySelectorAll(".mx-view button").forEach(function (button) {
         button.setAttribute("aria-pressed", String(button.getAttribute("data-view") === choice.view));
       });
-      history.replaceState(null, "", location.pathname + writeChoice(location.search, choice, runs) + location.hash);
+      history.replaceState(null, "", location.pathname + writePanel(writeChoice(location.search, choice, runs)) + location.hash);
       measure();
       fitBars(figure);
       say();
@@ -232,6 +254,12 @@
         apply();
       });
     });
+    panelButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        choice.panel = button.getAttribute("data-panel");
+        apply();
+      });
+    });
     values.forEach(function (button) {  // any panel's button turns the list on or off under all four
       button.addEventListener("click", function () {
         choice.values = !choice.values;
@@ -262,6 +290,7 @@
     window.addEventListener("popstate", function () {
       choice = readChoice(location.search, runs);
       choice.values = readValues(location.search);
+      choice.panel = readPanel(location.search);
       tellUnknown(location.search);
       apply();
     });
@@ -294,7 +323,7 @@
   function fitBars(figure) {
     var box = figure.querySelector(".mxb");
     if (!box || box.hidden) return;
-    box.querySelectorAll(".mxb-panel").forEach(function (panel) {
+    box.querySelectorAll(".mxb-panel:not([hidden])").forEach(function (panel) {
       var frame = panel.querySelector(".vb-frame"), cols = shown(panel), row = 0;
       // A tag wider than its column, at its narrowest (wrapped between words), widens that column.
       cols.forEach(function (col) { col.style.minWidth = ""; });

@@ -193,6 +193,8 @@ UI: dict[str, tuple[str, str]] = {
     "view": ("檢視方式", "View"),
     "view_table": ("表格", "Table"),
     "view_bars": ("長條圖", "Bars"),
+    "bars_language": ("長條圖顯示的語言", "Language shown in the bars"),
+    "bars_all": ("四種一起看", "All four"),
     "copy_link": ("複製連結", "Copy link"),
     "unknown_ids": (
         "連結裡有 {n} 個模型代號無法辨識，已略過；連結的其他設定照常套用。",
@@ -484,6 +486,13 @@ class Renderer:
             address = address.replace("{" + name + "}", value)
         return address
 
+    def action_href(self, href: str) -> str | None:
+        """Where an action under the deck leads: a block of this page, or a target's address while it is live."""
+        if not href.startswith("@"):
+            return href
+        target = self.copy.page["targets"][href[1:]]
+        return target["href"] if target["live"] else None
+
     def viewer_link(self, key: str, label: str, cls: str, **values: str) -> str:
         address = self.viewer(key, **values)
         return f'<p class="{cls}"><a href="{esc(address)}"{_rel(address)}>{ui(label)}</a></p>' if address else ""
@@ -739,8 +748,10 @@ class Renderer:
                 parts.append(" · ".join(spans))
             made = f'<p class="hero-prov">{both(*parts)}</p>'
             tags = ""
-        actions = "".join(
-            f'<li><a href="{esc(item["href"])}">{self.line(item)}</a></li>' for item in page.get("actions", [])
+        actions = "".join(  # an action that names a target shows only while the target is live
+            f'<li><a href="{esc(href)}"{_rel(href)}>{self.line(item)}</a></li>'
+            for item in page.get("actions", [])
+            if (href := self.action_href(item["href"]))
         )
         return (
             f'<header class="hero" id="top"><p class="kicker">{self.line(page["kicker"])}</p>'
@@ -1366,8 +1377,18 @@ class Renderer:
             ("swatch-unclaimed", ui("legend_unclaimed_short")) if unclaimed else None,
             ("swatch-vci", ui("ci")),
         )
+        # One language at a time, or all of them: the script shows the panel chosen and keeps it in the address.
+        switch = "".join(
+            f'<button type="button" data-panel="{esc(code)}" aria-pressed="false">'
+            f"{self.line(self.language_name(code))}</button>"
+            for code in codes
+        )
+        switch = (
+            f'<div class="mxb-langs" role="group" aria-label="{esc(" / ".join(UI["bars_language"]))}">{switch}'
+            f'<button type="button" data-panel="all" aria-pressed="false">{ui("bars_all")}</button></div>'
+        )
         return (
-            f'<div class="mxb" hidden>{legend}<div class="mxb-panels">{panels}</div>'
+            f'<div class="mxb" hidden>{switch}{legend}<div class="mxb-panels">{panels}</div>'
             f"{self.makers_key(self.bar_order(codes[0], entries))}{self.marks_note()}"
             f'<p class="mxb-ruler">{ui("ruler")}</p></div>'
         )
@@ -1454,7 +1475,7 @@ class Renderer:
             gaps = gaps.replace('<p class="note">', '<p class="note when-all">', 1)
             gaps += f'<p class="note when-subset vb-gaps" hidden>{ui("gaps_bars")}</p>'
         return (
-            f'<div class="mxb-panel" data-best="{esc(best.name if best else "")}">'
+            f'<div class="mxb-panel" data-best="{esc(best.name if best else "")}" data-panel="{esc(code)}">'
             f'<h3 class="mxb-h"><span class="mxb-lang">{self.line(self.language_name(code))}</span> '
             f"{ui('metric_' + RULES[code].metric)} · {ui('lower')}</h3>"
             f"{rendering}{lowest}{self.legend(*cuts) if cuts else ''}"
@@ -1463,6 +1484,7 @@ class Renderer:
             f'<div class="vb-area" aria-hidden="true">{lines}{ref}</div><div class="vb-y" aria-hidden="true">{labels}'
             f"</div>{columns}</div></div>"
             f'<p class="vb-view" hidden>{view}</p>{self.values_button()}{listed}{self.bar_readout()}{gaps}'
+            f"{self.viewer_link('language', 'viewer_language', 'mxb-clips', lang=code)}"
             f'<p class="mxb-foot">{" · ".join(part for part in foot if part)}</p></div>'
         )
 

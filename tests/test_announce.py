@@ -2193,3 +2193,11 @@ def test_the_status_line_can_count_unknown_ids_and_each_panel_has_a_show_values_
     script = (ASSETS / "page.js").read_text(encoding="utf-8")
     assert 'panel.querySelector(".vb-list").hidden = !auto && !figure.classList.contains("show-values");' in script
     assert 'panel.querySelector(".vb-vals-p").hidden = auto;' in script
+
+
+def test_bar_mode_has_a_switch_with_a_button_per_panel_and_one_for_all(page):
+    switch = re.search(r'<div class="mxb-langs" role="group" aria-label="[^"]+">(.*?)</div>', page.html)
+    assert switch
+    named = re.findall(r'<button type="button" data-panel="([^"]+)" aria-pressed="false">', switch[1])
+    held = re.findall(r'<div class="mxb-panel" data-best="[^"]*" data-panel="([^"]+)">', page.html)
+    assert held and named == [*held, "all"]  # the script shows the first one unless the address names another

@@ -58,9 +58,10 @@ contact = { name = { zh = "維護者聯絡", en = "Maintainer contact" }, email 
 # and a link to how it was run. The tags stay for the bar panels' footers.
 provenance.zh = "[Welly Lan](#about) 以個人身分發起，與受測模型的開發者沒有僱傭或合作關係 · open-taiwan-speech · 預覽結果 {generated} · 資料集 {dataset_version} · 計分 {normaliser} · [重現設定](#method)"
 provenance.en = "Started by [Welly Lan](#about) as an individual, with no employment or cooperation with any maker of an evaluated model · open-taiwan-speech · Preview results {generated} · Dataset {dataset_version} · Scoring {normaliser} · [Reproduction details](#method)"
-# Two actions under the provenance line; the one with `short` also stays in the header, in view on a phone.
+# Actions under the provenance line (one may name a target, shown while it is live); the one with `short` also stays in the header, in view on a phone.
 actions = [
   { href = "#fig-all", zh = "查看評測結果", en = "View results" },
+  { href = "@viewer", zh = "逐句看模型寫了什麼", en = "Read what the models wrote, clip by clip" },
   { href = "#run", zh = "取得資料與重現評測", en = "Get data & reproduce", short = { zh = "取得資料", en = "Get data" } },
 ]
 # What the 實驗性 / Experimental tag means, under every chart and the table that shows one. It names each such

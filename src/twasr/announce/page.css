@@ -649,6 +649,15 @@ figcaption .caption { color: var(--ink); }
 .mx-ctl .mx-view button { border: 0; border-radius: 0; min-width: 4.5rem; }
 .mx-ctl .mx-view button[aria-pressed="true"] { background: var(--ink); color: var(--plane); font-weight: 700; }
 .mx-copied { font-size: 0.875rem; color: var(--ink-2); }
+/* Bar mode's language switch: one panel at a time, or all four. */
+.mxb-langs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.75rem; }
+.mxb-langs button {
+  min-height: 44px; padding: 0 1rem; border: 1px solid var(--axis); border-radius: 999px; background: var(--surface);
+  color: var(--ink); font: inherit; font-size: 0.9375rem; cursor: pointer;
+}
+.mxb-langs button[aria-pressed="true"] { background: var(--ink); color: var(--plane); font-weight: 700; }
+.mxb-langs button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.mxb-clips { margin: 0.6rem 0 0; font-size: 0.9375rem; }
 .mx-unknown { flex: 1 1 100%; margin: 0 0 0.55rem; font-size: 0.9375rem; line-height: 1.45; color: var(--ink-2); }
 /* Show values: a quiet text button under each panel's bars; its words follow the one shared state. */
 .vb-vals-p { margin: 0.25rem 0 0; }
