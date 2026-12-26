@@ -17,6 +17,8 @@ This directory holds the source registry and the pipeline that turns 37 public-T
 | `review.tsv` | One row per doubtful segment: why it is doubtful and whether it is scored. The only file that decides which segments are scored. |
 | `review.py` | Parser for `review.tsv`. Copies its statuses into the manifest. |
 | `flag.py` | The automatic checks that write the `auto` rows of `review.tsv`. |
+| `timing.py` | Measures how far each caption track runs ahead of or behind its audio, and plans what correcting it would change. |
+| `timing_trial.py` | Cuts a trial of timing corrections beside the published dataset, pairs old and new segments that carry the same cues, and compares engine runs on the two cuts. |
 | `rebuild_manifest/` | Segment boundaries, reference hashes and review statuses. No caption text. |
 
 ## Rebuild the dataset from the original videos
@@ -100,7 +102,7 @@ A scan of every reference in version 0.2.0 finds no caption timing, no tags, no 
 
 Segments merge consecutive kept cues into spans of 5 to 30 seconds. A segment never crosses a dropped cue or a gap longer than 1 second. Inside a stretch of speech, each segment ends at the widest pause that keeps it within bounds. A stretch shorter than 5 seconds produces no segment. A segment id is `<video_id>_<start_ms>_<end_ms>` with seven-digit zero-padded milliseconds, so it depends only on the video and the times.
 
-Most cues touch the next one with no gap: 4,104 of 4,836 cue boundaries in 我們的島, and 2,649 of 2,810 in 台灣記事簿. Where cues touch, the caption timing sometimes puts a word on the wrong side of the cut. So among touching boundaries, a segment ends at the one where the audio is quietest at the caption's time, measured as the mean energy of the 100 ms around it. A real caption pause of 100 ms or more still comes first. Cut times stay caption times, so a rebuild needs no audio analysis, and loudness is summed in integers, so every machine plans the same segments. Segments became shorter on average: 2,183 instead of 1,988 for the same hours.
+Most cues touch the next one with no gap: 4,104 of 4,836 cue boundaries in 我們的島, and 2,649 of 2,810 in 台灣記事簿. Where cues touch, the caption timing sometimes puts a word on the wrong side of the cut. So among touching boundaries, a segment ends at the one where the audio is quietest at the caption's time, measured as the mean energy of the 100 ms around it. A real caption pause of 100 ms or more still comes first. Cut times stay caption times, shifted only by a correction written in `sources.yaml` (see [Caption timing](#caption-timing)), so a rebuild needs no audio analysis, and loudness is summed in integers, so every machine plans the same segments. Segments became shorter on average: 2,183 instead of 1,988 for the same hours.
 
 A Whisper large-v3 pass counted the cuts between touching segments where a word lands on the wrong side, against the reference of either neighbour:
 
@@ -113,7 +115,30 @@ A Whisper large-v3 pass counted the cuts between touching segments where a word 
 | Cover to Cover | 0 of 4 | 0 of 4 |
 | All English | 25 of 167 (15%) | 27 of 236 (11%) |
 
-The remaining English errors sit mostly in The Chain Maker, where 12 of 17 cuts come before the speaker's last word: its captions end early, and no choice among caption boundaries fixes that. Moving each boundary into the quietest 100 ms within half a second was tried first and doubled the English errors (52 of 170), because the quietest moment nearby is often a pause between other words.
+The remaining English errors sit mostly in The Chain Maker, where 12 of 17 cuts come before the speaker's last word: its captions end early, and no choice among caption boundaries fixes that. Moving each boundary into the quietest 100 ms within half a second was tried first and doubled the English errors (52 of 170), because the quietest moment nearby is often a pause between other words. The cuts where two unrelated models both hear words cross the boundary are now flagged `boundary_mismatch` instead (see [Which segments are scored](#which-segments-are-scored)).
+
+### Caption timing
+
+Some caption tracks are offset from their speech as a whole. Where a track is shifted, the pauses that touching cue boundaries usually fall in sit a fixed distance from those boundaries. `timing.py` averages the loudness around every touching boundary at each lag from -2 s to +2 s, in up to ten stretches along the video, and takes the quietest lag in each. The evidence is loudness and cue times only, with no model and no caption text, so it works the same for Taigi and Hakka, whose captions are Mandarin renderings. A correction is proposed when at least three stretches agree within 100 ms (rms, around a straight line, so a track that drifts is measured too), no stretch sits at the edge of the lag range, and the shift reaches 250 ms somewhere in the video:
+
+```bash
+uv run python -m dataset.timing --data-dir data --report data/timing_report.json
+```
+
+On version 0.2.0 it proposed four corrections. The other 33 tracks measure within 210 ms of their speech, or have too few touching boundaries or too wide a spread to measure; that includes every English track except Sustainable Footprints, which sits at 0 ms.
+
+| Video | Programme | Config | Captions vs speech | In version 0.3.0 | Scored segments, 0.2.0 → 0.3.0 |
+| --- | --- | --- | --- | --- | ---: |
+| `F8QY8oPtM-Y` | 客家新聞雜誌 | hak-TW | 910 ms early, constant | corrected | 23 of 43 → 23 of 43 |
+| `nn7WZCnIeNg` | 客家新聞雜誌 | hak-TW | 590 ms early, constant | **not corrected**, timing suspect | 31 of 56, unchanged |
+| `pX48VUVOTD4` | 誰來作客 | hak-TW | 280 ms late, constant | **not corrected**, timing suspect | 105 of 140, unchanged |
+| `CS9gbgFOjDI` | 台灣記事簿 | nan-TW | 70 ms late at the start, then 64 ms later each minute (0.8 s by the end), as a 30 fps track on 29.97 fps video drifts | corrected | 32 of 43 → 32 of 39 |
+
+Cutting with a correction moves the audio, not the references. Against the same references, models leave out fewer words at the end and add fewer at the start; the evidence is in [`docs/reviews/2026-12-26-caption-timing/`](../docs/reviews/2026-12-26-caption-timing/report.md). Two tracks served as controls: shifting `qn6eBu5p8zk` (measured 20 ms) by 600 ms made it worse, and shifting `KRKnBpB00UU` (measured 210 ms) by 200 ms changed nothing measurable, which is why shifts under 250 ms are left alone.
+
+Three engines found those effects, so before any correction was applied, `timing_trial.py` cut the four videos with their corrections, and three well-timed videos without one, beside the current dataset, and the other engines ran on both cuts: 26 runs in all, of 16 open models (the three checking engines among them), three more Taiwan Tongues ASR-CE entries run other ways, Gemini once, and OpenAI and ElevenLabs three passes each. A rule fixed before the runs decided, counting only the engines that had not found the offsets: the median change in error rate below zero, edge errors falling for at least 80% of them, and no family worse throughout. The rule does not say whether three passes of one API are one engine or three, nor whether the other Taiwan Tongues entries count with the checking engine, so every reading was computed and a video is corrected only if all of them pass. It also counts against a correction when the median changes sign between all clips and the scored clips, re-flagged by the three flag models, because then the gain sits in clips that are not scored. `F8QY8oPtM-Y` and `CS9gbgFOjDI` pass every reading on both. `nn7WZCnIeNg` passes on all clips, but on its scored clips the median change is +0.00 to +0.69 points: its gain lies in the clips the flags leave out of scoring, most of them flagged as Mandarin speech. `pX48VUVOTD4` fails one reading (edge errors fall for 76% of the engines with the API passes pooled and the other Taiwan Tongues entries counted with the checking engine) and fails all four on scored clips. Both keep their cut, and their records in `sources.yaml` note the measured offset and the trial result. The design, the verdict and every engine's change are in [`docs/research/06-caption-timing-trial.md`](../docs/research/06-caption-timing-trial.md).
+
+Version 0.3.0 applies the two corrections that passed. To apply another, copy its proposal into the video's `caption_timing` in `sources.yaml`, bump `version`, and build a new manifest. Every segment of the video then gets new times and a new id, so transcribe the new segments, run `dataset.flag`, and build again. The build shifts each cue by the correction before cleaning, so `exclude` spans and the end of the media are compared in audio time. `rebuild_manifest/params.json` records each video's correction, and a rebuild whose `sources.yaml` disagrees with the manifest stops with exit code 2.
 
 A segment's reference is the cleaned text of the kept cues whose midpoint lies inside its span. The build and the rebuild both use this rule, which is why a rebuild can recompute the exact text from the manifest's times.
 
@@ -137,8 +162,9 @@ A segment is scored when it has no row or its row says `cleared`. Metadata and t
 | `repeated_cue` | A cue repeats the cue before it word for word. The speaker may have said it twice, or the captions may show one utterance twice. |
 | `language_mismatch` | The speech is not in the programme's language. `spoken_language` says which it is: `zh-TW` (Mandarin), `nan-TW`, `hak-TW`, `ja`, `ko`, or `und` when the check cannot name it. |
 | `reference_mismatch` | The reference does not follow the speech: the models hear almost no speech where it has words, or, in 我們的島 and the English programmes, both models' transcripts are far from it, or the two models agree with each other and reproduce less than 60% of it word for word. |
+| `boundary_mismatch` | Words cross the cut: the clip holds words of the next or previous caption, or loses words of its own, at a cut where two cues touch. 我們的島 and English programmes only. |
 
-Nobody listens to the clips, so the flags are final unless the owner edits a row. To change one, edit its line in `review.tsv`: set `review` to `cleared` to score the segment again, or add a line with `review` set to `manual` to exclude one. Then check the file and copy the statuses into the manifest:
+Nobody listens to the clips, so the flags are final unless the owner edits a row. To change one, edit its line in `review.tsv`: set `review` to `cleared` to score the segment again, or add a line with `review` set to `manual` to exclude one. To leave a whole episode out, give each of its segments a `manual` row with the date of the decision as evidence (`decided=20261226`), and add the video to `OWNER_EXCLUDED` in `tests/test_manifest.py`, which fails if any of its segments lacks that row. Then check the file and copy the statuses into the manifest:
 
 ```bash
 uv run python -m dataset.review
@@ -167,6 +193,7 @@ Qwen3-ASR writes the function words of Taigi speech in Taigi characters (伊 咱
 - Japanese, Korean or English in a Han-script programme, and Mandarin in an English one: Qwen identifies that language. Qwen calls Hakka speech Cantonese, Thai or Malay, and Amis speech Malay or Hindi, so only these four language names are trusted.
 - `reference_mismatch`, in any programme: Whisper and Qwen both write less than 30% as many tokens as the reference.
 - `reference_mismatch`, in 我們的島 and the English programmes, whose captions are meant to be verbatim: the error rate of both Whisper and Qwen against the reference is 0.6 or more, or Whisper and Qwen agree with each other (edit distance at most 0.35 of the longer transcript) and neither reproduces 60% of the reference in runs of matching tokens (four Han characters, or two English words). The second rule separates a rewritten caption from an edited one: a caption that only leaves out fillers and repeats keeps its words in the speech, so its coverage stays high however many words the speaker added. No segment of the three other English programmes falls below 60%.
+- `boundary_mismatch`, in 我們的島 and the English programmes, on a segment no other rule flags: at a cut where another cue starts or ends within 100 ms, Whisper and Qwen both leave out, or both add, at least two English words or three Han characters at that end of the reference, before any word of it matches. Only the ends of the alignment count, never the error rate, so an engine that is merely worse elsewhere cannot raise it.
 - The error rules skip Taigi and Hakka references. They are Mandarin renderings, and every one of 8 `nan-TW` segments those rules flagged when they applied there was a faithful rendering in other words or number formats.
 
 Two Hakka models were tried and left out. `NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6` wrote text unrelated to the audio, and `adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0` did not separate Hakka speech from Mandarin any better than the Mandarin models.
@@ -187,8 +214,11 @@ Precision was measured by reading model transcripts, not by listening. A segment
 | `reference_mismatch` | hak-TW | 1 | all | 0 | 0 | 1 |
 | `repeated_cue` | all | 12 | all, Whisper on both cues | 5 (said once) | 4 (said twice) | 3 |
 | `markup` | all | 2 | all | 2 | 0 | 0 |
+| `boundary_mismatch` | en | 22 | all, by word timestamps | 19 (all The Chain Maker) | 3 (all Sustainable Footprints, since excluded whole) | 0 |
 
-Scaled to all flags, about 55 of the 296 excluded segments (19%) are false alarms. Half of them are Taigi narration in 台灣記事簿 that every model renders close to the Mandarin caption: the `nan-TW` Mandarin rule is right only about half the time. Requiring Whisper to be within 0.1 of Breeze-ASR-26 instead of 0.2 would halve those false alarms and miss about one Mandarin segment in seven; recall won.
+`boundary_mismatch` was checked without reading: Whisper large-v3-turbo timed each word of the segment cut with up to 1.5 s of extra audio on each side, and a segment counts as a real problem when a reference word is spoken outside the clip, or speech of a neighbouring caption is inside it. The same check on 58 English and 39 我們的島 segments drawn at random from the unflagged ones found none. Its three false alarms are rewritten captions in Sustainable Footprints, where the models' last words differ from the caption's without crossing the cut. They no longer matter: the owner has since excluded that episode whole (below).
+
+Scaled to all flags, about 58 of the 318 segments the checks flag (18%) are false alarms, 3 of them in the episode the owner has since excluded whole. Half of them are Taigi narration in 台灣記事簿 that every model renders close to the Mandarin caption: the `nan-TW` Mandarin rule is right only about half the time. Requiring Whisper to be within 0.1 of Breeze-ASR-26 instead of 0.2 would halve those false alarms and miss about one Mandarin segment in seven; recall won.
 
 To estimate what is left, the 25 unflagged segments read at random per config on the earlier plan were carried over the same way:
 
@@ -197,9 +227,11 @@ To estimate what is left, the 25 unflagged segments read at random per config on
 | hak-TW | 321 | 23 still scored: none all in Mandarin, 1 mixed, 2 unclear. |
 | nan-TW | 308 | 20 still scored: none all in Mandarin, 2 mixed. |
 | zh-TW | 712 | 25 read: none. A read of every unflagged segment of the three videos with dialect speech, on the earlier plan, leaves one still scored: a mix of Taigi and Mandarin (`9wj_XpKIyV0_1944242_1962927`) that the two models transcribe differently. |
-| en | 546 | Outside Sustainable Footprints, no reference reproduced below 60%. Its 51 scored segments are edited (below). |
+| en | 476 | No reference reproduced below 60%. Sustainable Footprints, whose captions are rewritten, is excluded whole (below). |
 
 So 3 of 43 scored Hakka or Taigi segments read (7%) still mix in Mandarin, 5 counting the unclear ones. None of the 43 is all Mandarin, which bounds that share at about 7% at 95% confidence.
+
+Cuts with a word on the wrong side are left too. Word timestamps on the scored segments that most of eight engines from unrelated families thought cut wrong, but that `boundary_mismatch` leaves, found 7 of 26 English and 4 of 7 我們的島 segments cut wrong: about 7 and 4 still scored, plus any that the random samples of 58 and 39 missed.
 
 ## What the references are, and what the checks miss
 
@@ -210,6 +242,8 @@ The checks catch caption-file residue, repeated cues, speech in a language Qwen3
 - segments that mix languages but are mostly in the programme's one;
 - edited captions that keep most of their words in the speech, such as 我們的島 captions without the speaker's fillers;
 - single wrong or missing words in a caption;
+- a word across a cut that only one of the two models hears, and every such cut in a Taigi or Hakka programme, where only the caption timing check above applies;
+- the four mistimed tracks above, until the owner applies their corrections;
 - any error in a Taigi or Hakka reference that is still in Mandarin, since a rendering can differ from any model's in every word;
 - background music, overlapping speakers and on-screen text that no check looks for.
 
@@ -218,19 +252,19 @@ How far each programme's captions sit from the speech, over its scored segments:
 | Programme | Config | Segments | Excluded | Median | 90th percentile | Above 0.3 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | 我們的島 | zh-TW | 732 | 20 | 0.06 | 0.19 | 2% |
-| The Chain Maker | en | 236 | 0 | 0.04 | 0.11 | 0% |
+| The Chain Maker | en | 236 | 19 | 0.03 | 0.10 | 0% |
 | Cover to Cover | en | 146 | 0 | 0.04 | 0.17 | 3% |
 | T-Flash | en | 113 | 0 | 0.02 | 0.07 | 0% |
-| Sustainable Footprints | en | 88 | 37 | 0.33 | 0.46 | 61% |
-| 台灣記事簿 | nan-TW | 371 | 63 | 0.27 | 0.45 | 40% |
+| Sustainable Footprints | en | 88 | 88 | 0.43 | 0.71 | 77% (all segments) |
+| 台灣記事簿 | nan-TW | 367 | 59 | 0.27 | 0.43 | 41% |
 | 客家新聞雜誌 | hak-TW | 357 | 141 | not measurable | | |
 | 誰來作客 | hak-TW | 140 | 35 | not measurable | | |
 
-Sustainable Footprints (`E_cGvcUsyaI`, one interview) is the one programme whose English captions are rewritten rather than transcribed. Its 34 segments furthest from the speech are excluded, and 3 more for repeated cues. The other 51 keep at least 60% of their words in the speech and stay scored, so an English score that leans on them will look worse than the engine is. 台灣記事簿 references are Mandarin renderings, so a Taigi engine is scored on translation as much as on recognition.
+Sustainable Footprints (`E_cGvcUsyaI`, one interview) is the one programme whose English captions are rewritten rather than transcribed. The checks excluded 34 of its segments as furthest from the speech, 3 for repeated cues and 3 for words across the cut; the other 48 kept at least 60% of their words in the speech. On 2026-12-26 the owner excluded the whole episode from scoring, because rewritten captions are not verbatim references: `review.tsv` holds a `manual` `reference_mismatch` row with `decided=20261226` for each of its 88 segments, in place of the 40 automatic rows. The segments stay in the dataset with their audio and references. English is scored on 476 segments from the 7 other episodes, one more than the 6 an interval needs. 台灣記事簿 references are Mandarin renderings, so a Taigi engine is scored on translation as much as on recognition.
 
 ## What the manifest contains
 
-`rebuild_manifest/params.json` pins what a rebuild needs: the dataset version, the cleaning version, the segmentation limits and the constants of the boundary choice, the yt-dlp format selector, the audio format, and the caption track and segment count for each video.
+`rebuild_manifest/params.json` pins what a rebuild needs: the dataset version, the cleaning version, the segmentation limits and the constants of the boundary choice, the yt-dlp format selector, the audio format, and the caption track, segment count and any caption timing correction for each video.
 
 `rebuild_manifest/segments.jsonl` has one row per segment, sorted by id:
 
@@ -262,7 +296,7 @@ A rights holder's takedown request outranks every other task (`AGENTS.md`). To r
 
 1. Acknowledge the request to the sender.
 2. Create a branch named `data/takedown-<programme>`.
-3. In `sources.yaml`, delete every record of the programme and bump `version`, for example from `0.2.0` to `0.3.0`.
+3. In `sources.yaml`, delete every record of the programme and bump `version`, for example from `0.3.0` to `0.4.0`.
 4. Rebuild the manifest from your existing cache. Removed videos are not fetched again.
 
 	```bash

@@ -41,6 +41,24 @@ class Cue:
 
 
 @dataclass(frozen=True)
+class Timing:
+    """Where a caption track's times fall in the audio: speech time = caption time + offset + drift.
+
+    Some tracks run a constant distance ahead of or behind the speech, and one drifts like a track
+    timed at 30 frames per second on 29.97 fps video. dataset/timing.py measures both from the audio.
+    """
+
+    offset_ms: int = 0
+    drift_ms_per_min: int = 0
+
+    def speech_ms(self, caption_ms: int) -> int:
+        return max(0, caption_ms + self.offset_ms + caption_ms * self.drift_ms_per_min // 60_000)
+
+
+NO_SHIFT = Timing()
+
+
+@dataclass(frozen=True)
 class CleanCue:
     start_ms: int
     end_ms: int
@@ -142,16 +160,20 @@ def residue(text: str) -> frozenset[Residue]:
     return frozenset(kind for kind, pattern in _RESIDUE.items() if pattern.search(text))
 
 
-def clean_cues(cues: Iterable[Cue], *, duration_ms: int, exclude: Iterable[tuple[int, int]] = ()) -> list[CleanCue]:
+def clean_cues(
+    cues: Iterable[Cue], *, duration_ms: int, exclude: Iterable[tuple[int, int]] = (), timing: Timing = NO_SHIFT
+) -> list[CleanCue]:
+    """Cleaned cues in audio time: `timing` moves each cue onto its speech before the checks run, so
+    `exclude` spans and `duration_ms` are read in the video's own time."""
     exclude = tuple(exclude)
     out = []
     for cue in cues:
-        mid2 = cue.start_ms + cue.end_ms
-        if cue.end_ms > duration_ms:
+        start_ms, end_ms = timing.speech_ms(cue.start_ms), timing.speech_ms(cue.end_ms)
+        if end_ms > duration_ms:
             text, drop, edits = "", Drop.BEYOND_MEDIA, frozenset()
-        elif any(2 * start <= mid2 <= 2 * end for start, end in exclude):
+        elif any(2 * start <= start_ms + end_ms <= 2 * end for start, end in exclude):
             text, drop, edits = "", Drop.EXCLUDED_SPAN, frozenset()
         else:
             text, drop, edits = clean_text(cue.raw)
-        out.append(CleanCue(cue.start_ms, cue.end_ms, cue.raw, text, drop, edits))
+        out.append(CleanCue(start_ms, end_ms, cue.raw, text, drop, edits))
     return out

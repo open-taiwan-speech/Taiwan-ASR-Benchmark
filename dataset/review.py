@@ -35,6 +35,7 @@ class Flag(StrEnum):
     REPEATED_CUE = "repeated_cue"  # a cue repeats the one before it word for word: said once or twice?
     LANGUAGE_MISMATCH = "language_mismatch"  # the speech is not in the programme's language
     REFERENCE_MISMATCH = "reference_mismatch"  # the reference does not follow the speech, or there is none
+    BOUNDARY_MISMATCH = "boundary_mismatch"  # words cross the cut: the clip's edge and its reference's disagree
 
 
 class Review(StrEnum):

@@ -1,18 +1,18 @@
 """The public rebuild manifest: where each segment sits in its source video and a hash of its
 reference. It never holds caption text, so it can live in git while the text does not.
 
-    rebuild_manifest/params.json     pinned parameters (dataset and cleaning versions, tracks)
+    rebuild_manifest/params.json     pinned parameters (dataset and cleaning versions, tracks, caption timing)
     rebuild_manifest/segments.jsonl  one row per segment, sorted by id
 """
 
 import json
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from dataset.captions import CLEANING_VERSION
+from dataset.captions import CLEANING_VERSION, NO_SHIFT, Timing
 from dataset.media import AUDIO_FORMAT, SAMPLE_RATE, write_atomic
-from dataset.registry import Language, ReferenceType
+from dataset.registry import Language, ReferenceType, Registry
 from dataset.review import Flag, Review, Status, status_fields
 from dataset.segments import MAX_GAP_MS, MAX_SEGMENT_MS, MIN_SEGMENT_MS, PAUSE_FRAMES, TOUCH_MS, Span
 
@@ -84,6 +84,7 @@ class Manifest:
     cleaning_version: str
     subtitle_tracks: Mapping[str, str]  # video_id -> manual caption track
     rows: tuple[Row, ...]
+    caption_timing: Mapping[str, Timing] = field(default_factory=dict)  # video_id -> correction cut with
 
 
 def write_manifest(directory: Path, manifest: Manifest) -> None:
@@ -103,25 +104,30 @@ def write_manifest(directory: Path, manifest: Manifest) -> None:
             "pause_frames": PAUSE_FRAMES,
         },
         "audio": {"yt_dlp_format": AUDIO_FORMAT, "sample_rate": SAMPLE_RATE, "channels": 1, "codec": "flac"},
-        "videos": {
-            vid: {"subtitle_track": track, "segments": counts.get(vid, 0)}
-            for vid, track in sorted(manifest.subtitle_tracks.items())
-        },
+        "videos": {vid: _video(manifest, vid, counts.get(vid, 0)) for vid in sorted(manifest.subtitle_tracks)},
     }
     write_atomic(directory / "params.json", json.dumps(params, ensure_ascii=False, indent=2) + "\n")
     lines = "".join(json.dumps(r.to_json(), ensure_ascii=False) + "\n" for r in rows)
     write_atomic(directory / "segments.jsonl", lines)
 
 
+def _video(manifest: Manifest, vid: str, segments: int) -> dict:
+    timing = manifest.caption_timing.get(vid, NO_SHIFT)
+    shifted = {"caption_timing": asdict(timing)} if timing != NO_SHIFT else {}
+    return {"subtitle_track": manifest.subtitle_tracks[vid], "segments": segments, **shifted}
+
+
 def read_manifest(directory: Path = MANIFEST_DIR) -> Manifest:
     params = json.loads((directory / "params.json").read_text(encoding="utf-8"))
+    videos = params["videos"]
     with (directory / "segments.jsonl").open(encoding="utf-8") as f:
         rows = tuple(Row.from_json(json.loads(line)) for line in f if line.strip())
     return Manifest(
         dataset_version=params["dataset_version"],
         cleaning_version=params["cleaning_version"],
-        subtitle_tracks={vid: v["subtitle_track"] for vid, v in params["videos"].items()},
+        subtitle_tracks={vid: v["subtitle_track"] for vid, v in videos.items()},
         rows=rows,
+        caption_timing={vid: Timing(**v["caption_timing"]) for vid, v in videos.items() if "caption_timing" in v},
     )
 
 
@@ -149,18 +155,22 @@ def compare(expected: Iterable[Row], rebuilt: Mapping[str, str]) -> Verdict:
     return Verdict(tuple(matched), tuple(mismatched), tuple(missing))
 
 
-def check_compatible(manifest: Manifest, version: str, tracks: Mapping[str, str]) -> list[str]:
+def check_compatible(manifest: Manifest, registry: Registry) -> list[str]:
     """Reasons the manifest cannot be verified with this registry and code; empty when it can."""
     problems = []
     if manifest.cleaning_version != CLEANING_VERSION:
         problems.append(f"manifest uses cleaning version {manifest.cleaning_version}, code is {CLEANING_VERSION}")
-    if manifest.dataset_version != version:
-        problems.append(f"manifest is dataset version {manifest.dataset_version}, registry is {version}")
+    if manifest.dataset_version != registry.version:
+        problems.append(f"manifest is dataset version {manifest.dataset_version}, registry is {registry.version}")
+    sources = {s.video_id: s for s in registry.sources}
     for vid, track in manifest.subtitle_tracks.items():
-        if vid not in tracks:
+        if vid not in sources:
             problems.append(f"manifest video {vid} is not in the registry")
-        elif tracks[vid] != track:
-            problems.append(f"{vid}: manifest track {track}, registry track {tracks[vid]}")
+            continue
+        if sources[vid].subtitle_track != track:
+            problems.append(f"{vid}: manifest track {track}, registry track {sources[vid].subtitle_track}")
+        if (cut := manifest.caption_timing.get(vid, NO_SHIFT)) != (wanted := sources[vid].caption_timing):
+            problems.append(f"{vid}: manifest cut with caption timing {cut}, registry has {wanted}")
     for row in manifest.rows:
         if row.video_id not in manifest.subtitle_tracks:
             problems.append(f"segment {row.id} belongs to no manifest video")

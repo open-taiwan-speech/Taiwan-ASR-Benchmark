@@ -1,5 +1,5 @@
 {
-  "dataset_version": "0.2.0",
+  "dataset_version": "0.3.0",
   "cleaning_version": "2",
   "text_sha256": "SHA-256 of the UTF-8 reference text after cleaning (the `text` field)",
   "segmentation": {
@@ -34,7 +34,11 @@
     },
     "CS9gbgFOjDI": {
       "subtitle_track": "zh-TW",
-      "segments": 43
+      "segments": 39,
+      "caption_timing": {
+        "offset_ms": -70,
+        "drift_ms_per_min": -64
+      }
     },
     "CyDnQAoT1vc": {
       "subtitle_track": "zh",
@@ -50,7 +54,11 @@
     },
     "F8QY8oPtM-Y": {
       "subtitle_track": "zh-TW",
-      "segments": 43
+      "segments": 43,
+      "caption_timing": {
+        "offset_ms": 910,
+        "drift_ms_per_min": 0
+      }
     },
     "KLg6i7_dcK4": {
       "subtitle_track": "en",

@@ -31,7 +31,7 @@ from rapidfuzz.distance import Levenshtein
 from dataset.captions import clean_cues, parse_vtt, residue
 from dataset.registry import REGISTRY_PATH, Language, Registry, load_registry
 from dataset.review import REVIEW_PATH, Entry, Flag, Review, Status, load_review, write_review
-from dataset.segments import Span, repeated_cues
+from dataset.segments import TOUCH_MS, Span, repeated_cues
 
 ROLES = ("whisper", "qwen", "taigi")
 
@@ -47,6 +47,7 @@ VERBATIM_COVERAGE = 0.6  # zh-TW, en: ...or Whisper and Qwen reproduce less than
 AGREEMENT = 0.35  # ...while agreeing with each other within this share of the longer transcript
 SILENT_LENGTH = 0.3  # every model writes less than this share of the reference's length
 MATCH_RUN = {Language.EN: 2}  # tokens in a row that count as a verbatim match; 4 Han characters otherwise
+EDGE_RUN = {Language.EN: 2}  # zh-TW, en: words (3 Han characters otherwise) both models leave out or add at a cut
 
 # Characters Qwen3-ASR writes for Taigi or Hakka speech and never once wrote for this dataset's
 # Mandarin speech (zero of 483 zh-TW segments). It writes Hakka in Cantonese script.
@@ -90,6 +91,7 @@ class Segment:
     language: Language
     reference: str
     repeated_cues: int
+    touching: tuple[bool, bool] = (False, False)  # another cue meets the cut at the start, at the end
 
 
 @dataclass(frozen=True)
@@ -149,6 +151,36 @@ def judge(language: Language, ev: Mapping[str, float], lid: str) -> tuple[Flag, 
     return (Flag.REFERENCE_MISMATCH, None) if far or rewritten else None
 
 
+def edge_runs(ref: Sequence[str], hyp: Sequence[str]) -> dict[str, int]:
+    """Tokens a transcript adds (ins) or leaves out (del) at the start (head) and end (tail) of the reference,
+    before any token matches or is substituted."""
+    ops = Levenshtein.opcodes(ref, hyp)
+    runs = dict.fromkeys(("head_del", "head_ins", "tail_del", "tail_ins"), 0)
+    for side, op in (("head", ops[0]), ("tail", ops[-1])) if ops else ():
+        if op.tag == "delete":
+            runs[f"{side}_del"] = op.src_end - op.src_start
+        elif op.tag == "insert":
+            runs[f"{side}_ins"] = op.dest_end - op.dest_start
+    return runs
+
+
+def boundary(seg: Segment, heard: Heard) -> dict[str, float] | None:
+    """Evidence that words cross one of the segment's cuts, or None. Verbatim references only.
+
+    Where a cue meets the cut with no pause in the caption timing, speech can run across it: the caption's last
+    words are spoken after the cut, or the clip opens on the previous caption's words. Both unrelated models must
+    then leave out, or both add, at least EDGE_RUN tokens at that cut. Only the ends of the alignment count, never
+    the error rate, so a model that is merely worse elsewhere cannot raise the flag.
+    """
+    ref = tokens(seg.reference, seg.language)
+    runs = [edge_runs(ref, tokens(heard.text[role], seg.language)) for role in ("whisper", "qwen")]
+    ev: dict[str, float] = {k: min(r[k] for r in runs) for k in runs[0]}
+    ev["head_touch"], ev["tail_touch"] = int(seg.touching[0]), int(seg.touching[1])
+    run = EDGE_RUN.get(seg.language, 3)
+    crossed = any(ev[f"{side}_touch"] and max(ev[f"{side}_del"], ev[f"{side}_ins"]) >= run for side in ("head", "tail"))
+    return ev if crossed else None
+
+
 def flag(seg: Segment, heard: Heard | None) -> Entry | None:
     """The auto row for one segment, or None when no check fires. Caption checks come first: they need no model."""
     if kinds := residue(seg.reference):
@@ -160,6 +192,8 @@ def flag(seg: Segment, heard: Heard | None) -> Entry | None:
     ev = evidence(seg, heard)
     if verdict := judge(seg.language, ev, heard.lid):
         return Entry(seg.id, Status(verdict[0], Review.AUTO, verdict[1]), ev)
+    if seg.language in (Language.ZH_TW, Language.EN) and (edges := boundary(seg, heard)):
+        return Entry(seg.id, Status(Flag.BOUNDARY_MISMATCH, Review.AUTO), edges)
     return None
 
 
@@ -183,10 +217,19 @@ def load_segments(data_dir: Path, registry: Registry) -> list[Segment]:
             continue
         vtt = data_dir / "cache" / source.video_id / f"subtitles.{source.subtitle_track}.vtt"
         excluded = [(e.start_ms, e.end_ms) for e in source.exclude]
-        cues = clean_cues(parse_vtt(vtt.read_text(encoding="utf-8")), duration_ms=sys.maxsize, exclude=excluded)
+        cues = clean_cues(
+            parse_vtt(vtt.read_text(encoding="utf-8")),
+            duration_ms=sys.maxsize,
+            exclude=excluded,
+            timing=source.caption_timing,
+        )
         for r in records[source.video_id]:
             span = Span(round(r["start"] * 1000), round(r["end"] * 1000))
-            segments.append(Segment(r["id"], source.language, r["text"], repeated_cues(cues, span)))
+            touching = (
+                any(span.start_ms - TOUCH_MS < c.end_ms <= span.start_ms for c in cues),
+                any(span.end_ms <= c.start_ms < span.end_ms + TOUCH_MS for c in cues),
+            )
+            segments.append(Segment(r["id"], source.language, r["text"], repeated_cues(cues, span), touching))
     return segments
 
 

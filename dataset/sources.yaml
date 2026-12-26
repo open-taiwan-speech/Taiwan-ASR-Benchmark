@@ -16,11 +16,14 @@
 #   rights_holder       required; rights_note and terms_url when known
 #   exclude             optional spans to drop that no caption marker identifies,
 #                       e.g. an unmarked sung lyric
+#   caption_timing      optional {offset_ms, drift_ms_per_min}: where the track's times
+#                       fall in the audio (speech = caption + offset + drift per minute).
+#                       Copy it from `python -m dataset.timing`; see dataset/README.md
 #
 # Bump `version` whenever the set of segments changes, including a takedown.
 # Takedown procedure: dataset/README.md.
 
-version: "0.2.0"
+version: "0.3.0"
 
 sources:
   - video_id: KRKnBpB00UU
@@ -106,6 +109,9 @@ sources:
     rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
     terms_url: https://www.pts.org.tw/zh_tw/about/terms
     license: YouTube Standard License, all rights reserved
+    # The track drifts late 64 ms a minute, as a 30 fps track on 29.97 fps video: measured from loudness,
+    # confirmed by the 2026-12-26 trial (docs/research/06-caption-timing-trial.md).
+    caption_timing: {offset_ms: -70, drift_ms_per_min: -64}
 
   - video_id: A7MWY9lOn3E
     url: https://www.youtube.com/watch?v=A7MWY9lOn3E
@@ -163,6 +169,9 @@ sources:
     terms_url: https://www.pts.org.tw/zh_tw/about/terms
     license: YouTube Standard License, all rights reserved
 
+  # Caption timing suspect: this track measures 590 ms early (dataset/timing.py, spread 10 ms). In the 2026-12-26
+  # trial the correction helped on all clips, but not on the scored ones (median change about 0, a sign flip the
+  # rule counts against it). Cut as captioned. Evidence: docs/research/06-caption-timing-trial.md
   - video_id: nn7WZCnIeNg
     url: https://www.youtube.com/watch?v=nn7WZCnIeNg
     language: hak-TW
@@ -177,6 +186,10 @@ sources:
     rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
     license: YouTube Standard License, all rights reserved
 
+  # Caption timing suspect: this track measures 280 ms late (dataset/timing.py, spread 34 ms), but the
+  # 2026-12-26 trial did not pass under every reading of its rule (edge errors fell for 76-83% of the
+  # engines, against 80% required, and for 65-71% on scored clips). Cut as captioned.
+  # Evidence: docs/research/06-caption-timing-trial.md
   - video_id: pX48VUVOTD4
     url: https://www.youtube.com/watch?v=pX48VUVOTD4
     language: hak-TW
@@ -274,6 +287,9 @@ sources:
     rights_holder: "客家電視台 (Hakka TV)"
     rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
     license: YouTube Standard License, all rights reserved
+    # The track runs 910 ms early: measured from loudness, confirmed by the 2026-12-26 trial
+    # (docs/research/06-caption-timing-trial.md).
+    caption_timing: {offset_ms: 910, drift_ms_per_min: 0}
 
   - video_id: vGs003-AZZ0
     url: https://www.youtube.com/watch?v=vGs003-AZZ0

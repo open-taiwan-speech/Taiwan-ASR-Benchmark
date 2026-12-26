@@ -17,17 +17,13 @@ A7MWY9lOn3E_0334967_0361227	auto	language_mismatch	zh-TW	ref_tokens=129 qwen_err
 A7MWY9lOn3E_0503503_0525791	auto	language_mismatch	zh-TW	ref_tokens=94 qwen_err=0.266 qwen_len=1.181 taigi_err=0.255 taigi_len=1.117 whisper_err=0.245 whisper_len=1.138 models_diff=0.072 verbatim_cov=0.851 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
 A7MWY9lOn3E_0525892_0533266	auto	language_mismatch	zh-TW	ref_tokens=30 qwen_err=0.133 qwen_len=1.067 taigi_err=0.1 taigi_len=1.067 whisper_err=0.1 whisper_len=1.067 models_diff=0.031 verbatim_cov=0.867 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
 A7MWY9lOn3E_0533266_0539138	auto	language_mismatch	zh-TW	ref_tokens=29 qwen_err=0.517 qwen_len=1 taigi_err=0.172 taigi_len=1 whisper_err=0.276 whisper_len=1.034 models_diff=0.5 verbatim_cov=0.552 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-CS9gbgFOjDI_0025525_0042742	auto	language_mismatch	zh-TW	ref_tokens=81 qwen_err=0.284 qwen_len=0.951 taigi_err=0.333 taigi_len=0.926 whisper_err=0.222 whisper_len=1 models_diff=0.272 verbatim_cov=0.765 taigi_marks=1 hakka_marks=0 dialect_marks=1 lid_chinese=1
-CS9gbgFOjDI_0095328_0101067	auto	language_mismatch	zh-TW	ref_tokens=22 qwen_err=0.091 qwen_len=1.091 taigi_err=0.182 taigi_len=1.091 whisper_err=0.091 whisper_len=1.091 models_diff=0 verbatim_cov=1 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-CS9gbgFOjDI_0139906_0146312	auto	language_mismatch	zh-TW	ref_tokens=32 qwen_err=0.438 qwen_len=1.031 taigi_err=0.188 taigi_len=1.062 whisper_err=0.312 whisper_len=1.031 models_diff=0.424 verbatim_cov=0.562 taigi_marks=1 hakka_marks=0 dialect_marks=1 lid_chinese=1
-CS9gbgFOjDI_0349349_0366165	auto	language_mismatch	zh-TW	ref_tokens=69 qwen_err=0.42 qwen_len=1.116 taigi_err=0.406 taigi_len=1.116 whisper_err=0.435 whisper_len=1.145 models_diff=0.228 verbatim_cov=0.58 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-CS9gbgFOjDI_0415248_0424457	auto	language_mismatch	zh-TW	ref_tokens=28 qwen_err=0.75 qwen_len=1.321 taigi_err=1.071 taigi_len=1.25 whisper_err=0.393 whisper_len=1.036 models_diff=0.351 verbatim_cov=0.536 taigi_marks=0 hakka_marks=1 dialect_marks=1 lid_chinese=1
-CS9gbgFOjDI_0424457_0443075	auto	language_mismatch	zh-TW	ref_tokens=69 qwen_err=0.623 qwen_len=1.188 taigi_err=0.478 taigi_len=1.246 whisper_err=0.594 whisper_len=0.87 models_diff=0.549 verbatim_cov=0.377 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-CS9gbgFOjDI_0443075_0462094	auto	language_mismatch	zh-TW	ref_tokens=63 qwen_err=0.365 qwen_len=1.079 taigi_err=0.302 taigi_len=0.937 whisper_err=0.286 whisper_len=0.952 models_diff=0.25 verbatim_cov=0.635 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-CS9gbgFOjDI_0531531_0546112	auto	language_mismatch	zh-TW	ref_tokens=53 qwen_err=0.566 qwen_len=1.151 taigi_err=0.528 taigi_len=1.075 whisper_err=0.509 whisper_len=0.849 models_diff=0.377 verbatim_cov=0.321 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-CS9gbgFOjDI_0636869_0643509	auto	language_mismatch	zh-TW	ref_tokens=17 qwen_err=1.059 qwen_len=1.471 taigi_err=0.706 taigi_len=1.235 whisper_err=0.824 whisper_len=1.118 models_diff=0.28 verbatim_cov=0.529 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-CS9gbgFOjDI_0643509_0650149	auto	language_mismatch	zh-TW	ref_tokens=20 qwen_err=0.4 qwen_len=1 taigi_err=0.4 taigi_len=1.05 whisper_err=0.3 whisper_len=0.9 models_diff=0.4 verbatim_cov=0.55 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-CS9gbgFOjDI_0706305_0718684	auto	language_mismatch	zh-TW	ref_tokens=42 qwen_err=0.643 qwen_len=1.119 taigi_err=0.524 taigi_len=1.095 whisper_err=0.69 whisper_len=1.095 models_diff=0.383 verbatim_cov=0.333 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+CS9gbgFOjDI_0025427_0042626	auto	language_mismatch	zh-TW	ref_tokens=81 qwen_err=0.284 qwen_len=0.951 taigi_err=0.346 taigi_len=0.877 whisper_err=0.222 whisper_len=0.988 models_diff=0.312 verbatim_cov=0.765 taigi_marks=1 hakka_marks=0 dialect_marks=1 lid_chinese=1
+CS9gbgFOjDI_0095156_0100889	auto	language_mismatch	zh-TW	ref_tokens=22 qwen_err=0.091 qwen_len=1.091 taigi_err=0.182 taigi_len=1.091 whisper_err=0.091 whisper_len=1.091 models_diff=0 verbatim_cov=1 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+CS9gbgFOjDI_0159551_0180083	auto	language_mismatch	zh-TW	ref_tokens=93 qwen_err=0.355 qwen_len=0.989 taigi_err=0.215 taigi_len=0.989 whisper_err=0.312 whisper_len=1.022 models_diff=0.284 verbatim_cov=0.688 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+CS9gbgFOjDI_0198449_0226713	auto	language_mismatch	zh-TW	ref_tokens=92 qwen_err=0.37 qwen_len=1.065 taigi_err=0.293 taigi_len=1 whisper_err=0.424 whisper_len=1.076 models_diff=0.293 verbatim_cov=0.565 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+CS9gbgFOjDI_0386570_0392602	auto	language_mismatch	zh-TW	ref_tokens=19 qwen_err=0.105 qwen_len=1.105 taigi_err=0.053 taigi_len=1.053 whisper_err=0.053 whisper_len=1 models_diff=0.143 verbatim_cov=1 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+CS9gbgFOjDI_0440332_0461531	auto	language_mismatch	zh-TW	ref_tokens=75 qwen_err=0.267 qwen_len=1.093 taigi_err=0.24 taigi_len=0.947 whisper_err=0.253 whisper_len=1.013 models_diff=0.183 verbatim_cov=0.76 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+CS9gbgFOjDI_0636119_0655185	auto	language_mismatch	zh-TW	ref_tokens=51 qwen_err=0.431 qwen_len=1.098 taigi_err=0.373 taigi_len=1.176 whisper_err=0.412 whisper_len=1.078 models_diff=0.232 verbatim_cov=0.627 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
 CyDnQAoT1vc_0895027_0900165	auto	language_mismatch	und	ref_tokens=4 qwen_err=3 qwen_len=3 whisper_err=6.5 whisper_len=6.5 models_diff=1 verbatim_cov=0 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
 CyDnQAoT1vc_1034800_1058023	auto	language_mismatch	und	ref_tokens=58 qwen_err=1 qwen_len=0 whisper_err=1 whisper_len=0 models_diff=0 verbatim_cov=0 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
 CyDnQAoT1vc_1058023_1074039	auto	reference_mismatch		ref_tokens=50 qwen_err=0.54 qwen_len=0.56 whisper_err=0.56 whisper_len=0.56 models_diff=0.143 verbatim_cov=0.46 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
@@ -45,63 +41,114 @@ E5UG2XFAvDw_0518618_0544577	auto	language_mismatch	zh-TW	ref_tokens=103 qwen_err
 E5UG2XFAvDw_0554120_0583716	auto	language_mismatch	zh-TW	ref_tokens=126 qwen_err=0.183 qwen_len=1.079 taigi_err=0.095 taigi_len=1.048 whisper_err=0.111 whisper_len=1.032 models_diff=0.088 verbatim_cov=0.897 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
 E5UG2XFAvDw_0591624_0616182	auto	language_mismatch	zh-TW	ref_tokens=100 qwen_err=0.27 qwen_len=1.03 taigi_err=0.2 taigi_len=1.03 whisper_err=0.22 whisper_len=1.03 models_diff=0.155 verbatim_cov=0.75 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
 E5UG2XFAvDw_0646345_0662628	auto	language_mismatch	zh-TW	ref_tokens=67 qwen_err=0.254 qwen_len=1.104 taigi_err=0.239 taigi_len=1.134 whisper_err=0.179 whisper_len=1.015 models_diff=0.135 verbatim_cov=0.821 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-E_cGvcUsyaI_0197964_0214414	auto	reference_mismatch		ref_tokens=29 qwen_err=0.621 qwen_len=1.138 whisper_err=0.621 whisper_len=1.069 models_diff=0.212 verbatim_cov=0.586 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0214414_0237337	auto	reference_mismatch		ref_tokens=47 qwen_err=0.596 qwen_len=1.191 whisper_err=0.574 whisper_len=1.191 models_diff=0.107 verbatim_cov=0.596 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0266466_0283349	auto	reference_mismatch		ref_tokens=35 qwen_err=0.6 qwen_len=1.029 whisper_err=0.6 whisper_len=1.029 models_diff=0.028 verbatim_cov=0.457 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0283349_0305605	auto	reference_mismatch		ref_tokens=46 qwen_err=0.696 qwen_len=1.13 whisper_err=0.674 whisper_len=1.13 models_diff=0.058 verbatim_cov=0.348 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0305972_0316182	auto	reference_mismatch		ref_tokens=19 qwen_err=1.105 qwen_len=1.316 whisper_err=1 whisper_len=1.316 models_diff=0.32 verbatim_cov=0.158 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0316182_0324457	auto	reference_mismatch		ref_tokens=12 qwen_err=1.083 qwen_len=1.417 whisper_err=1 whisper_len=1.333 models_diff=0.059 verbatim_cov=0.167 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0324457_0346312	auto	reference_mismatch		ref_tokens=41 qwen_err=0.732 qwen_len=1.195 whisper_err=0.61 whisper_len=1.171 models_diff=0.245 verbatim_cov=0.634 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0346312_0367400	auto	reference_mismatch		ref_tokens=33 qwen_err=0.576 qwen_len=1.152 whisper_err=0.576 whisper_len=1.182 models_diff=0.077 verbatim_cov=0.576 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0395995_0406906	auto	reference_mismatch		ref_tokens=20 qwen_err=0.6 qwen_len=1.2 whisper_err=0.55 whisper_len=1.15 models_diff=0.083 verbatim_cov=0.5 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0406906_0431130	auto	reference_mismatch		ref_tokens=42 qwen_err=0.619 qwen_len=1.095 whisper_err=0.643 whisper_len=1.143 models_diff=0.042 verbatim_cov=0.5 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0431130_0451350	auto	reference_mismatch		ref_tokens=32 qwen_err=0.656 qwen_len=1.188 whisper_err=0.594 whisper_len=1.156 models_diff=0.132 verbatim_cov=0.594 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0451350_0465064	auto	reference_mismatch		ref_tokens=23 qwen_err=0.739 qwen_len=1.217 whisper_err=0.522 whisper_len=1.087 models_diff=0.214 verbatim_cov=0.478 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0465064_0474740	auto	reference_mismatch		ref_tokens=12 qwen_err=1.167 qwen_len=1.333 whisper_err=0.917 whisper_len=1 models_diff=0.25 verbatim_cov=0 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0474740_0497930	auto	reference_mismatch		ref_tokens=40 qwen_err=0.625 qwen_len=1.225 whisper_err=0.6 whisper_len=1.2 models_diff=0.082 verbatim_cov=0.575 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0824790_0852184	auto	reference_mismatch		ref_tokens=47 qwen_err=0.681 qwen_len=1.447 whisper_err=0.617 whisper_len=1.383 models_diff=0.118 verbatim_cov=0.702 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0852184_0869301	auto	reference_mismatch		ref_tokens=19 qwen_err=0.947 qwen_len=1.526 whisper_err=0.684 whisper_len=1.421 models_diff=0.241 verbatim_cov=0.684 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0886518_0903535	auto	reference_mismatch		ref_tokens=25 qwen_err=0.64 qwen_len=1.08 whisper_err=0.56 whisper_len=1 models_diff=0.111 verbatim_cov=0.48 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0903535_0924957	auto	reference_mismatch		ref_tokens=31 qwen_err=1.258 qwen_len=1.645 whisper_err=1.161 whisper_len=1.645 models_diff=0.098 verbatim_cov=0.419 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0924957_0951684	auto	reference_mismatch		ref_tokens=43 qwen_err=0.907 qwen_len=1.302 whisper_err=0.791 whisper_len=1.256 models_diff=0.232 verbatim_cov=0.395 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0969168_0987152	auto	reference_mismatch		ref_tokens=37 qwen_err=0.459 qwen_len=0.946 whisper_err=0.432 whisper_len=0.919 models_diff=0.057 verbatim_cov=0.514 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_0987920_0994827	auto	reference_mismatch		ref_tokens=10 qwen_err=0.9 qwen_len=1.6 whisper_err=0.9 whisper_len=1.5 models_diff=0.062 verbatim_cov=0.4 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1003802_1032564	auto	reference_mismatch		ref_tokens=40 qwen_err=0.775 qwen_len=1.2 whisper_err=0.6 whisper_len=1.15 models_diff=0.208 verbatim_cov=0.55 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1032564_1042441	auto	reference_mismatch		ref_tokens=15 qwen_err=0.733 qwen_len=1.067 whisper_err=0.733 whisper_len=1.067 models_diff=0.062 verbatim_cov=0.333 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1042441_1054353	auto	reference_mismatch		ref_tokens=22 qwen_err=0.636 qwen_len=1.045 whisper_err=0.591 whisper_len=1.091 models_diff=0.042 verbatim_cov=0.5 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1076909_1094693	auto	reference_mismatch		ref_tokens=33 qwen_err=0.515 qwen_len=1.061 whisper_err=0.394 whisper_len=1 models_diff=0.2 verbatim_cov=0.576 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1095761_1101366	auto	repeated_cue		repeated_cues=1
-E_cGvcUsyaI_1116648_1125524	auto	reference_mismatch		ref_tokens=11 qwen_err=1 qwen_len=1.455 whisper_err=0.636 whisper_len=1.273 models_diff=0.312 verbatim_cov=0.364 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1132197_1155587	auto	reference_mismatch		ref_tokens=30 qwen_err=1.167 qwen_len=1.533 whisper_err=0.833 whisper_len=1.367 models_diff=0.413 verbatim_cov=0.533 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1168967_1179077	auto	reference_mismatch		ref_tokens=18 qwen_err=0.667 qwen_len=1.111 whisper_err=0.611 whisper_len=1.111 models_diff=0.3 verbatim_cov=0.5 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1214313_1233732	auto	reference_mismatch		ref_tokens=30 qwen_err=0.833 qwen_len=1.267 whisper_err=0.7 whisper_len=1.133 models_diff=0.211 verbatim_cov=0.367 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1233732_1245577	auto	reference_mismatch		ref_tokens=26 qwen_err=0.577 qwen_len=1.192 whisper_err=0.5 whisper_len=1.115 models_diff=0.226 verbatim_cov=0.538 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1287085_1306738	auto	reference_mismatch		ref_tokens=35 qwen_err=0.714 qwen_len=1.229 whisper_err=0.629 whisper_len=1.171 models_diff=0.163 verbatim_cov=0.429 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1347646_1377642	auto	reference_mismatch		ref_tokens=51 qwen_err=0.706 qwen_len=1.176 whisper_err=0.627 whisper_len=1.098 models_diff=0.15 verbatim_cov=0.529 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1394626_1408673	auto	reference_mismatch		ref_tokens=32 qwen_err=0.625 qwen_len=0.844 whisper_err=0.594 whisper_len=0.844 models_diff=0.111 verbatim_cov=0.375 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1409408_1420352	auto	reference_mismatch		ref_tokens=21 qwen_err=0.571 qwen_len=0.952 whisper_err=0.571 whisper_len=0.952 models_diff=0.2 verbatim_cov=0.286 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=0
-E_cGvcUsyaI_1465464_1478343	auto	repeated_cue		repeated_cues=1
-E_cGvcUsyaI_1534966_1558390	auto	repeated_cue		repeated_cues=1
-F8QY8oPtM-Y_0176639_0194323	auto	language_mismatch	zh-TW	ref_tokens=78 qwen_err=0.077 qwen_len=0.974 whisper_err=0.103 whisper_len=0.91 models_diff=0.079 verbatim_cov=0.949 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0195057_0207837	auto	language_mismatch	zh-TW	ref_tokens=60 qwen_err=0.05 qwen_len=0.95 whisper_err=0.05 whisper_len=0.95 models_diff=0 verbatim_cov=0.95 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0213409_0219949	auto	language_mismatch	zh-TW	ref_tokens=40 qwen_err=0.175 qwen_len=0.9 whisper_err=0.175 whisper_len=0.9 models_diff=0 verbatim_cov=0.85 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0220650_0245274	auto	language_mismatch	zh-TW	ref_tokens=110 qwen_err=0.609 qwen_len=1.018 whisper_err=0.627 whisper_len=0.982 models_diff=0.411 verbatim_cov=0.3 taigi_marks=0 hakka_marks=1 dialect_marks=1 lid_chinese=1
-F8QY8oPtM-Y_0245641_0268998	auto	language_mismatch	zh-TW	ref_tokens=102 qwen_err=0.157 qwen_len=1.029 whisper_err=0.255 whisper_len=0.755 models_diff=0.267 verbatim_cov=0.902 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0297393_0322151	auto	language_mismatch	zh-TW	ref_tokens=106 qwen_err=0.066 qwen_len=0.991 whisper_err=0.038 whisper_len=0.981 models_diff=0.029 verbatim_cov=0.962 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0352982_0366562	auto	language_mismatch	zh-TW	ref_tokens=62 qwen_err=0.097 qwen_len=0.935 whisper_err=0.145 whisper_len=0.871 models_diff=0.086 verbatim_cov=0.919 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0398627_0414977	auto	language_mismatch	zh-TW	ref_tokens=72 qwen_err=0.431 qwen_len=1.042 whisper_err=0.931 whisper_len=0.514 models_diff=0.8 verbatim_cov=0.569 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0415644_0441737	auto	language_mismatch	zh-TW	ref_tokens=135 qwen_err=0.163 qwen_len=0.956 whisper_err=0.163 whisper_len=0.948 models_diff=0.147 verbatim_cov=0.822 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0486182_0502131	auto	language_mismatch	zh-TW	ref_tokens=69 qwen_err=0.478 qwen_len=1.014 whisper_err=0.942 whisper_len=0.435 models_diff=0.8 verbatim_cov=0.522 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0503466_0523586	auto	language_mismatch	zh-TW	ref_tokens=87 qwen_err=0.437 qwen_len=0.989 whisper_err=0.54 whisper_len=0.989 models_diff=0.36 verbatim_cov=0.552 taigi_marks=0 hakka_marks=0 dialect_marks=1 lid_chinese=1
-F8QY8oPtM-Y_0523586_0542905	auto	language_mismatch	zh-TW	ref_tokens=84 qwen_err=0.155 qwen_len=1.083 whisper_err=0.143 whisper_len=1.06 models_diff=0.033 verbatim_cov=0.952 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0567263_0573502	auto	language_mismatch	zh-TW	ref_tokens=34 qwen_err=0.206 qwen_len=0.853 whisper_err=0.176 whisper_len=0.824 models_diff=0.034 verbatim_cov=0.824 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0575237_0580643	auto	language_mismatch	zh-TW	ref_tokens=22 qwen_err=0.318 qwen_len=0.955 whisper_err=0.318 whisper_len=0.955 models_diff=0.095 verbatim_cov=0.727 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0607603_0618380	auto	language_mismatch	zh-TW	ref_tokens=56 qwen_err=0.161 qwen_len=0.964 whisper_err=0.125 whisper_len=0.929 models_diff=0.037 verbatim_cov=0.839 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0618747_0640469	auto	language_mismatch	zh-TW	ref_tokens=82 qwen_err=0.549 qwen_len=1.098 whisper_err=0.671 whisper_len=0.329 models_diff=0.7 verbatim_cov=0.488 taigi_marks=1 hakka_marks=0 dialect_marks=1 lid_chinese=1
-F8QY8oPtM-Y_0640836_0657686	auto	language_mismatch	zh-TW	ref_tokens=78 qwen_err=0.167 qwen_len=0.962 whisper_err=0.179 whisper_len=0.897 models_diff=0.12 verbatim_cov=0.859 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0686448_0707236	auto	language_mismatch	zh-TW	ref_tokens=91 qwen_err=0.176 qwen_len=1 whisper_err=0.143 whisper_len=0.967 models_diff=0.077 verbatim_cov=0.89 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0711807_0723152	auto	language_mismatch	zh-TW	ref_tokens=55 qwen_err=0.055 qwen_len=0.945 whisper_err=0.073 whisper_len=0.927 models_diff=0.019 verbatim_cov=0.945 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
-F8QY8oPtM-Y_0723385_0742371	auto	language_mismatch	zh-TW	ref_tokens=81 qwen_err=0.272 qwen_len=1.173 whisper_err=0.148 whisper_len=1.099 models_diff=0.105 verbatim_cov=0.938 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+E_cGvcUsyaI_0000166_0010410	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0010410_0040306	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0040306_0048381	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0048381_0076042	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0081081_0096529	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0096996_0123256	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0123256_0131865	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0131865_0145278	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0145278_0173573	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0173940_0196996	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0197964_0214414	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0214414_0237337	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0237837_0265865	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0266466_0283349	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0283349_0305605	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0305972_0316182	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0316182_0324457	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0324457_0346312	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0346312_0367400	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0367400_0395895	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0395995_0406906	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0406906_0431130	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0431130_0451350	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0451350_0465064	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0465064_0474740	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0474740_0497930	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0497930_0505771	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0505771_0531297	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0531297_0551684	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0551684_0566899	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0566899_0583282	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0583282_0608074	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0608074_0631297	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0632131_0651550	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0651550_0678511	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0678511_0687486	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0687486_0699265	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0699265_0720519	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0720519_0738137	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0738137_0761460	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0761594_0785785	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0785785_0805271	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0805271_0824190	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0824790_0852184	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0852184_0869301	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0869301_0886518	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0886518_0903535	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0903535_0924957	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0924957_0951684	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0951684_0968400	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0969168_0987152	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0987920_0994827	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_0994827_1003802	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1003802_1032564	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1032564_1042441	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1042441_1054353	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1054353_1076909	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1076909_1094693	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1095761_1101366	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1101366_1116648	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1116648_1125524	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1125524_1132197	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1132197_1155587	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1155587_1168967	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1168967_1179077	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1179077_1185284	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1185284_1214313	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1214313_1233732	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1233732_1245577	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1245577_1275574	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1275574_1287085	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1287085_1306738	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1306738_1336034	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1336034_1347646	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1347646_1377642	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1377642_1394226	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1394626_1408673	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1409408_1420352	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1420352_1439471	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1439471_1465464	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1465464_1478343	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1479010_1496761	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1496761_1521119	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1521119_1534966	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1534966_1558390	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1558390_1574139	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1574139_1582180	manual	reference_mismatch		decided=20261226
+E_cGvcUsyaI_1582180_1609074	manual	reference_mismatch		decided=20261226
+F8QY8oPtM-Y_0085691_0108380	auto	language_mismatch	zh-TW	ref_tokens=85 qwen_err=0.541 qwen_len=1.082 whisper_err=0.482 whisper_len=1.047 models_diff=0.457 verbatim_cov=0.459 taigi_marks=0 hakka_marks=0 dialect_marks=1 lid_chinese=1
+F8QY8oPtM-Y_0177549_0195233	auto	language_mismatch	zh-TW	ref_tokens=78 qwen_err=0 qwen_len=1 whisper_err=0.038 whisper_len=0.974 models_diff=0.038 verbatim_cov=1 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0195967_0208747	auto	language_mismatch	zh-TW	ref_tokens=60 qwen_err=0 qwen_len=1 whisper_err=0 whisper_len=1 models_diff=0 verbatim_cov=1 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0214319_0220859	auto	language_mismatch	zh-TW	ref_tokens=40 qwen_err=0.05 qwen_len=1.025 whisper_err=0.25 whisper_len=0.9 models_diff=0.244 verbatim_cov=0.975 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0221560_0246184	auto	language_mismatch	zh-TW	ref_tokens=110 qwen_err=0.591 qwen_len=1.073 whisper_err=0.618 whisper_len=1.045 models_diff=0.441 verbatim_cov=0.364 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0246551_0269908	auto	language_mismatch	zh-TW	ref_tokens=102 qwen_err=0.069 qwen_len=1.049 whisper_err=0.039 whisper_len=1.02 models_diff=0.028 verbatim_cov=0.98 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0298303_0323061	auto	language_mismatch	zh-TW	ref_tokens=106 qwen_err=0.038 qwen_len=1.019 whisper_err=0.028 whisper_len=1.009 models_diff=0.009 verbatim_cov=0.962 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0353892_0367472	auto	language_mismatch	zh-TW	ref_tokens=62 qwen_err=0.016 qwen_len=1.016 whisper_err=0 whisper_len=1 models_diff=0.016 verbatim_cov=1 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0416554_0436441	auto	language_mismatch	zh-TW	ref_tokens=103 qwen_err=0.107 qwen_len=0.971 whisper_err=0.087 whisper_len=0.99 models_diff=0.098 verbatim_cov=0.845 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0504376_0521960	auto	language_mismatch	zh-TW	ref_tokens=70 qwen_err=0.386 qwen_len=1.086 whisper_err=0.571 whisper_len=1.071 models_diff=0.408 verbatim_cov=0.486 taigi_marks=0 hakka_marks=0 dialect_marks=1 lid_chinese=1
+F8QY8oPtM-Y_0521960_0543815	auto	language_mismatch	zh-TW	ref_tokens=101 qwen_err=0.059 qwen_len=1.059 whisper_err=0.05 whisper_len=1.04 models_diff=0.028 verbatim_cov=0.97 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0568173_0574412	auto	language_mismatch	zh-TW	ref_tokens=34 qwen_err=0 qwen_len=1 whisper_err=0 whisper_len=1 models_diff=0 verbatim_cov=1 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0576147_0600271	auto	language_mismatch	zh-TW	ref_tokens=105 qwen_err=0.39 qwen_len=1.01 whisper_err=0.714 whisper_len=0.381 models_diff=0.679 verbatim_cov=0.495 taigi_marks=0 hakka_marks=0 dialect_marks=1 lid_chinese=1
+F8QY8oPtM-Y_0600271_0619290	auto	language_mismatch	zh-TW	ref_tokens=86 qwen_err=0.221 qwen_len=1.023 whisper_err=0.314 whisper_len=1.035 models_diff=0.292 verbatim_cov=0.767 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0619657_0641379	auto	language_mismatch	zh-TW	ref_tokens=82 qwen_err=0.585 qwen_len=1.11 whisper_err=0.622 whisper_len=0.451 models_diff=0.615 verbatim_cov=0.427 taigi_marks=1 hakka_marks=0 dialect_marks=1 lid_chinese=1
+F8QY8oPtM-Y_0641746_0658596	auto	language_mismatch	zh-TW	ref_tokens=78 qwen_err=0.115 qwen_len=1.026 whisper_err=0.103 whisper_len=1.026 models_diff=0.062 verbatim_cov=0.91 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0687358_0708146	auto	language_mismatch	zh-TW	ref_tokens=91 qwen_err=0.11 qwen_len=1.033 whisper_err=0.066 whisper_len=1.011 models_diff=0.096 verbatim_cov=0.923 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0712717_0724062	auto	language_mismatch	zh-TW	ref_tokens=55 qwen_err=0.109 qwen_len=1.055 whisper_err=0.018 whisper_len=1.018 models_diff=0.086 verbatim_cov=0.964 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0724295_0743281	auto	language_mismatch	zh-TW	ref_tokens=81 qwen_err=0.222 qwen_len=1.16 whisper_err=0.123 whisper_len=1.123 models_diff=0.085 verbatim_cov=0.963 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
+F8QY8oPtM-Y_0745183_0750822	auto	language_mismatch	zh-TW	ref_tokens=26 qwen_err=0.538 qwen_len=1 whisper_err=0.615 whisper_len=1 models_diff=0.615 verbatim_cov=0.308 taigi_marks=0 hakka_marks=0 dialect_marks=1 lid_chinese=1
 KRKnBpB00UU_0090588_0104803	auto	language_mismatch	zh-TW	ref_tokens=45 qwen_err=0.578 qwen_len=1.111 taigi_err=0.222 taigi_len=1.022 whisper_err=0.4 whisper_len=1.044 models_diff=0.6 verbatim_cov=0.644 taigi_marks=1 hakka_marks=0 dialect_marks=1 lid_chinese=1
 KRKnBpB00UU_0122487_0127525	auto	language_mismatch	zh-TW	ref_tokens=21 qwen_err=0.286 qwen_len=0.905 taigi_err=0.238 taigi_len=0.905 whisper_err=0.333 whisper_len=1 models_diff=0.333 verbatim_cov=0.619 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
 KRKnBpB00UU_0608272_0616213	auto	language_mismatch	zh-TW	ref_tokens=53 qwen_err=0.528 qwen_len=0.811 taigi_err=0.396 taigi_len=0.811 whisper_err=0.547 whisper_len=0.887 models_diff=0.255 verbatim_cov=0.34 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
@@ -243,6 +290,25 @@ qn6eBu5p8zk_0715581_0733499	auto	language_mismatch	zh-TW	ref_tokens=78 qwen_err=
 qn6eBu5p8zk_0733866_0756222	auto	repeated_cue		repeated_cues=2
 qn6eBu5p8zk_0800032_0805671	auto	language_mismatch	zh-TW	ref_tokens=25 qwen_err=0.08 qwen_len=1 whisper_err=0.16 whisper_len=0.96 models_diff=0.08 verbatim_cov=0.92 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
 qn6eBu5p8zk_0805671_0835601	auto	language_mismatch	zh-TW	ref_tokens=120 qwen_err=0.175 qwen_len=1.017 whisper_err=0.217 whisper_len=0.9 models_diff=0.197 verbatim_cov=0.8 taigi_marks=0 hakka_marks=0 dialect_marks=1 lid_chinese=1
+tbV6UGvVApQ_0156470_0172244	auto	boundary_mismatch		head_del=0 head_ins=0 tail_del=3 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_0172284_0199566	auto	boundary_mismatch		head_del=0 head_ins=3 tail_del=4 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_0199606_0229080	auto	boundary_mismatch		head_del=0 head_ins=4 tail_del=0 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_0388280_0404071	auto	boundary_mismatch		head_del=0 head_ins=0 tail_del=4 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_0404111_0427318	auto	boundary_mismatch		head_del=0 head_ins=4 tail_del=3 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_0427358_0443960	auto	boundary_mismatch		head_del=0 head_ins=3 tail_del=0 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_0839394_0850348	auto	boundary_mismatch		head_del=0 head_ins=0 tail_del=3 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_0850388_0878960	auto	boundary_mismatch		head_del=0 head_ins=3 tail_del=0 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_0888554_0910636	auto	boundary_mismatch		head_del=0 head_ins=0 tail_del=0 tail_ins=2 head_touch=1 tail_touch=1
+tbV6UGvVApQ_0910676_0929115	auto	boundary_mismatch		head_del=2 head_ins=0 tail_del=0 tail_ins=1 head_touch=1 tail_touch=1
+tbV6UGvVApQ_0993386_1010085	auto	boundary_mismatch		head_del=1 head_ins=0 tail_del=3 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_1010125_1034960	auto	boundary_mismatch		head_del=0 head_ins=3 tail_del=0 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_1172000_1177575	auto	boundary_mismatch		head_del=0 head_ins=2 tail_del=0 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_1213517_1233434	auto	boundary_mismatch		head_del=0 head_ins=1 tail_del=3 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_1233474_1242078	auto	boundary_mismatch		head_del=0 head_ins=4 tail_del=0 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_1242118_1266548	auto	boundary_mismatch		head_del=1 head_ins=0 tail_del=0 tail_ins=4 head_touch=1 tail_touch=1
+tbV6UGvVApQ_1266588_1283641	auto	boundary_mismatch		head_del=4 head_ins=0 tail_del=0 tail_ins=0 head_touch=1 tail_touch=1
+tbV6UGvVApQ_1283681_1298833	auto	boundary_mismatch		head_del=0 head_ins=0 tail_del=0 tail_ins=2 head_touch=1 tail_touch=1
+tbV6UGvVApQ_1459412_1486135	auto	boundary_mismatch		head_del=0 head_ins=3 tail_del=1 tail_ins=0 head_touch=1 tail_touch=1
 vGs003-AZZ0_0058054_0081544	auto	language_mismatch	zh-TW	ref_tokens=72 qwen_err=0.722 qwen_len=1.208 whisper_err=0.403 whisper_len=0.944 models_diff=0.471 verbatim_cov=0.556 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1
 vGs003-AZZ0_0096659_0111974	auto	language_mismatch	zh-TW	ref_tokens=55 qwen_err=0.6 qwen_len=1.236 whisper_err=0.345 whisper_len=1.164 models_diff=0.456 verbatim_cov=0.782 taigi_marks=0 hakka_marks=1 dialect_marks=1 lid_chinese=1
 vGs003-AZZ0_0127657_0148611	auto	language_mismatch	zh-TW	ref_tokens=82 qwen_err=0.11 qwen_len=1.049 whisper_err=0.049 whisper_len=1.024 models_diff=0.105 verbatim_cov=0.976 taigi_marks=0 hakka_marks=0 dialect_marks=0 lid_chinese=1

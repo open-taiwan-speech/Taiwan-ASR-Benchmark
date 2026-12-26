@@ -15,8 +15,8 @@ TAIGI = "伊佮阮拢讲今仔日欲去菜市仔"  # the dialect characters Qwen
 HAKKA = "佢係講今晡日愛去市場嘅"  # Cantonese script, as Qwen writes for Hakka speech
 
 
-def seg(language: Language, reference: str = MANDARIN, repeated: int = 0) -> Segment:
-    return Segment(ID, language, reference, repeated)
+def seg(language: Language, reference: str = MANDARIN, repeated: int = 0, touching=(False, False)) -> Segment:
+    return Segment(ID, language, reference, repeated, touching)
 
 
 def heard(whisper: str, qwen: str, lid: str = "Chinese", taigi: str = "") -> Heard:
@@ -93,6 +93,56 @@ def test_mandarin_renderings_are_spared_the_error_rules(language):
     """Taigi and Hakka references render the speech in Mandarin; any model's rendering differs from them."""
     rendering = "完全不同的句子內容甲乙丙丁"
     assert verdict(seg(language), heard(rendering, HAKKA, lid="Cantonese", taigi=rendering)) is None
+
+
+LINE = "the committee approved the new budget after a long debate on tuesday and the mayor signed it"
+BOTH = (True, True)
+
+
+def test_caption_words_spoken_after_a_touching_cut_are_a_boundary_mismatch():
+    said = LINE.rsplit(" ", 2)[0]  # the last two words fall after the cut, into the next clip
+    entry = flag.flag(seg(Language.EN, LINE, touching=BOTH), heard(said, said, lid="English"))
+    assert entry.status == Status(Flag.BOUNDARY_MISMATCH, Review.AUTO)
+    assert entry.evidence == {
+        "head_del": 0,
+        "head_ins": 0,
+        "tail_del": 2,
+        "tail_ins": 0,
+        "head_touch": 1,
+        "tail_touch": 1,
+    }
+
+
+def test_the_previous_captions_words_at_a_touching_start_are_a_boundary_mismatch():
+    said = "signed it " + LINE
+    assert verdict(seg(Language.EN, LINE, touching=(True, False)), heard(said, said, lid="English")) == (
+        Flag.BOUNDARY_MISMATCH,
+        None,
+    )
+
+
+def test_mandarin_needs_three_characters_across_the_cut():
+    reference = MANDARIN + "然後一起回家"
+    two, three = reference[:-2], reference[:-3]
+    assert verdict(seg(Language.ZH_TW, reference, touching=BOTH), heard(two, two)) is None
+    assert verdict(seg(Language.ZH_TW, reference, touching=BOTH), heard(three, three)) == (Flag.BOUNDARY_MISMATCH, None)
+
+
+def test_a_cut_in_a_caption_pause_or_one_model_alone_raises_no_boundary_flag():
+    said = LINE.rsplit(" ", 2)[0]
+    assert verdict(seg(Language.EN, LINE, touching=(True, False)), heard(said, said, lid="English")) is None
+    assert verdict(seg(Language.EN, LINE, touching=BOTH), heard(said, LINE, lid="English")) is None
+
+
+@pytest.mark.parametrize("language", [Language.NAN_TW, Language.HAK_TW])
+def test_mandarin_renderings_get_no_boundary_flag(language):
+    """A rendering may drop or add a phrase at either end; its edges say nothing about the cut."""
+    rendering, said = (
+        seg(language, MANDARIN + "然後一起回家", touching=BOTH),
+        heard(MANDARIN, MANDARIN, lid="Cantonese"),
+    )
+    assert flag.boundary(rendering, said) is not None  # the same edges in a verbatim programme would be flagged
+    assert verdict(rendering, said) is None
 
 
 def test_segment_where_the_models_hear_almost_nothing_is_flagged():

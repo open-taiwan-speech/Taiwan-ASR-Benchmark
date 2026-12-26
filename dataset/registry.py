@@ -12,6 +12,8 @@ from pathlib import Path
 
 import yaml
 
+from dataset.captions import NO_SHIFT, Timing
+
 REGISTRY_PATH = Path(__file__).with_name("sources.yaml")
 
 _VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
@@ -64,6 +66,7 @@ class Source:
     terms_url: str | None
     license: str
     exclude: tuple[ExcludedSpan, ...]
+    caption_timing: Timing = NO_SHIFT
 
 
 @dataclass(frozen=True)
@@ -85,7 +88,9 @@ _REQUIRED = {
     "rights_holder",
     "license",
 }
-_OPTIONAL = {"episode", "rights_note", "terms_url", "exclude"}
+_OPTIONAL = {"episode", "rights_note", "terms_url", "exclude", "caption_timing"}
+_TIMING_KEYS = {"offset_ms", "drift_ms_per_min"}
+MAX_SHIFT_MS = 5_000  # a measured correction larger than this is a wrong caption track, not a timing error
 
 
 def load_registry(path: Path = REGISTRY_PATH) -> Registry:
@@ -118,7 +123,7 @@ def _parse_source(index: int, rec: object) -> Source:
         raise RegistryError(f"{where}: unknown keys {sorted(unknown)}")
     if missing := sorted(k for k in _REQUIRED if rec.get(k) in (None, "")):
         raise RegistryError(f"{where}: missing required {missing}")
-    for key in (_REQUIRED | _OPTIONAL) - {"publish_date", "exclude"}:
+    for key in (_REQUIRED | _OPTIONAL) - {"publish_date", "exclude", "caption_timing"}:
         value = rec.get(key)
         if value is not None and (not isinstance(value, str) or not value.strip()):
             raise RegistryError(f"{where}: '{key}' must be a non-empty string")
@@ -153,7 +158,17 @@ def _parse_source(index: int, rec: object) -> Source:
         terms_url=rec.get("terms_url"),
         license=rec["license"],
         exclude=tuple(_parse_span(where, span) for span in rec.get("exclude") or ()),
+        caption_timing=_parse_timing(where, rec["caption_timing"]) if "caption_timing" in rec else NO_SHIFT,
     )
+
+
+def _parse_timing(where: str, timing: object) -> Timing:
+    if not isinstance(timing, dict) or not timing or set(timing) - _TIMING_KEYS:
+        raise RegistryError(f"{where}: caption_timing takes offset_ms and drift_ms_per_min")
+    values = {k: timing.get(k, 0) for k in _TIMING_KEYS}
+    if not all(type(v) is int and abs(v) <= MAX_SHIFT_MS for v in values.values()):
+        raise RegistryError(f"{where}: caption_timing values must be whole milliseconds within {MAX_SHIFT_MS}")
+    return Timing(**values)
 
 
 def _parse_span(where: str, span: object) -> ExcludedSpan:

@@ -2,6 +2,7 @@ from collections import Counter
 
 import pytest
 
+from dataset.captions import NO_SHIFT, Timing
 from dataset.registry import Language, ReferenceType, RegistryError, load_registry, parse_registry
 
 RECORD = """\
@@ -89,3 +90,18 @@ def test_committed_registry_lists_the_37_draft_videos():
         expected = "mandarin_rendering" if s.language in ("nan-TW", "hak-TW") else "verbatim"
         assert s.reference_type == expected, s.video_id
         assert s.rights_holder, s.video_id
+
+
+def test_caption_timing_is_optional_and_parses_to_whole_milliseconds():
+    [plain] = parse_registry(registry()).sources
+    assert plain.caption_timing == NO_SHIFT
+    [shifted] = parse_registry(
+        registry(RECORD + "    caption_timing: {offset_ms: -70, drift_ms_per_min: -64}\n")
+    ).sources
+    assert shifted.caption_timing == Timing(-70, -64)
+
+
+@pytest.mark.parametrize("timing", ["{}", "{offset_ms: 0.5}", "{offset_ms: 9000}", "{lag: 100}", "900"])
+def test_malformed_caption_timing_is_rejected(timing):
+    with pytest.raises(RegistryError, match="caption_timing"):
+        parse_registry(registry(RECORD + f"    caption_timing: {timing}\n"))

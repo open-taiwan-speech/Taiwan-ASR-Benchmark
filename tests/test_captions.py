@@ -1,7 +1,7 @@
 # Every cue text in this file is invented for the tests. Never paste real caption lines here.
 import pytest
 
-from dataset.captions import CleanCue, Cue, Drop, Edit, Residue, clean_cues, clean_text, parse_vtt, residue
+from dataset.captions import CleanCue, Cue, Drop, Edit, Residue, Timing, clean_cues, clean_text, parse_vtt, residue
 
 VTT = """WEBVTT
 Kind: captions
@@ -122,3 +122,18 @@ def test_clean_cues_drops_cues_past_the_audio_and_inside_excluded_spans():
     out = clean_cues(cues, duration_ms=10_000, exclude=[(1500, 4500)])
     assert [c.drop for c in out] == [None, Drop.EXCLUDED_SPAN, None, Drop.BEYOND_MEDIA]
     assert out[0] == CleanCue(0, 2000, "甲", "甲", None, frozenset())
+
+
+def test_caption_timing_moves_cues_onto_the_speech_before_spans_and_duration_are_checked():
+    cues = [Cue(0, 2000, "甲"), Cue(2000, 4000, "乙"), Cue(8000, 9500, "丁")]
+    out = clean_cues(cues, duration_ms=10_000, exclude=[(2500, 3500)], timing=Timing(offset_ms=900))
+    assert [(c.start_ms, c.end_ms, c.drop) for c in out] == [
+        (900, 2900, None),
+        (2900, 4900, None),  # its midpoint moved out of the excluded span
+        (8900, 10_400, Drop.BEYOND_MEDIA),
+    ]
+
+
+def test_drifting_timing_grows_with_time_and_never_goes_below_zero():
+    timing = Timing(offset_ms=-70, drift_ms_per_min=-64)
+    assert [timing.speech_ms(t) for t in (0, 60_000, 600_000)] == [0, 59_866, 599_290]

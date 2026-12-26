@@ -117,6 +117,7 @@ PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5�
 - [ ] 實測驗證：`datasets.load_dataset` 能讀四個 config；每句都有 `source_video`、`start`、`end`、`rights_holder`、`reference_type`、`verification`
 - [ ] 一致性驗證：在另一個乾淨環境用重建腳本產生資料，逐句雜湊與 Hugging Face 上的版本 100% 相同；同一個模型在兩份資料上的分數差距在信賴區間內
 - [ ] 下架演練：從資料集移除單一節目的所有句子並升版本號，流程寫進 `dataset/README.md`
+- [x] 字幕時間校正（資料集 0.3.0，2026-12-26 owner 授權依試驗結果套用）：`F8QY8oPtM-Y`（早 910 ms）與 `CS9gbgFOjDI`（每分鐘漂移 64 ms）依量測值校正後重切。`nn7WZCnIeNg`（早 590 ms）在計分片段上沒有改善，`pX48VUVOTD4`（晚 280 ms）未在每種計數方式下通過，兩者維持原切點，並在 `sources.yaml` 註記時間可疑。方法見 `dataset/README.md`〈Caption timing〉，試驗設計與每個引擎的結果見 `research/06-caption-timing-trial.md`
 
 ### PR6 `feat/report-viewer`（依賴 PR2、PR3）
 - [ ] 檔案：`src/twasr/report/`
@@ -154,3 +155,4 @@ PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5�
 - 重建方式會隨影片下架而衰減，不同時間重建的人可能拿到不同的句子集合。
 - Qwen3-ASR 台語輸出是否為簡體、Taiwan Tongues 台語輸出型態，都還是推測，PR7 實跑才知道。
 - 瀏覽器播放本機音檔的行為未實測。
+- 除 `nn7WZCnIeNg` 與 `pX48VUVOTD4` 外，未校正的字幕軌與語音的偏移都在 250 ms 以內或無法量測（兩支英文節目）；250 ms 以下的偏移是否影響分數，只有一個對照（`KRKnBpB00UU` 移 200 ms 無可測變化）。

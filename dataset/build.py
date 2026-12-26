@@ -102,6 +102,7 @@ def build(registry: Registry, data_dir: Path, jobs: int, manifest_dir: Path | No
         cleaning_version=CLEANING_VERSION,
         subtitle_tracks={s.video_id: s.subtitle_track for s in registry.sources if s.video_id in prepared},
         rows=tuple(_row(s) for s in segments),
+        caption_timing={s.video_id: s.caption_timing for s in registry.sources if s.video_id in prepared},
     )
     write_manifest(data_dir / "rebuild_manifest", manifest)
     if manifest_dir and not failed:
@@ -118,7 +119,7 @@ def build(registry: Registry, data_dir: Path, jobs: int, manifest_dir: Path | No
 
 def verify(registry: Registry, manifest: Manifest, data_dir: Path, jobs: int) -> int:
     by_video = {s.video_id: s for s in registry.sources}
-    if problems := check_compatible(manifest, registry.version, {v: s.subtitle_track for v, s in by_video.items()}):
+    if problems := check_compatible(manifest, registry):
         print("manifest cannot be verified:\n  " + "\n  ".join(problems), file=sys.stderr)
         return 2
 
@@ -193,6 +194,7 @@ def _prepare(source: Source, data_dir: Path) -> Prepared:
         parse_vtt(fetched.subtitles.read_text(encoding="utf-8")),
         duration_ms=duration_ms,
         exclude=[(e.start_ms, e.end_ms) for e in source.exclude],
+        timing=source.caption_timing,
     )
     return Prepared(flac, duration_ms, cues, fetched.audio_format)
 

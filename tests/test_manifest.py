@@ -4,10 +4,10 @@ import re
 
 import pytest
 
-from dataset.captions import CLEANING_VERSION
+from dataset.captions import CLEANING_VERSION, Timing
 from dataset.manifest import MANIFEST_DIR, ROW_KEYS, Manifest, Row, check_compatible, compare, read_manifest
 from dataset.manifest import write_manifest as write
-from dataset.registry import Language, ReferenceType, load_registry
+from dataset.registry import Language, ReferenceType, load_registry, parse_registry
 from dataset.review import Flag, Review, Status, load_review
 from dataset.segments import Span, segment_id, text_sha256
 
@@ -82,7 +82,7 @@ def test_committed_manifest_matches_the_registry():
     registry = load_registry()
     manifest = read_manifest()
     by_video = {s.video_id: s for s in registry.sources}
-    assert check_compatible(manifest, registry.version, {v: s.subtitle_track for v, s in by_video.items()}) == []
+    assert check_compatible(manifest, registry) == []
     assert set(manifest.subtitle_tracks) == set(by_video)
     for r in manifest.rows:
         source = by_video[r.video_id]
@@ -99,9 +99,53 @@ def test_committed_manifest_carries_the_statuses_of_review_tsv():
     assert not stale, f"run `uv run python -m dataset.review` to copy review.tsv into the manifest: {stale[:5]}"
 
 
+# Whole episodes the owner left out of scoring, with the date of the decision. dataset/README.md gives the reason.
+OWNER_EXCLUDED = {"E_cGvcUsyaI": 20261226}  # Sustainable Footprints: captions rewritten, not verbatim
+
+
+def test_every_segment_of_an_episode_the_owner_excluded_has_a_manual_row():
+    review = load_review()
+    for video, decided in OWNER_EXCLUDED.items():
+        ids = [r.id for r in read_manifest().rows if r.video_id == video]
+        assert ids, f"{video} has no segments"
+        wrong = [i for i in ids if i not in review or review[i].status.review != Review.MANUAL]
+        assert not wrong, f"{video}: segments without the owner's manual row: {wrong[:5]}"
+        assert {review[i].evidence.get("decided") for i in ids} == {decided}
+
+
+def registry(version: str, track: str, timing: str = ""):
+    return parse_registry(f'''version: "{version}"
+sources:
+  - video_id: abcDEF12345
+    url: https://www.youtube.com/watch?v=abcDEF12345
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: {track}
+    channel: Example Channel
+    programme: Example Programme
+    genre: news
+    publish_date: 2026-01-02
+    rights_holder: Example Broadcaster
+    license: YouTube Standard License, all rights reserved
+{timing}''')
+
+
 def test_manifest_from_other_code_or_registry_is_refused():
     manifest = Manifest("0.0.1", "0", {"abcDEF12345": "zh", "zzzZZZ00000": "en"}, (row(0, 6000),))
-    problems = check_compatible(manifest, "0.0.2", {"abcDEF12345": "zh-TW"})
+    problems = check_compatible(manifest, registry("0.0.2", "zh-TW"))
     assert len(problems) == 4  # cleaning version, dataset version, unknown video, changed track
     fits = Manifest("0.0.1", CLEANING_VERSION, {"abcDEF12345": "zh"}, ())
-    assert check_compatible(fits, "0.0.1", {"abcDEF12345": "zh"}) == []
+    assert check_compatible(fits, registry("0.0.1", "zh")) == []
+
+
+def test_a_manifest_cut_with_other_caption_timing_is_refused_and_the_timing_round_trips(tmp_path):
+    corrected = registry("0.0.1", "zh", "    caption_timing: {offset_ms: 900}\n")
+    old = Manifest("0.0.1", CLEANING_VERSION, {"abcDEF12345": "zh"}, ())
+    assert check_compatible(old, corrected) == [
+        "abcDEF12345: manifest cut with caption timing Timing(offset_ms=0, drift_ms_per_min=0),"
+        " registry has Timing(offset_ms=900, drift_ms_per_min=0)"
+    ]
+    write(tmp_path, Manifest("0.0.1", CLEANING_VERSION, {"abcDEF12345": "zh"}, (), {"abcDEF12345": Timing(900)}))
+    assert check_compatible(read_manifest(tmp_path), corrected) == []
+    params = json.loads((tmp_path / "params.json").read_text(encoding="utf-8"))
+    assert params["videos"]["abcDEF12345"]["caption_timing"] == {"offset_ms": 900, "drift_ms_per_min": 0}
