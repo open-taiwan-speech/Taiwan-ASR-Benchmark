@@ -11,9 +11,10 @@ from typing import Any
 from adapters import registry
 
 SAMPLING_RATE = 16000
-ENGINE_SETTINGS = ("compute_type", "sampling_seed")
+ENGINE_SETTINGS = ("compute_type", "sampling_seed", "repetition_cleanup")
 """`compute_type` is the CTranslate2 dtype. `sampling_seed` reseeds CTranslate2 before every clip,
-so the temperature fallback samples the same way on every run and in any clip order."""
+so the temperature fallback samples the same way on every run and in any clip order.
+`repetition_cleanup = true` assembles the transcript as Taiwan Tongues' file API does (`file_api_text`)."""
 
 
 def transcribe_options(decoding: Mapping[str, Any], model_language: str) -> dict[str, Any]:
@@ -25,6 +26,19 @@ def transcribe_options(decoding: Mapping[str, Any], model_language: str) -> dict
 def join_segments(texts: Iterable[str]) -> str:
     """One transcript from faster-whisper's segments, without the space Whisper puts before each."""
     return "".join(texts).strip()
+
+
+def file_api_text(texts: Iterable[str]) -> str:
+    """One transcript as Taiwan Tongues' api/file_asr.py builds it, before its punctuation model.
+
+    Each segment is stripped, the vendor's own repetition.py collapses repetition loops and drops a segment
+    that repeats the one before it, and the segments are joined with nothing between them.
+    """
+    from adapters._taiwan_tongues.repetition import clean_segments
+
+    stripped = [text.replace("\r", " ").replace("\n", " ").strip() for text in texts]
+    _, kept, _ = clean_segments(stripped, stripped)
+    return "".join(kept)
 
 
 @functools.cache
@@ -56,7 +70,8 @@ def transcribe(audio_path: str, language: str) -> str:
     ctranslate2.set_random_seed(model.decoding["sampling_seed"])
     options = transcribe_options(model.decoding, model.model_language(language))
     segments, _ = whisper.transcribe(_audio(audio_path), **options)
-    return join_segments(segment.text for segment in segments)
+    texts = (segment.text for segment in segments)
+    return file_api_text(texts) if model.decoding.get("repetition_cleanup") else join_segments(texts)
 
 
 registry.preload(_engine)

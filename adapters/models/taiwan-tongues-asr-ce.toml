@@ -13,11 +13,12 @@ max_audio_s = 30
 long_form = "faster-whisper drops non-speech with Silero VAD, then decodes the remaining speech in 30 s windows, each conditioned on the previous window's text."
 no_hint_language = ""
 caveats = [
+    "Reference recipe. Decoding follows the vendor's evaluate_asr.py, the batch transcription and evaluation tool its README documents for inference (beam 5, VAD, condition on previous text, empty initial prompt, float16). Experiments with the same weights run beside it: taiwan-tongues-asr-ce-autodetect-nan-hak, taiwan-tongues-asr-ce-api and taiwan-tongues-asr-ce-notimestamps.",
     "Whisper large-v2 fine-tune in CTranslate2 format, by Taiwan's Ministry of Digital Affairs and Taiwan Mobile.",
-    "Decoding follows the vendor's evaluate_asr.py (beam 5, VAD, condition on previous text, empty initial prompt, float16) without its post-processing (phrase replacement, OpenCC s2tw, cn2an, punctuation removal).",
-    "The empty initial prompt is not a no-op in faster-whisper: it becomes a one-space previous-text prompt, as in the vendor recipe.",
-    "The vocabulary has no Taigi or Hakka language token, so Taigi and Hakka audio is decoded with the Mandarin token, as the vendor script does for every language.",
-    "With the hint withheld, language detection chose Mandarin for all 20 smoke clips, English included; English audio still came out in English.",
+    "evaluate_asr.py's post-processing (phrase replacement, OpenCC s2tw, cn2an, punctuation removal, lower-casing) is not applied. Applied to the 2026-12-26 preview output it raised every error rate, English WER by 3.3 points because it deletes apostrophes.",
+    "The empty initial prompt is not a no-op in faster-whisper: it becomes a one-space previous-text prompt, as in every vendor script that passes it.",
+    "There is no Taigi or Hakka language token: the vocabulary holds the 99 stock Whisper languages, and faster-whisper and transformers both reject nan and hak with an error. The nan and hak on the model card and in the README are example values of the training script's --language option, which fails on them too.",
+    "Language detection has collapsed onto Mandarin: sent no language, the model picked zh for all 732 Mandarin, all 371 Taigi, 496 of 497 Hakka and 579 of 583 English clips of the 2026-12-26 preview.",
     "Taigi and Hakka audio comes out as a Mandarin rendering in Traditional Han characters, not as Taigi or Hakka orthography (smoke run).",
     "Raw output has almost no punctuation and English is mostly lower-case: the fine-tune's training text appears normalised.",
     "Temperature fallback is faster-whisper's default; CTranslate2 is reseeded before every clip so sampled fallbacks repeat exactly. No smoke clip needed a fallback.",
@@ -47,17 +48,17 @@ model_language = "zh"
 [languages.nan-TW]
 support = "supported"
 model_language = "zh"
-note = "The card lists nan; there is no nan token, so the Mandarin token is used, as in the vendor script."
+note = "There is no nan token. zh is what every vendor inference path sends; sending no language, the vendor's advice in issue #8, gives the same output because the model then detects zh."
 
 [languages.hak-TW]
 support = "supported"
 model_language = "zh"
-note = "The card lists hak; there is no hak token, so the Mandarin token is used, as in the vendor script."
+note = "There is no hak token. zh is what every vendor inference path sends; sending no language, the vendor's advice in issue #8, detects zh for all but one Hakka clip."
 
 [languages.en]
 support = "supported"
 model_language = "en"
-note = "The vendor script passes zh for every language. On the five English smoke clips en and zh gave almost the same output; en is used because the card lists English."
+note = "Deviates from the vendor, whose every inference path sends zh for English too (api/file_asr.py turns en into zh). On the 546 scored English clips of the 2026-12-26 preview, zh gave WER 10.98% against 11.57% with en, a difference within the 95% interval (-0.47 to +1.65 points). Switch to zh at the next full rerun."
 
 [contamination]
 flag = "unknown"

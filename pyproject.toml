@@ -40,7 +40,7 @@ packages = ["src/twasr"]
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-extend-exclude = ["src/twasr/normalize/_openasr", "docs/reviews"]
+extend-exclude = ["src/twasr/normalize/_openasr", "adapters/_taiwan_tongues/repetition.py", "docs/reviews"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

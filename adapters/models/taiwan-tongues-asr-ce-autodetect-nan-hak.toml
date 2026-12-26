@@ -1,0 +1,68 @@
+name = "taiwan-tongues-asr-ce-autodetect-nan-hak"
+model_id = "adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0"
+revision = "377a5ad846a925b37caea7e4f3973181b76671d0"
+adapter = "adapters.faster_whisper"
+env = "hf"
+access = "open-weights"
+license = "Apache-2.0"
+license_note = "README metadata and LICENSE at this revision both say Apache-2.0. The companion -pretrained-v1.0 repo was relicensed from TRAIL v0.1 to Apache-2.0 on 2026-12-16."
+gated = false
+params_b = 1.55
+output_script = "Hant"
+max_audio_s = 30
+long_form = "faster-whisper drops non-speech with Silero VAD, then decodes the remaining speech in 30 s windows, each conditioned on the previous window's text."
+no_hint_language = ""
+caveats = [
+    "Experiment, not the reference recipe. The owner asked for a run that gives Taigi and Hakka clips their language. The model has no nan or hak token and faster-whisper rejects both codes, so the closest real thing is the vendor's own answer to how Taigi should be specified (issue #8, 2026-03-04): send no language and let the model detect one. Mandarin and English clips get zh and en, as in the reference.",
+    "Only difference from taiwan-tongues-asr-ce: Taigi and Hakka clips are sent language=None, so faster-whisper picks the most likely of the model's 99 language tokens from the first 30 s of speech and decodes with it.",
+    "What the model did with it, on the 2026-12-26 preview: it chose zh for all 371 Taigi and 496 of 497 Hakka clips, and ja for one Hakka clip that dataset review flags. The output equals the reference run's on 2182 of 2183 clips, and no default score changes.",
+    "Whisper large-v2 fine-tune in CTranslate2 format, by Taiwan's Ministry of Digital Affairs and Taiwan Mobile.",
+    "Decoding follows the vendor's evaluate_asr.py (beam 5, VAD, condition on previous text, empty initial prompt, float16) without its post-processing.",
+    "Taigi and Hakka audio comes out as a Mandarin rendering in Traditional Han characters, not as Taigi or Hakka orthography.",
+    "Training data for the released model is undisclosed.",
+]
+
+[decoding]
+compute_type = "float16"
+sampling_seed = 0
+task = "transcribe"
+beam_size = 5
+best_of = 5
+temperature = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+compression_ratio_threshold = 2.4
+log_prob_threshold = -1.0
+no_speech_threshold = 0.6
+condition_on_previous_text = true
+initial_prompt = ""
+without_timestamps = false
+word_timestamps = false
+vad_filter = true
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh"
+
+[languages.nan-TW]
+support = "supported"
+model_language = ""
+note = "No language is sent: there is no nan token, and the vendor's advice for Taigi is language=None."
+
+[languages.hak-TW]
+support = "supported"
+model_language = ""
+note = "No language is sent: there is no hak token, and the vendor's advice for Taigi, which names Hakka too, is language=None."
+
+[languages.en]
+support = "supported"
+model_language = "en"
+note = "As in the reference, which sends en although every vendor inference path sends zh; see the reference entry for the measured difference."
+
+[contamination]
+flag = "unknown"
+basis = "The training corpus of the released model is undisclosed; the vendor says only that its published sample corpora were not used (docs/research/04-models.md section 3)."
+
+[[components]]
+kind = "git"
+source = "https://github.com/adi-gov-tw/Taiwan-Tongues-ASR-CE"
+revision = "c4b2c275ab46b2ba85cac9c3a54c1d11849ca4b0"
+purpose = "Vendor repository: evaluate_asr.py gives the decoding settings and issue #8 the language advice. Not installed or run."

@@ -78,6 +78,10 @@ Everything on that command line comes from the registry file, so `run.json` reco
 
 **Decoding policy.** Each model runs with its vendor's documented default recipe, the same for all four languages, with no prompt unless the vendor's recipe has one, one clip per call, deterministic where the model allows it. Adapters return the model's raw text: no script conversion and no normalisation, which belong to `twasr score`.
 
+**A language code on a model card is not proof the model accepts it.** Taiwan Tongues' card and README list `nan` and `hak`, but only as example values of the training script's `--language` option. The released vocabulary holds the 99 stock Whisper language tokens, and faster-whisper and transformers both reject `nan` and `hak` with an error. Check the tokenizer and the vendor's own inference code before you map a language, and say in the entry's `note` what is sent instead and why.
+
+**Experiments.** An entry whose name extends another's, such as `taiwan-tongues-asr-ce-api`, runs the same weights another way, to answer a question about the reference entry's recipe. Its first caveat starts with "Experiment, not the reference recipe" and says why it exists, and its runs say so in their notes.
+
 **Smoke verdicts** say whether the setup works, not how accurate the model is. Each comes from five clips, compared with broadcaster captions that no human has verified: `sensible` when the median clip's error rate is at most 0.6, `poor` up to 0.9, `garbage` beyond that (unrelated text, repetition loops or the wrong language), and `empty` when nothing came out. For Taigi and Hakka the references are Mandarin renderings, so even a good model sits well above zero. A smoke run is not a benchmark result.
 
 ## Environments

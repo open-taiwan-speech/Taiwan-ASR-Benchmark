@@ -1,0 +1,70 @@
+name = "taiwan-tongues-asr-ce-api"
+model_id = "adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0"
+revision = "377a5ad846a925b37caea7e4f3973181b76671d0"
+adapter = "adapters.faster_whisper"
+env = "hf"
+access = "open-weights"
+license = "Apache-2.0"
+license_note = "README metadata and LICENSE at this revision both say Apache-2.0. The companion -pretrained-v1.0 repo was relicensed from TRAIL v0.1 to Apache-2.0 on 2026-12-16."
+gated = false
+params_b = 1.55
+output_script = "Hant"
+max_audio_s = 30
+long_form = "faster-whisper drops non-speech with Silero VAD, then decodes the remaining speech in 30 s windows, each without the previous window's text, as the vendor's file API does."
+no_hint_language = ""
+caveats = [
+    "Experiment, not the reference recipe. Same weights as taiwan-tongues-asr-ce, run the way the vendor's deployed file API (api/file_asr.py) runs them rather than its batch tool evaluate_asr.py, to show what the vendor's other shipped inference path scores.",
+    "Three differences from the reference, all taken from api/file_asr.py: every language is sent as zh, English included (the API turns any code other than zh or id into zh); condition_on_previous_text is false (the vendor's 2026-12-18 fix for repetition loops on long audio, issue #25); and each transcript goes through the vendor's repetition.py, which collapses a phrase repeated many times in a row and drops a segment that repeats the one before it.",
+    "On the 2026-12-26 preview the output differs from the reference run's on 9 of 732 Mandarin, 14 of 371 Taigi and 14 of 497 Hakka clips (33 shortened by the repetition cleanup, 4 differing only in spaces at segment joins), and on 353 of 583 English clips, mostly from zh in place of en.",
+    "As in the API, each segment is stripped and the segments are joined with nothing between them, so an English clip decoded in more than one segment loses the space at each join.",
+    "The API's last step, the zhpr punctuation model, is not run: it needs transformers older than 5. On Han text it adds punctuation, which the scorer removes; on English it rebuilds each segment from BERT word pieces, which may change spacing. Its effect was not measured.",
+    "Whisper large-v2 fine-tune in CTranslate2 format, by Taiwan's Ministry of Digital Affairs and Taiwan Mobile.",
+    "Taigi and Hakka audio comes out as a Mandarin rendering in Traditional Han characters, not as Taigi or Hakka orthography.",
+    "Training data for the released model is undisclosed.",
+]
+
+[decoding]
+compute_type = "float16"
+sampling_seed = 0
+repetition_cleanup = true
+task = "transcribe"
+beam_size = 5
+best_of = 5
+temperature = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+compression_ratio_threshold = 2.4
+log_prob_threshold = -1.0
+no_speech_threshold = 0.6
+condition_on_previous_text = false
+initial_prompt = ""
+without_timestamps = false
+word_timestamps = false
+vad_filter = true
+
+[languages.zh-TW]
+support = "supported"
+model_language = "zh"
+
+[languages.nan-TW]
+support = "supported"
+model_language = "zh"
+note = "The vendor's file API sends zh for every language. The model has no nan token."
+
+[languages.hak-TW]
+support = "supported"
+model_language = "zh"
+note = "The vendor's file API sends zh for every language. The model has no hak token."
+
+[languages.en]
+support = "supported"
+model_language = "zh"
+note = "The vendor's file API turns en into zh, so English is decoded with the Mandarin token here."
+
+[contamination]
+flag = "unknown"
+basis = "The training corpus of the released model is undisclosed; the vendor says only that its published sample corpora were not used (docs/research/04-models.md section 3)."
+
+[[components]]
+kind = "git"
+source = "https://github.com/adi-gov-tw/Taiwan-Tongues-ASR-CE"
+revision = "c4b2c275ab46b2ba85cac9c3a54c1d11849ca4b0"
+purpose = "Vendor file API (api/file_asr.py) whose settings this entry follows. Its api/repetition.py is copied unchanged into adapters/_taiwan_tongues/."
