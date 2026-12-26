@@ -61,6 +61,8 @@ note = "The vendor script passes zh for every language. On the five English smok
 [provenance]
 source_url = "https://huggingface.co/adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0"
 released = "unknown"
+released_about = "2025-10"
+released_about_basis = "The maker states no date. The Hub repo was created on 2025-10-01 and its model card and licence were added on 2025-10-03."
 revision_date = "2025-10-01T08:35:22Z"
 revision_source = "https://huggingface.co/adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0/commit/d7f1af144a6ff842e8ace2333077e2a5aac98380"
 weight_files = ["model.bin"]

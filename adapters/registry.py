@@ -544,7 +544,14 @@ def _api_problems(api: dict) -> list[str]:
 
 UNKNOWN = "unknown"
 _PROVENANCE = {"source_url": str, "released": str}
-_PROVENANCE_OPTIONAL = {"released_source": str, "paper_url": str, "code_url": str, "note": str}
+_PROVENANCE_OPTIONAL = {
+    "released_source": str,
+    "released_about": str,
+    "released_about_basis": str,
+    "paper_url": str,
+    "code_url": str,
+    "note": str,
+}
 _PROVENANCE_WEIGHTS = {
     "revision_date": str,
     "revision_source": str,
@@ -568,6 +575,11 @@ def _provenance_problems(provenance: dict, open_weights: bool) -> list[str]:
     if released == UNKNOWN:
         if "released_source" in provenance or not provenance.get("note"):
             problems.append("an unknown 'provenance.released' has no released_source, and a note says what was checked")
+        about = provenance.get("released_about")
+        if about is not None and not (_calendar(about, "%Y-%m") and provenance.get("released_about_basis")):
+            problems.append("'provenance.released_about' is a month, YYYY-MM, with released_about_basis saying why")
+    elif "released_about" in provenance or "released_about_basis" in provenance:
+        problems.append("'provenance.released_about' is an estimate, only for an unknown 'provenance.released'")
     elif not _calendar(released, "%Y-%m-%d", "%Y-%m"):
         problems.append(f"'provenance.released' must be YYYY-MM-DD, YYYY-MM or {UNKNOWN!r}, got {released!r}")
     elif "released_source" not in provenance:

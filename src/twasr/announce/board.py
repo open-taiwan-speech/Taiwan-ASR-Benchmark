@@ -70,6 +70,7 @@ class Entry:
     # language -> episode -> (errors, reference length), from the payload's anatomy
     episodes: dict[str, dict[str, tuple[int, int]]] = field(default_factory=dict)
     released: str | None = None  # public release date, YYYY-MM-DD
+    released_about: str | None = None  # an estimated month, YYYY-MM, when the maker states no date
     revision_date: str | None = None  # date of the pinned revision's weights, UTC+8, YYYY-MM-DD
     source_url: str | None = None  # the model's page: Hugging Face, or the vendor's page for an API
     mismatch: str | None = None  # the registry's [domain_mismatch] basis: trained on another kind of speech

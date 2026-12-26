@@ -186,6 +186,7 @@ def make_board(
                 speed=speed.pop(run.get("engine") or run["name"], None) if run.get("access") != "api" else None,
                 episodes=episodes,
                 released=known["released"],
+                released_about=known["released_about"],
                 revision_date=known["revision_date"],
                 source_url=known["source_url"],
                 date=str(run["date"])[:10] if run.get("date") else None,
@@ -295,7 +296,7 @@ def provenance(run: dict[str, Any], record: dict[str, Any]) -> tuple[dict[str, s
     """
     table = run["provenance"] if "provenance" in run else record.get("provenance")
     table = table or {}
-    known: dict[str, str | None] = {"released": None, "revision_date": None, "source_url": None}
+    known: dict[str, str | None] = {"released": None, "released_about": None, "revision_date": None, "source_url": None}
     problems = []
     released = table.get("released")
     if released is not None and released != UNKNOWN:
@@ -304,6 +305,9 @@ def provenance(run: dict[str, Any], record: dict[str, Any]) -> tuple[dict[str, s
             known["released"] = text
         else:
             problems.append(f"provenance released {released!r} is not YYYY-MM-DD, YYYY-MM or unknown; shown as —")
+    about = table.get("released_about")  # an estimate of the month, for a model whose maker states no date
+    if known["released"] is None and isinstance(about, str) and re.fullmatch(r"\d{4}-\d{2}", about):
+        known["released_about"] = about
     revision = table.get("revision_date")
     if revision is not None and revision != UNKNOWN:
         moment = revision
