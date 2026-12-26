@@ -8,6 +8,7 @@ import pytest
 
 from twasr.cli import main
 from twasr.contract import SUPPORTED_KEYWORDS, check, schema
+from twasr.data import manifest_revision
 from twasr.normalize import __version__ as normaliser_version
 from twasr.score import LanguageSummary
 
@@ -219,7 +220,7 @@ def test_manifest_limits_scoring_to_the_clips_the_run_used(data, tmp_path, capsy
     assert [r["language"] for r in summary["languages"]] == ["zh-TW"]
     zh = row(summary, "zh-TW")
     assert (zh["utterances"], zh["missing_predictions"], zh["error_rate"]) == (2, 0, 1 / 8)
-    assert summary["dataset"] == {
+    assert {key: value for key, value in summary["dataset"].items() if key != "rebuild_manifest"} == {
         "version": None,
         "scope": "manifest",
         "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
@@ -302,6 +303,15 @@ def test_differing_revision_labels_warn(tmp_path, capsys):
     assert score(run, "--dataset", data, "-o", tmp_path / "out") == 0
     assert summary_of(tmp_path / "out")["dataset"]["version"] == "0.2.0"
     assert "run.json says dataset revision 0.1.0 and the dataset says version 0.2.0" in capsys.readouterr().err
+
+
+def test_the_version_tag_of_the_hub_names_the_dataset_version(tmp_path, capsys):
+    data = write_dataset(tmp_path / "data", zh_segments(), version="0.2.0")
+    run = write_run(
+        tmp_path / "run", {f"z{n}": ZH for n in range(EPISODES)}, {**RUN_JSON, "dataset_revision": "v0.2.0"}
+    )
+    assert score(run, "--dataset", data, "-o", tmp_path / "out") == 0
+    assert "says dataset revision" not in capsys.readouterr().err
 
 
 def test_a_bare_predictions_file_is_scored_without_run_identity(data, tmp_path, capsys):
@@ -430,3 +440,145 @@ def test_summary_schema_holds_every_scorer_field_and_rejects_any_other():
     assert "unknown field 'languages[0].reference_text'" in check(
         {"languages": [{**entry, "reference_text": "x"}]}, "summary"
     )
+
+
+def write_rebuild_manifest(path, segments, version="0.2.0"):
+    """A rebuild manifest pinning `segments` as they are: a hash of each reference, never its text."""
+    path.mkdir(parents=True)
+    params = {"dataset_version": version, "audio": {"codec": "flac", "sample_rate": 16000, "channels": 1}}
+    (path / "params.json").write_text(json.dumps(params), encoding="utf-8")
+    rows = [
+        {
+            "id": s["id"],
+            "language": s["language"],
+            "reference_type": s["reference_type"],
+            "scored": s.get("scored", True),
+            "text_sha256": hashlib.sha256(s["text"].encode("utf-8")).hexdigest(),
+        }
+        for s in segments
+    ]
+    (path / "segments.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    return path
+
+
+def benchmark_segments():
+    return [*zh_segments(), segment("e0", "en", EN, "vidE")]
+
+
+def test_scores_on_the_benchmark_data_name_the_rebuild_manifest_revision(tmp_path, capsys):
+    data = write_dataset(tmp_path / "data", benchmark_segments())
+    # The manifest pins a Hakka segment this copy lacks: a partial rebuild is not a different dataset.
+    rebuild = write_rebuild_manifest(tmp_path / "rebuild", [*benchmark_segments(), segment("h0", "hak-TW", ZH, "v")])
+    run = write_run(tmp_path / "run", all_right())
+    assert score(run, "--dataset", data, "--rebuild-manifest", rebuild, "-o", tmp_path / "out") == 0
+    summary = summary_of(tmp_path / "out")
+    assert check(summary, "summary") == []
+    revision = manifest_revision(rebuild)
+    assert revision.name.startswith("v0.2.0-")
+    assert summary["dataset"]["rebuild_manifest"] == {
+        "revision": revision.name,
+        "sha256": revision.sha256,
+        "matches": True,
+        "differing": 0,
+    }
+    captured = capsys.readouterr()
+    assert f"Data: every clip in scope matches rebuild manifest {revision.name}" in captured.out
+    assert "NOT the benchmark's data" not in captured.out and "rebuild manifest" not in captured.err
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"text": ZH_ONE_WRONG},
+        {"reference_type": "mandarin_rendering"},
+        {"scored": False, "flag": "language_mismatch"},  # excluded from scoring, still in scope
+        {"id": "z99"},  # no row in the manifest
+    ],
+)
+def test_one_clip_that_differs_from_the_rebuild_manifest_is_loud_and_still_scored(tmp_path, capsys, change):
+    rebuild = write_rebuild_manifest(tmp_path / "rebuild", benchmark_segments())
+    changed = [{**benchmark_segments()[0], **change}, *benchmark_segments()[1:]]
+    data = write_dataset(tmp_path / "data", changed)
+    run = write_run(tmp_path / "run", {s["id"]: s["text"] for s in changed})
+    assert score(run, "--dataset", data, "--rebuild-manifest", rebuild, "-o", tmp_path / "out") == 0
+    summary = summary_of(tmp_path / "out")
+    assert check(summary, "summary") == []
+    name = manifest_revision(rebuild).name
+    identity = summary["dataset"]["rebuild_manifest"]
+    assert (identity["revision"], identity["matches"], identity["differing"]) == (name, False, 1)
+    assert [r["error_rate"] for r in summary["languages"]] == [0] * len(summary["languages"])
+    captured = capsys.readouterr()
+    assert (
+        f"NOT the benchmark's data: 1 of 7 clips in scope differ from rebuild manifest {name},"
+        " so these are not benchmark scores." in captured.out
+    )
+    assert f"WARNING: 1 of 7 clips in scope differ from rebuild manifest {name}" in captured.err
+    for text in (ZH, ZH_ONE_WRONG, EN):
+        assert text not in captured.out + captured.err
+
+
+def test_the_version_comes_from_dataset_json_and_a_newer_one_suggests_updating_twasr(tmp_path, capsys):
+    rebuild = write_rebuild_manifest(tmp_path / "rebuild", benchmark_segments())
+    newer = [{**benchmark_segments()[0], "text": ZH_ONE_WRONG}, *benchmark_segments()[1:]]
+    data = write_dataset(tmp_path / "data", newer)
+    labels = {"dataset_version": "0.3.0", "revision": "v0.3.0-0123abcd", "rebuild_manifest_sha256": "0" * 64}
+    (data / "dataset.json").write_text(json.dumps(labels), encoding="utf-8")
+    run = write_run(tmp_path / "run", all_right())
+    assert score(run, "--dataset", data, "--rebuild-manifest", rebuild, "-o", tmp_path / "out") == 0
+    assert summary_of(tmp_path / "out")["dataset"]["version"] == "0.3.0"
+    assert "The data says it is version 0.3.0; if that is newer, update twasr." in capsys.readouterr().out
+
+
+def test_build_report_version_wins_over_dataset_json(tmp_path):
+    data = write_dataset(tmp_path / "data", benchmark_segments(), version="0.2.0-local")
+    (data / "dataset.json").write_text(json.dumps({"dataset_version": "0.2.0"}), encoding="utf-8")
+    run = write_run(tmp_path / "run", all_right())
+    score(run, "--dataset", data, "-o", tmp_path / "out")
+    assert summary_of(tmp_path / "out")["dataset"]["version"] == "0.2.0-local"
+
+
+@pytest.mark.parametrize("label", ["version", "revision"])
+def test_a_run_that_names_the_data_version_or_its_matching_revision_does_not_warn(tmp_path, capsys, label):
+    rebuild = write_rebuild_manifest(tmp_path / "rebuild", benchmark_segments())
+    data = write_dataset(tmp_path / "data", benchmark_segments())
+    (data / "dataset.json").write_text(json.dumps({"dataset_version": "0.2.0"}), encoding="utf-8")
+    named = "0.2.0" if label == "version" else manifest_revision(rebuild).name
+    run = write_run(tmp_path / "run", all_right(), {**RUN_JSON, "dataset_revision": named})
+    assert score(run, "--dataset", data, "--rebuild-manifest", rebuild, "-o", tmp_path / "out") == 0
+    assert "WARNING" not in capsys.readouterr().err
+
+
+def test_without_a_rebuild_manifest_the_summary_records_null_and_warns(data, tmp_path, capsys, monkeypatch):
+    import twasr.cli
+
+    monkeypatch.setattr(twasr.cli, "REBUILD_MANIFEST", None)
+    assert score(write_run(tmp_path / "run", all_right()), "--dataset", data, "-o", tmp_path / "out") == 0
+    summary = summary_of(tmp_path / "out")
+    assert summary["dataset"]["rebuild_manifest"] is None and check(summary, "summary") == []
+    captured = capsys.readouterr()
+    assert "Data: not checked, because this twasr has no rebuild manifest" in captured.out
+    assert "WARNING: no rebuild manifest" in captured.err
+
+
+def test_a_summary_written_before_the_rebuild_manifest_field_still_reads_and_compares(data, tmp_path, capsys):
+    a, b = scored(tmp_path, "a", data, all_right()), scored(tmp_path, "b", data, all_right())
+    for out in (a, b):
+        summary = summary_of(out)
+        del summary["dataset"]["rebuild_manifest"]
+        assert check(summary, "summary") == []
+        (out / "summary.public.json").write_text(json.dumps(summary), encoding="utf-8")
+    capsys.readouterr()
+    assert main(["compare", str(a), str(b)]) == 0
+    assert "difference +0.00 points" in capsys.readouterr().out
+
+
+def test_check_data_names_the_manifest_revision_and_what_dataset_json_says(tmp_path, capsys):
+    rebuild = write_rebuild_manifest(tmp_path / "rebuild", benchmark_segments())
+    data = write_dataset(tmp_path / "data", benchmark_segments())
+    name = manifest_revision(rebuild).name
+    labels = {"dataset_version": "0.2.0", "revision": name, "rebuild_manifest_sha256": "0" * 64}
+    (data / "dataset.json").write_text(json.dumps(labels), encoding="utf-8")
+    main(["check-data", str(data), "--rebuild-manifest", str(rebuild)])  # no audio here, so it fails on that
+    out = capsys.readouterr().out
+    assert f"Rebuild manifest {rebuild}: dataset version 0.2.0, revision {name}" in out
+    assert f"{data / 'dataset.json'}: dataset version 0.2.0, revision {name}" in out

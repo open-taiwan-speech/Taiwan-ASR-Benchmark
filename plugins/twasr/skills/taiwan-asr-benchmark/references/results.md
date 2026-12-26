@@ -29,7 +29,7 @@ Read `summary.public.json`. Every row must hold, or the number gets a label that
 | The scope is the whole dataset | `dataset.scope` is `dataset`, `dataset.include_excluded` is false | A subset, or the segments review excludes, is a different test |
 | Nothing is missing or failed | `complete` is true, and every row of `languages` has `missing_predictions` 0 and `failed_predictions` 0 | Both are scored as empty text, and either one sets `complete` to false. |
 | Every language was run | `not_run` is empty | A language with no run has no score. Say "not run". Never estimate one. |
-| The data is the benchmark's | `twasr check-data` passed, `dataset.version` equals the version it printed, `run.dataset_revision` agrees | Another copy of the data has other references |
+| The data is the benchmark's | `dataset.rebuild_manifest.matches` is true, and `dataset.rebuild_manifest.revision` is the revision `twasr check-data` printed and `run.dataset_revision` names | Another copy of the data has other references |
 | The normaliser matches | `normaliser_version` equals that of every score you compare with | Scores under different normaliser versions are not comparable, and `twasr compare` refuses them |
 | The run is what you meant | `run.model_id`, `run.model_revision`, `run.uses_language_hint`, `run.language_map` and `run.decoding` | The result describes this configuration and no other |
 | The numbers are plausible | Error rates and script fidelity resemble the smoke run's | A rate near or above 100% usually means broken plumbing, not a bad engine |

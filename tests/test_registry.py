@@ -83,6 +83,20 @@ def test_exclude_span_parses_to_milliseconds():
     assert (span.start_ms, span.end_ms, span.reason) == (62_345, 3_600_000, "sung_lyric")
 
 
+def test_withdrawn_record_is_kept_out_of_the_active_sources():
+    other = RECORD.replace("abcDEF12345", "xyzXYZ98765")
+    reg = parse_registry(registry(RECORD + other + "    withdrawn: 2026-12-20\n"))
+    assert [s.video_id for s in reg.sources] == ["abcDEF12345"]
+    [gone] = reg.withdrawn
+    assert (gone.video_id, gone.withdrawn.isoformat()) == ("xyzXYZ98765", "2026-12-20")
+
+
+@pytest.mark.parametrize("value", ["soon", "2026-13-01", "", "20261220"])
+def test_withdrawn_must_be_a_date(value):
+    with pytest.raises(RegistryError):
+        parse_registry(registry(RECORD + f"    withdrawn: {value}\n"))
+
+
 def test_committed_registry_lists_the_37_draft_videos():
     sources = load_registry().sources
     assert Counter(s.language for s in sources) == {"nan-TW": 10, "hak-TW": 9, "zh-TW": 10, "en": 8}

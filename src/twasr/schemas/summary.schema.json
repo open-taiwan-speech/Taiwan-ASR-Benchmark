@@ -50,7 +50,7 @@
       "additionalProperties": false,
       "properties": {
         "version": {
-          "description": "dataset_version from the dataset's build_report.json, or null when it has none.",
+          "description": "dataset_version from the dataset's build_report.json, else from its dataset.json, or null when it has neither.",
           "type": ["string", "null"]
         },
         "scope": {
@@ -69,6 +69,33 @@
         "include_excluded": {
           "description": "True when segments that dataset review leaves out were scored anyway (twasr score --include-excluded).",
           "type": "boolean"
+        },
+        "rebuild_manifest": {
+          "description": "The benchmark rebuild manifest the clips in scope were compared with, or null when twasr had none. Summaries written before twasr recorded it lack the field.",
+          "type": ["object", "null"],
+          "required": ["revision", "sha256", "matches", "differing"],
+          "additionalProperties": false,
+          "properties": {
+            "revision": {
+              "description": "The manifest's revision, v<dataset_version>-<first 8 hex of sha256>, such as v0.2.0-a1f2a846.",
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "description": "SHA-256 of the manifest's params.json and segments.jsonl, parsed.",
+              "type": "string",
+              "minLength": 64
+            },
+            "matches": {
+              "description": "True when every clip in scope, scored or excluded, has the manifest's language, reference hash, reference type and scoring status. Only then are the scores benchmark scores.",
+              "type": "boolean"
+            },
+            "differing": {
+              "description": "Clips in scope that are absent from the manifest or differ from their row.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },

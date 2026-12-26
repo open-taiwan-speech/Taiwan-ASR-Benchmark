@@ -8,7 +8,7 @@ from dataset.captions import CLEANING_VERSION, Timing
 from dataset.manifest import MANIFEST_DIR, ROW_KEYS, Manifest, Row, check_compatible, compare, read_manifest
 from dataset.manifest import write_manifest as write
 from dataset.registry import Language, ReferenceType, load_registry, parse_registry
-from dataset.review import Flag, Review, Status, load_review
+from dataset.review import Flag, Review, Status, load_review, status_for
 from dataset.segments import Span, segment_id, text_sha256
 
 HAN = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
@@ -94,8 +94,9 @@ def test_committed_manifest_matches_the_registry():
 def test_committed_manifest_carries_the_statuses_of_review_tsv():
     review = load_review()
     rows = {r.id: r for r in read_manifest().rows}
-    assert set(review) <= set(rows), "review.tsv names segments the manifest lacks"
-    stale = [i for i, r in rows.items() if r.status != (review[i].status if i in review else None)]
+    known = set(rows) | {r.video_id for r in rows.values()}
+    assert set(review) <= known, "review.tsv names segments or videos the manifest lacks"
+    stale = [i for i, r in rows.items() if r.status != status_for(review, i, r.video_id)]
     assert not stale, f"run `uv run python -m dataset.review` to copy review.tsv into the manifest: {stale[:5]}"
 
 

@@ -152,6 +152,26 @@ def read_rebuild_manifest(folder: Path) -> list[dict[str, Any]]:
     return _jsonl(folder / "segments.jsonl")
 
 
+@dataclass(frozen=True)
+class Revision:
+    """The identity of a rebuild manifest: its dataset version and a hash of everything it pins."""
+
+    version: str  # dataset_version in params.json
+    sha256: str  # of params.json and segments.jsonl, parsed, so line endings and layout do not count
+
+    @property
+    def name(self) -> str:
+        """The revision to cite, and the tag of the Hugging Face copy that matches it."""
+        return f"v{self.version}-{self.sha256[:8]}"
+
+
+def manifest_revision(folder: Path) -> Revision:
+    params = json.loads((folder / "params.json").read_text(encoding="utf-8"))
+    content = {"params": params, "segments": read_rebuild_manifest(folder)}
+    canonical = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return Revision(params["dataset_version"], hashlib.sha256(canonical.encode("utf-8")).hexdigest())
+
+
 def _outcome(record: dict[str, Any], row: dict[str, Any] | None, folder: Path, expected: AudioFormat) -> str:
     if row is None or not row["language"] == record["language"] == folder.name:
         return "extra"

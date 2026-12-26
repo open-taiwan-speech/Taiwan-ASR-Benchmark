@@ -85,7 +85,7 @@ Hugging Face 資料集的條件：
 - 各語言分開報告，不做跨語言總分。近似 95% 區間以「集」為區塊計算，比較兩個系統時另附符號翻轉檢定（見 `docs/scoring.md`）。
 - 每一句的 `reference_type` 欄位標明參考答案是 `verbatim` 還是 `mandarin_rendering`，之後加入台文／客語漢字逐字稿時不必改結構。
 - Normalization 九個步驟見 `research/03-methodology.md` 第 8 節，版本釘在 `twasr.normalize.__version__`，結果檔會記錄該版本。
-- 音檔：16 kHz 單聲道 FLAC，Parquet。片段 5–30 秒。原始文字照存，計分時才正規化。
+- 音檔：16 kHz 單聲道 FLAC，以 audio folder 形式上傳（`<config>/metadata.jsonl` 加 `<config>/audio/<id>.flac`），不轉 Parquet：下載後的資料夾與重建結果同一格式，twasr 可直接檢查與執行，FLAC 也能逐檔與重建比對雜湊。片段 5–30 秒。原始文字照存，計分時才正規化。
 
 ### 引擎介面
 
@@ -157,6 +157,13 @@ PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5�
 - [ ] 下架演練：從資料集移除單一節目的所有句子並升版本號，流程寫進 `dataset/README.md`
 - [x] 字幕時間校正（資料集 0.3.0，2026-12-26 owner 授權依試驗結果套用）：`F8QY8oPtM-Y`（早 910 ms）與 `CS9gbgFOjDI`（每分鐘漂移 64 ms）依量測值校正後重切。`nn7WZCnIeNg`（早 590 ms）在計分片段上沒有改善，`pX48VUVOTD4`（晚 280 ms）未在每種計數方式下通過，兩者維持原切點，並在 `sources.yaml` 註記時間可疑。方法見 `dataset/README.md`〈Caption timing〉，試驗設計與每個引擎的結果見 `research/06-caption-timing-trial.md`
 
+狀態（2026-12-26，`data/hf-upload`，待你審查）：
+- 已上傳到 private 的 `open-taiwan-speech/taiwan-asr-benchmark`：0.3.0 版 2,179 段、10.52 小時，tag `v0.3.0` 與 `v0.3.0-69c5a33c`；0.2.0 版（2,183 段）留在 tag `v0.2.0` 與 `v0.2.0-a1f2a846`。公開前已改寫 Hub 歷史：每版只剩一個 commit，資料卡都是目前的措辭，0.2.0 的資料卡標明已被 0.3.0 取代。另建 private 的 `open-taiwan-speech/taiwan-asr-benchmark-results`，只有 0.2.0 時的資料卡。上傳工具是 `dataset/push.py`，資料卡範本在 `dataset/card/`（不是 `dataset/card.md`）。
+- 2026-12-26 已在 private 狀態下開啟申請制（自動核准，API 讀回 `gated: auto`）。轉為公開由你操作，步驟見 `dataset/README.md` 的 Going live。
+- 「人工校對參考答案」已由 2026-12-25 的決定取代：參考答案是電視台字幕，不經人工校對；可疑片段由自動檢查排除。
+- 一致性：同一版 ffmpeg 從快取原始檔重建，2,183 個 FLAC 與四個 metadata 檔逐位元組相同（實測）。不同 ffmpeg 版本或重新下載的原始檔未實測。
+- 下架：`sources.yaml` 的 `withdrawn:` 加上 `dataset.push dataset --withdraw` 與 `dataset.push results --withdraw`，只在本機假 Hub 的測試中演練過。`dataset.push dataset --withdraw` 的壓縮歷史與重建 tag 已在真實 repo 上跑過一次（上述歷史改寫），刪除節目的部分沒有。
+
 ### PR6 `feat/report-viewer`（PR #17，已併入）
 - [x] 檔案：`src/twasr/report/`
 - [x] 變更：`twasr report` 產生單一 HTML：總表、逐句對齊（替換／插入／刪除上色）、本機音檔播放、依錯誤率排序與篩選；另有只含分數與圖表的 `--shareable`
@@ -188,7 +195,6 @@ PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5�
 ## 尚未證實
 
 - Hugging Face 上的資料未經權利人授權，可能被要求下架；屆時只剩重建方式可用。
-- 重建與下載兩種方式的音檔會有編碼差異，對分數的影響要在 PR5 實測。
 - 公開測試集被拿去訓練的程度。v1 沒有隱藏測試集，榜單會標示每個模型的訓練資料揭露情況。
 - 重建方式會隨影片下架而衰減，不同時間重建的人可能拿到不同的句子集合。
 - ~~Qwen3-ASR 台語輸出是否為簡體、Taiwan Tongues 台語輸出型態，都還是推測，PR7 實跑才知道。~~ 已證實（PR #14、#21）：Qwen3-ASR 給台語音檔會用簡體寫台語用字，Taiwan Tongues 的原始輸出是繁體、台語與客語都寫成華語轉寫。見 `docs/research/04-models.md` 第 9 節與 `docs/language-codes.md`；`uv run python -m adapters list` 的 `zh script` 欄也看得到。

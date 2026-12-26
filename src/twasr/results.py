@@ -28,6 +28,7 @@ from twasr.contract import (
     read_run,
     write_atomic,
 )
+from twasr.data import REBUILD_MANIFEST, manifest_revision, read_rebuild_manifest
 from twasr.drivers.runner import PREDICTIONS, RUN
 from twasr.normalize import __version__ as normaliser_version
 from twasr.score import (
@@ -61,7 +62,7 @@ class Reference:
 @dataclass(frozen=True)
 class Dataset:
     references: dict[str, Reference]
-    version: str | None  # dataset_version from build_report.json
+    version: str | None  # dataset_version from build_report.json, else from dataset.json
 
 
 @dataclass(frozen=True)
@@ -107,16 +108,26 @@ def read_dataset(directory: Path) -> Dataset:
         problems.append(f"{directory}: no segments in any <language>/metadata.jsonl")
     if problems:
         raise ContractError(problems)
-    return Dataset(references, _dataset_version(directory / "build_report.json"))
+    return Dataset(references, _dataset_version(directory))
 
 
-def score_run(run: Path, data: Path, manifest: Path | None = None, *, include_excluded: bool = False) -> Scored:
+def score_run(
+    run: Path,
+    data: Path,
+    manifest: Path | None = None,
+    *,
+    include_excluded: bool = False,
+    rebuild_manifest: Path | None = REBUILD_MANIFEST,
+) -> Scored:
     """Score a run directory, or a predictions file, against the dataset in `data`.
 
     The scope is every segment of the dataset, or only the ids of `manifest` when the run used a
     smaller one. A scope id with no prediction is scored as an empty hypothesis. A language with no
     prediction line at all is reported as not run and gets no score. Segments the dataset review
     leaves out are not scored unless `include_excluded`. A prediction id outside the scope is an error.
+
+    Every segment in scope, scored or not, is compared with `rebuild_manifest`, the folder that pins the
+    benchmark's references. A difference is recorded in the summary and never stops the scoring.
     """
     if run.is_dir():
         predictions_path, info = run / PREDICTIONS, read_run(run / RUN)
@@ -203,6 +214,7 @@ def score_run(run: Path, data: Path, manifest: Path | None = None, *, include_ex
             "manifest_sha256": None if manifest is None else _sha256(manifest),
             "clips": len(scope),
             "include_excluded": include_excluded,
+            "rebuild_manifest": _rebuild_identity(rebuild_manifest, references, scope),
         },
         "languages": languages,
         "not_run": [{"language": language, "clips": not_run[language]} for language in LANGUAGES if not_run[language]],
@@ -284,6 +296,29 @@ def _manifest_scope(manifest: Path, references: dict[str, Reference], data: Path
     return list(entries)
 
 
+def _rebuild_identity(folder: Path | None, references: dict[str, Reference], scope: list[str]) -> dict | None:
+    """The rebuild manifest's revision, and how many segments in scope differ from their row in it.
+
+    A segment matches when its row exists and agrees on language, reference hash, reference type and
+    scoring status, as `twasr check-data` compares them. A row with no segment in scope is no difference.
+    """
+    if folder is None:
+        return None
+    rows = {row["id"]: row for row in read_rebuild_manifest(folder)}
+    differing = sum(not _matches(references[clip_id], rows.get(clip_id)) for clip_id in scope)
+    revision = manifest_revision(folder)
+    return {"revision": revision.name, "sha256": revision.sha256, "matches": differing == 0, "differing": differing}
+
+
+def _matches(reference: Reference, row: dict[str, Any] | None) -> bool:
+    return row is not None and (row["language"], row["text_sha256"], row["reference_type"], row["scored"]) == (
+        reference.language,
+        hashlib.sha256(reference.text.encode("utf-8")).hexdigest(),
+        reference.reference_type,
+        reference.excluded is None,
+    )
+
+
 def _sha256(path: Path) -> str:
     return hashlib.sha256(read_bytes(path)).hexdigest()
 
@@ -305,10 +340,16 @@ def _group(key: tuple[str, str]) -> str:
     return f"{key[0]} ({key[1]})"
 
 
-def _dataset_version(path: Path) -> str | None:
-    report = _read_json(path) if path.exists() else None
-    version = report.get("dataset_version") if isinstance(report, dict) else None
-    return version if isinstance(version, str) else None
+def _dataset_version(directory: Path) -> str | None:
+    """dataset_version from build_report.json, which a build writes, else from dataset.json, which the
+    Hugging Face copy carries."""
+    for name in ("build_report.json", "dataset.json"):
+        path = directory / name
+        found = _read_json(path) if path.exists() else None
+        version = found.get("dataset_version") if isinstance(found, dict) else None
+        if isinstance(version, str):
+            return version
+    return None
 
 
 def _read_json(path: Path) -> Any:

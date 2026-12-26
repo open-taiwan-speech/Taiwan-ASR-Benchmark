@@ -216,7 +216,7 @@ twasr score runs/my-engine --dataset data -o scores/my-engine
 
 | File | Contents | Where it may go |
 | --- | --- | --- |
-| `summary.public.json` | Scores, counts, the `run.json` record, hashes of the predictions file and of the scored references, the normaliser version. No reference text, no hypothesis text, no alignments. | Anywhere. The leaderboard and `twasr compare` read it. [`summary.schema.json`](../src/twasr/schemas/summary.schema.json) defines it. |
+| `summary.public.json` | Scores, counts, the `run.json` record, hashes of the predictions file and of the scored references, the normaliser version, and the rebuild manifest revision the references match (`dataset.rebuild_manifest`). No reference text, no hypothesis text, no alignments. | Anywhere. The leaderboard and `twasr compare` read it. [`summary.schema.json`](../src/twasr/schemas/summary.schema.json) defines it. |
 | `private/utterances.private.jsonl` | One line per scored utterance: normalised reference and hypothesis, alignment, S, D, I and N. | Your machine only. A good engine's output is close to a copy of the broadcast, so never commit it, publish it, or attach it to an issue. |
 
 The `private/` folder holds a `.gitignore` that ignores everything in it, so `git add` skips the file even inside a repository. When you share results, copy `summary.public.json` alone.
@@ -234,7 +234,8 @@ The exit status is 0 when the results were written. Warnings go to standard erro
 | A language has no prediction line at all | Reports the language in `not_run` with no score, warns, and sets `complete` to false. |
 | A segment has `"scored": false` in the metadata | Leaves it out and counts it in `excluded` by its `flag`. `--include-excluded` scores it too, to show what the exclusions change. Metadata with no `scored` field is scored in full. |
 | The run covered part of the dataset, such as a 20-clip smoke test | Pass the manifest the run used with `--manifest`. Only its clips are in scope, and the summary records `"scope": "manifest"` and the manifest's hash. Without `--manifest`, the clips the run skipped count as missing. |
-| `dataset_revision` in `run.json` differs from `dataset_version` in the dataset's `build_report.json` | Warns. The labels are free text, so the id check in the first row is the check that refuses. |
+| A clip in scope differs from the rebuild manifest twasr ships: another reference, reference type or scoring status, or an id the manifest lacks | Scores anyway, records `dataset.rebuild_manifest.matches` false and the count in `differing`, and prints "NOT the benchmark's data" with a warning. A private subset may be scored on purpose; its numbers are not benchmark scores. |
+| `dataset_revision` in `run.json` names neither the dataset's version (`build_report.json`, or `dataset.json` in a download), written `0.3.0` or as the tag `v0.3.0`, nor the revision the references match | Warns. The labels are free text, so the id check in the first row is the check that refuses. |
 
 Each language row has `references_sha256`, a hash over the scored ids and their reference texts. Two results with the same value were scored on the same utterances with the same references. The interval block is the source video, which is one episode.
 

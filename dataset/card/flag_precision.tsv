@@ -1,0 +1,10 @@
+flags	language	spoken_language	flagged	read	real_problem	false_alarm	unclear	label_en	label_zh
+language_mismatch	hak-TW	zh-TW	160	59	49	8	2	Mandarin heard in a Hakka programme	客語節目中聽到華語
+language_mismatch	nan-TW	zh-TW	62	42	21	19	2	Mandarin heard in a Taigi programme	台語節目中聽到華語
+language_mismatch,reference_mismatch	zh-TW	*	20	20	18	2	0	Other speech or mismatched reference in 我們的島	我們的島的其他語言或對不上的參考答案
+language_mismatch	hak-TW	ja,ko	5	5	5	0	0	Japanese or Korean heard in a Hakka programme	客語節目中聽到日語或韓語
+reference_mismatch	en	*	34	17	17	0	0	English captions rewritten	英語字幕被改寫
+reference_mismatch	hak-TW	*	1	1	0	0	1	Reference does not follow the speech	參考答案與語音對不上
+repeated_cue	*	*	12	12	5	4	3	Repeated caption cue	重複的字幕
+markup	*	*	2	2	2	0	0	Text nobody said	沒人說出的文字
+boundary_mismatch	en	*	22	22	19	3	0	Words across the cut	字詞跨過切點

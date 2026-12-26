@@ -1,0 +1,29 @@
+extra_gated_heading: 申請使用 Taiwan ASR Benchmark / Request access to Taiwan ASR Benchmark
+extra_gated_description: 送出後自動核准。Access is granted automatically when you submit this form.
+extra_gated_button_content: 同意條款並送出 / Agree and request access
+extra_gated_prompt: >-
+  Taiwan ASR Benchmark ${dataset_version} 版是小型評測集：${clips} 個片段、${hours} 小時。
+  音檔與字幕取自公視（含 TaiwanPlus）與客家電視在 YouTube 公開的節目，每個片段都標明來源影片與時間。
+  本專案不主張、也不授予任何權利，沒有任何開放授權適用於這些內容。
+  申請即表示同意：只用於研究與評測；不用於訓練或調整任何模型；不再散布音檔、參考答案或模型辨識結果；
+  節目從本資料集移除或權利人要求時，刪除你的副本。
+  節目內容版權屬各電視台所有。權利人對本資料集如有任何疑問或要求，請來信 miblue119@gmail.com，將盡速處理。
+  發布者：Welly Lan，臺灣的個人 AI 語音工程師，自費進行，與任何受評模型的開發者沒有關係。
+  Taiwan ASR Benchmark ${dataset_version} is a small evaluation set: ${clips} clips, ${hours} hours.
+  Its audio and captions come from programmes that PTS (including TaiwanPlus) and Hakka TV published on
+  YouTube, and every clip names its source video and time. This project claims no rights in them and grants none, and no open licence applies to them. By requesting
+  access you agree to use the dataset only for research and evaluation; not to use it to train or tune
+  any model; not to redistribute the audio, the references or model transcripts; and to delete your copy
+  when a programme is removed from the dataset or a rights holder asks. Programme content belongs to
+  the respective broadcasters. Rights holders with any question or request about this dataset can write
+  to miblue119@gmail.com; requests are handled promptly.
+  Published by Welly Lan, an individual AI speech engineer in Taiwan, self-funded, with no relationship
+  with the maker of any model evaluated.
+extra_gated_fields:
+  姓名 Name: text
+  單位 Affiliation: text
+  用途 Intended use: text
+  我只將本資料用於研究與評測 I will use it only for research and evaluation: checkbox
+  我不會用它訓練或調整任何模型 I will not use it to train or tune any model: checkbox
+  我不會再散布音檔、參考答案或辨識結果 I will not redistribute the audio, references or transcripts: checkbox
+  節目從本資料集移除或權利人要求時，我會刪除副本 I will delete my copy when a programme is removed from the dataset or a rights holder asks: checkbox

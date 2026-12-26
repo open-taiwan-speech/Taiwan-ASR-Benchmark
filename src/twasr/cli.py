@@ -20,7 +20,7 @@ from twasr.contract import (
     write_atomic,
     write_manifest,
 )
-from twasr.data import OUTCOMES, REBUILD_MANIFEST, build_manifest, check_data
+from twasr.data import OUTCOMES, REBUILD_MANIFEST, build_manifest, check_data, manifest_revision
 from twasr.drivers import DriverError, Transcribe, command, openai_http, python
 from twasr.drivers.runner import PREDICTIONS, RUN, run_engine
 
@@ -97,10 +97,14 @@ def _check_data(args: argparse.Namespace) -> int:
     if rebuild_manifest is None:
         raise ContractError(["this twasr has no rebuild manifest; pass --rebuild-manifest"])
     result = check_data(args.data_dir, rebuild_manifest)
-    print(f"Rebuild manifest {rebuild_manifest}: dataset version {result.version}")
-    report = args.data_dir / "build_report.json"
-    if report.exists():
-        print(f"{report}: dataset version {json.loads(report.read_text(encoding='utf-8')).get('dataset_version')}")
+    revision = manifest_revision(rebuild_manifest).name
+    print(f"Rebuild manifest {rebuild_manifest}: dataset version {result.version}, revision {revision}")
+    for name in ("build_report.json", "dataset.json"):
+        path = args.data_dir / name
+        if path.exists():
+            labels = json.loads(path.read_text(encoding="utf-8"))
+            says = f"dataset version {labels.get('dataset_version')}"
+            print(f"{path}: {says}, revision {labels['revision']}" if "revision" in labels else f"{path}: {says}")
     print(f"\n{'language':<9}{'match':>7}{'scored':>8}{'missing':>9}  other problems")
     for language, counts in result.counts.items():
         other = ", ".join(f"{counts[outcome]} {outcome}" for outcome in OUTCOMES if counts[outcome]) or "none"
@@ -146,11 +150,18 @@ def _run(args: argparse.Namespace) -> int:
 def _score(args: argparse.Namespace) -> int:
     from twasr.results import score_run, write_scored
 
-    scored = score_run(args.run, args.dataset, args.manifest, include_excluded=args.include_excluded)
+    scored = score_run(
+        args.run,
+        args.dataset,
+        args.manifest,
+        include_excluded=args.include_excluded,
+        rebuild_manifest=args.rebuild_manifest or REBUILD_MANIFEST,
+    )
     public, private = write_scored(scored, args.out)
     summary = scored.summary
     print(_run_label(summary["run"]))
     print(_scope(summary["dataset"]))
+    print(_identity(summary["dataset"]))
     print(f"Normaliser {summary['normaliser_version']}. {CAPTIONS}")
     for row in summary["languages"]:
         print()
@@ -251,6 +262,22 @@ def _scope(dataset: dict) -> str:
     return f"Scope: every segment of the dataset, {dataset['clips']} clips (version {version})"
 
 
+def _identity(dataset: dict) -> str:
+    rebuild = dataset["rebuild_manifest"]
+    if rebuild is None:
+        return "Data: not checked, because this twasr has no rebuild manifest; pass --rebuild-manifest"
+    if rebuild["matches"]:
+        return f"Data: every clip in scope matches rebuild manifest {rebuild['revision']}"
+    line = (
+        f"NOT the benchmark's data: {rebuild['differing']} of {dataset['clips']} clips in scope differ from rebuild"
+        f" manifest {rebuild['revision']}, so these are not benchmark scores."
+    )
+    version = dataset["version"]
+    if version and not rebuild["revision"].startswith(f"v{version}-"):
+        line += f" The data says it is version {version}; if that is newer, update twasr."
+    return line
+
+
 def _language(row: dict, include_excluded: bool) -> list[str]:
     from twasr.score import MIN_CI_BLOCKS
 
@@ -308,10 +335,18 @@ def _score_warnings(summary: dict) -> list[str]:
     if summary["not_run"]:
         names = ", ".join(entry["language"] for entry in summary["not_run"])
         warnings.append(f"{names}: not in this run, so not scored")
-    run, version = summary["run"], summary["dataset"]["version"]
+    run, version, rebuild = summary["run"], summary["dataset"]["version"], summary["dataset"]["rebuild_manifest"]
+    if rebuild is None:
+        warnings.append("no rebuild manifest, so nothing shows that the references are the benchmark's")
+    elif not rebuild["matches"]:
+        warnings.append(
+            f"{rebuild['differing']} of {summary['dataset']['clips']} clips in scope differ from rebuild manifest"
+            f" {rebuild['revision']}; these are not benchmark scores. twasr check-data on the dataset lists them"
+        )
+    matching = rebuild["revision"] if rebuild and rebuild["matches"] else None
     if run is None:
         warnings.append("no run.json beside the predictions file, so the summary has no run identity")
-    elif run.get("dataset_revision") and version and run["dataset_revision"] != version:
+    elif run.get("dataset_revision") and version and run["dataset_revision"] not in (version, f"v{version}", matching):
         warnings.append(
             f"run.json says dataset revision {run['dataset_revision']} and the dataset says version {version}."
             " Every prediction id is in the dataset, but check that this is the data the run used"
@@ -529,6 +564,13 @@ def _parser() -> argparse.ArgumentParser:
         "--include-excluded",
         action="store_true",
         help="also score the segments that dataset review leaves out, to see what the exclusions change",
+    )
+    score.add_argument(
+        "--rebuild-manifest",
+        type=Path,
+        metavar="DIR",
+        help="folder with params.json and segments.jsonl to compare the references with (default:"
+        " dataset/rebuild_manifest of this twasr). A difference is recorded and warned about, never refused",
     )
     score.set_defaults(handler=_score)
 

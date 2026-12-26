@@ -20,19 +20,22 @@ The same segments reach users two ways. Ask the user which one to use. The downl
 
 ### Download from Hugging Face
 
-> Status: the dataset `open-taiwan-speech/taiwan-asr-benchmark` was not on the Hub yet when this skill was written, so these steps are untested. If the repository does not exist, tell the user and offer the rebuild.
+> The dataset `open-taiwan-speech/taiwan-asr-benchmark` stays private until its owner opens it. If its page says the repository does not exist, it is not open yet: tell the user and offer the rebuild.
 
-1. The user requests access at https://huggingface.co/datasets/open-taiwan-speech/taiwan-asr-benchmark with their name, affiliation and purpose, and accepts the terms: research and evaluation only, no redistribution, no training. Only the user can accept these terms, so never do it for them.
+1. The user requests access at https://huggingface.co/datasets/open-taiwan-speech/taiwan-asr-benchmark with their name, affiliation and intended use, and accepts the terms: research and evaluation only, no redistribution, no training or tuning of any model. Approval is automatic. Only the user can accept these terms, so never do it for them.
 2. The user logs in with `hf auth login`, or sets `HF_TOKEN` in the shell that started you. Never write the token into a file.
-3. Download into the checkout:
+3. Download the revision that matches the checkout. Its name is `v<version>-<hash>`, and the checkout prints it:
 
 	```bash
-	hf download open-taiwan-speech/taiwan-asr-benchmark --repo-type dataset --local-dir "$TWASR_HOME/data"
+	REVISION=$(uv run --project "$TWASR_HOME" python -c "from twasr.data import REBUILD_MANIFEST, manifest_revision; print(manifest_revision(REBUILD_MANIFEST).name)")
+	hf download open-taiwan-speech/taiwan-asr-benchmark --repo-type dataset --revision "$REVISION" --local-dir "$TWASR_HOME/data"
 	```
 
-4. Note the dataset commit for the summary. `hf download` prints the snapshot it fetched.
+	For one language only, add `--include "nan-TW/*" --include dataset.json` with the language wanted. If the revision does not exist on the Hub, the checkout is newer or older than the published data: update the checkout with `git pull` and try again, or offer the rebuild.
 
-twasr reads one layout: `<language>/metadata.jsonl` and `<language>/audio/<id>.flac` for each of `nan-TW`, `hak-TW`, `zh-TW` and `en`, as the rebuild writes it. If the download has another layout, such as Parquet files, stop and tell the user. Do not convert it yourself, because a conversion can change the references.
+4. Note the revision for the summary. The download's `dataset.json` names it, and `twasr run --dataset-revision "$REVISION"` records it in `run.json`.
+
+The download has the layout twasr reads, the one the rebuild writes: `<language>/metadata.jsonl` and `<language>/audio/<id>.flac` for each of `nan-TW`, `hak-TW`, `zh-TW` and `en`, with `dataset.json` beside them. If a download has another layout, such as Parquet files, stop and tell the user. Do not convert it yourself, because a conversion can change the references.
 
 ### Rebuild from the public broadcasts
 
@@ -54,10 +57,12 @@ uv run --project "$TWASR_HOME" twasr check-data "$TWASR_HOME/data"
 It hashes every reference and compares it, with the segment's id, language, reference type and scoring status, against the rebuild manifest committed in the checkout. It also checks that each audio file is there, in the format the manifest names. Then it prints per language how many segments match, are missing or have another problem. It prints ids and counts only, never reference text.
 
 - **Everything matches (exit 0).** This copy holds exactly the published references, however it was obtained. A download and a rebuild that both match fully hold the same references. That is how the two ways are shown to be the same data.
-- **Some segments are missing and nothing else is wrong (exit 1).** This is normal for a rebuild after a video went offline. The scores cover fewer segments; say how many.
+- **Some segments are missing and nothing else is wrong (exit 1).** This is normal for a rebuild after a video went offline, and for a download of some languages only. The scores cover fewer segments; say how many.
 - **Any segment differs, is extra, or has no audio or audio in another format (exit 2).** This copy is not the benchmark's data. Stop and tell the user.
 
-The two ways can still differ in the audio encoding. Scores of one engine on the two copies should agree within the interval, but nobody has measured that yet.
+The download's FLAC files are the bytes of the build it was uploaded from, encoded with the ffmpeg version its card names. A rebuild with the same ffmpeg version wrote the same bytes for every clip when the maintainers checked; another ffmpeg version may encode the same sound into other bytes, and how much that moves a score has not been measured.
+
+`twasr score` checks the scored references against the same rebuild manifest and records the revision they match in `summary.public.json` (`dataset.rebuild_manifest`). If it prints "NOT the benchmark's data", stop and tell the user: the numbers are not benchmark scores.
 
 ## Manifests
 

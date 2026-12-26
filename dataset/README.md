@@ -2,12 +2,12 @@
 
 This directory holds the source registry and the pipeline that turns 37 public-TV YouTube videos into benchmark segments. The same segments reach users two ways:
 
-- The gated Hugging Face dataset `open-taiwan-speech/taiwan-asr-benchmark` ships the cut audio and the references.
+- The Hugging Face dataset `open-taiwan-speech/taiwan-asr-benchmark` ships the cut audio and the references. It is private until the owner turns on gating and makes it visible ([Publish to Hugging Face](#publish-to-hugging-face)).
 - The public rebuild path below lets you cut the same segments yourself from the original links. The rebuild checks each segment against `rebuild_manifest/` and reports what it could not reproduce.
 
 | Path | Contents |
 | --- | --- |
-| `sources.yaml` | One record per source video: URL, language config, reference type, caption track, rights holder. The only home of rights information. |
+| `sources.yaml` | One record per source video: URL, language config, reference type, caption track, rights holder, and the date of a takedown. The only home of rights information. |
 | `registry.py` | Strict parser for `sources.yaml`. A record without a rights holder fails. |
 | `captions.py` | WebVTT parsing and reference cleaning. |
 | `segments.py` | Merging cues into segments, segment ids, reference hashes. |
@@ -15,11 +15,13 @@ This directory holds the source registry and the pipeline that turns 37 public-T
 | `manifest.py` | Reading, writing and checking the rebuild manifest. |
 | `build.py` | The command line: build, rebuild and verify. |
 | `review.tsv` | One row per doubtful segment: why it is doubtful and whether it is scored. The only file that decides which segments are scored. |
-| `review.py` | Parser for `review.tsv`. Copies its statuses into the manifest. |
+| `review.py` | Parser for `review.tsv`. Copies its statuses into the manifest, and into a data directory's metadata. |
 | `flag.py` | The automatic checks that write the `auto` rows of `review.tsv`. |
 | `timing.py` | Measures how far each caption track runs ahead of or behind its audio, and plans what correcting it would change. |
 | `timing_trial.py` | Cuts a trial of timing corrections beside the published dataset, pairs old and new segments that carry the same cues, and compares engine runs on the two cuts. |
 | `rebuild_manifest/` | Segment boundaries, reference hashes and review statuses. No caption text. |
+| `push.py` | Uploads the data and its card to Hugging Face, and the card of the results repository. |
+| `card/` | The two cards as templates, the gating form they share, and the measured precision of the flags. Numbers are filled from the data at upload time. |
 
 ## Rebuild the dataset from the original videos
 
@@ -41,6 +43,8 @@ You need [uv](https://docs.astral.sh/uv/), and `ffmpeg` and `ffprobe` on your `P
 
 The command downloads each video's original audio track and its manual caption track, cuts the segments listed in `rebuild_manifest/segments.jsonl`, rebuilds each reference, and compares its SHA-256 with the manifest. A segment whose hash differs is left out of your copy, so what you keep agrees with the Hugging Face dataset segment for segment.
 
+The audio matches byte for byte when ffmpeg is the same version. The Hugging Face copy was encoded with ffmpeg 4.4.2, which its card names. Rebuilding every segment from the cached originals with that version wrote the same bytes for all 2,183 FLAC files and the same four metadata files (measured 2026-12-26). Another ffmpeg version may encode the same sound into other bytes, and the YouTube originals themselves may change; neither was measured.
+
 The exit code is 0 when every segment matched, 1 when any segment is missing or mismatched, and 2 when the manifest does not fit the registry or the code (for example after a change to the cleaning rules without a new manifest). The report lists the ids of mismatched and missing segments, how many videos were retrieved, and the audio format chosen for each video.
 
 To resume after an interruption, run the same command again. Every step checks for its finished output first, so nothing is downloaded or cut twice, and leftover temporary files are discarded. A second build started on the same data directory stops at once, on Linux and macOS.
@@ -48,6 +52,8 @@ To resume after an interruption, run the same command again. Every step checks f
 A video that has been deleted or re-edited since the manifest was made shows up as missing or mismatched segments. Rebuilds made at different times can therefore hold different subsets. Quote the matched count from your report when you publish a score.
 
 To check a copy you already have, downloaded or rebuilt, run `uv run twasr check-data data`. It compares each segment's id, language, reference hash, reference type, scoring status and audio format with `rebuild_manifest/`, and prints ids and counts only. It exits 0 when every segment matches, 1 when some are only missing, and 2 when the copy is not the benchmark's data. An installed twasr carries the rebuild manifest of its own version; `--rebuild-manifest` names another.
+
+The manifest's revision names the data: `v<dataset version>-<first 8 hex digits of a SHA-256 over params.json and segments.jsonl>`, such as `v0.2.0-a1f2a846`. `twasr check-data` prints it. The Hugging Face copy carries it in `dataset.json` and as a tag. `twasr score` compares every clip it scores with the manifest and records the revision and whether they match in `summary.public.json`, so a score names the data it was computed on; it warns, and does not refuse, when they differ.
 
 ## Build a new manifest
 
@@ -77,6 +83,8 @@ data/
 	build_report.json
 	.lock                          held while a build runs
 ```
+
+A copy downloaded from Hugging Face has the same `<language>/` folders, and `dataset.json` with the revision in place of `cache/`, `rebuild_manifest/` and `build_report.json`.
 
 Each `<language>/` directory loads with `datasets.load_dataset("audiofolder", data_dir="data/nan-TW")`, which needs `datasets` with `torchcodec` installed. The records follow the schema in `docs/research/03-methodology.md` section 8.3 as far as captions allow. `text` is the cleaned reference and `text_raw` the caption text as published. `verification` is `caption_only`: no person has checked these references, and none will (see [What the references are](#what-the-references-are-and-what-the-checks-miss)). `language` is the programme's language config and never changes. `scored`, `flag`, `review` and `spoken_language` give the segment's review status (see [Which segments are scored](#which-segments-are-scored)).
 
@@ -148,13 +156,13 @@ Every segment stays in the dataset. A segment the checks find doubtful keeps its
 
 | Column | Meaning |
 | --- | --- |
-| `id` | Segment id |
+| `id` | Segment id, or the 11-character id of a video for a `manual` row that covers the whole video |
 | `review` | `auto`: a check raised the flag. `manual`: the owner flagged the segment by hand. `cleared`: the owner overrode the flag. |
 | `flag` | Why the segment is doubtful, from the closed list below |
 | `spoken_language` | The language heard, where a check names one that differs from the programme's |
 | `evidence` | The numbers the check read, as `name=value` pairs. Never caption text or transcripts. |
 
-A segment is scored when it has no row or its row says `cleared`. Metadata and the manifest carry `scored`, `flag`, `review` and `spoken_language` for every segment, null where there is no row.
+A segment is scored when it has no row or its row says `cleared`. A video row applies to every segment of that video with no row of its own; a segment's own row always wins, so one segment can still be cleared. Metadata and the manifest carry `scored`, `flag`, `review` and `spoken_language` for every segment, null where there is no row.
 
 | Flag | Meaning |
 | --- | --- |
@@ -164,11 +172,14 @@ A segment is scored when it has no row or its row says `cleared`. Metadata and t
 | `reference_mismatch` | The reference does not follow the speech: the models hear almost no speech where it has words, or, in 我們的島 and the English programmes, both models' transcripts are far from it, or the two models agree with each other and reproduce less than 60% of it word for word. |
 | `boundary_mismatch` | Words cross the cut: the clip holds words of the next or previous caption, or loses words of its own, at a cut where two cues touch. 我們的島 and English programmes only. |
 
-Nobody listens to the clips, so the flags are final unless the owner edits a row. To change one, edit its line in `review.tsv`: set `review` to `cleared` to score the segment again, or add a line with `review` set to `manual` to exclude one. To leave a whole episode out, give each of its segments a `manual` row with the date of the decision as evidence (`decided=20261226`), and add the video to `OWNER_EXCLUDED` in `tests/test_manifest.py`, which fails if any of its segments lacks that row. Then check the file and copy the statuses into the manifest:
+Nobody listens to the clips, so the flags are final unless the owner edits a row. To change one, edit its line in `review.tsv`: set `review` to `cleared` to score the segment again, or add a line with `review` set to `manual` to exclude one. To leave a whole episode out, give each of its segments a `manual` row with the date of the decision as evidence (`decided=20261226`), and add the video to `OWNER_EXCLUDED` in `tests/test_manifest.py`, which fails if any of its segments lacks that row. Then check the file and copy the statuses into the manifest and into your data directory's metadata. Audio is not touched:
 
 ```bash
-uv run python -m dataset.review
+uv run python -m dataset.review --data-dir data
+uv run twasr check-data data
 ```
+
+Commit `review.tsv` and `rebuild_manifest/` together. Once a version is on Hugging Face, a status change is a new version: bump `version` in `sources.yaml` and `dataset_version` in `rebuild_manifest/params.json`, then update the Hugging Face copy as [Publish to Hugging Face](#publish-to-hugging-face) describes. It uploads the changed `metadata.jsonl` files, the card and `dataset.json`, and no audio, and tags the new version.
 
 `dataset.flag` rewrites the `auto` rows from new transcripts and keeps every row the owner wrote:
 
@@ -215,6 +226,8 @@ Precision was measured by reading model transcripts, not by listening. A segment
 | `repeated_cue` | all | 12 | all, Whisper on both cues | 5 (said once) | 4 (said twice) | 3 |
 | `markup` | all | 2 | all | 2 | 0 | 0 |
 | `boundary_mismatch` | en | 22 | all, by word timestamps | 19 (all The Chain Maker) | 3 (all Sustainable Footprints, since excluded whole) | 0 |
+
+The dataset card takes these readings from `card/flag_precision.tsv`, which a test keeps equal to this table. The card shows each row beside the number of automatic flags of that kind the published data has now, which differs where the owner has since taken flags over by hand or a re-cut video was flagged again, and scales each row's false-alarm rate to that number. `dataset.push` refuses to render the card when an automatic flag of the data falls in no row, because nobody has read a flag of that kind. Rows the owner writes by hand are not counted there.
 
 `boundary_mismatch` was checked without reading: Whisper large-v3-turbo timed each word of the segment cut with up to 1.5 s of extra audio on each side, and a segment counts as a real problem when a reference word is spoken outside the clip, or speech of a neighbouring caption is inside it. The same check on 58 English and 39 我們的島 segments drawn at random from the unflagged ones found none. Its three false alarms are rewritten captions in Sustainable Footprints, where the models' last words differ from the caption's without crossing the cut. They no longer matter: the owner has since excluded that episode whole (below).
 
@@ -282,6 +295,59 @@ Sustainable Footprints (`E_cGvcUsyaI`, one interview) is the one programme whose
 
 The manifest holds no caption text. A test in `tests/test_manifest.py` fails if any Han character or any field other than these appears in it.
 
+## Publish to Hugging Face
+
+Two private repositories under the `open-taiwan-speech` organisation hold what git must not:
+
+| Repository | Holds |
+| --- | --- |
+| [`taiwan-asr-benchmark`](https://huggingface.co/datasets/open-taiwan-speech/taiwan-asr-benchmark) | The card, `dataset.json`, and `<config>/metadata.jsonl` with `<config>/audio/<id>.flac`: the layout the rebuild writes and twasr reads. |
+| [`taiwan-asr-benchmark-results`](https://huggingface.co/datasets/open-taiwan-speech/taiwan-asr-benchmark-results) | Per-utterance predictions and scored files, one folder per model and dataset revision. Its card describes the layout. |
+
+The dataset keeps the rebuild's folder layout rather than Parquet shards. `twasr check-data`, `twasr manifest` and `twasr run` then work on a download as they do on a rebuild, the FLAC files can be hashed against a rebuild's, and the card's `configs` let `datasets.load_dataset(repo, "<config>", split="test")` load each language as an audio folder. The dataset viewer converts the files to Parquet itself once the repository is public.
+
+A maintainer with write access to the organisation uploads with the token in `HF_TOKEN` or from `hf auth login`, never written to a file:
+
+```bash
+uv run python -m dataset.push dataset --data-dir data --dry-run   # what would change
+uv run python -m dataset.push dataset --data-dir data
+uv run python -m dataset.push results                             # the results repository's card
+```
+
+Before an upload, and before a pull request or comment about one, check that nothing public-facing quotes a reference or a transcript, or holds a key. The scan compares every line of the given files with the references of the given dataset folders and the transcripts of the given run folders, 6 Han characters or 7 English words at a time, and exits 1 on a hit outside a programme or channel name:
+
+```bash
+uv run python scripts/scan_public_text.py --protected data runs --check <rendered card> <PR diff> --secrets-env .env
+```
+
+`dataset.push` refuses a data directory that `twasr check-data` does not pass completely, creates a repository only as private, and refuses to upload to one that is public without gating. It compares every file with the repository by hash, uploads only those that differ in one commit, and deletes files in the language folders that the data no longer has. Running it twice changes nothing. It refuses to replace or delete audio, unless `--allow-audio-changes` for a new dataset version or `--withdraw` for a takedown. With `--manifest-dir` and an earlier version's rebuild manifest, it publishes that version's data under the superseded card: today's sources, rights, terms and version history, below a notice naming the current version. After the commit it lists the repository again and fails unless every file holds the content it uploaded.
+
+Each data commit gets two tags: the dataset version, such as `v0.3.0`, which a score cites, and the manifest's revision, such as `v0.3.0-69c5a33c`, which `twasr score` records. One version names one set of data: `dataset.push` refuses to upload data whose version tag exists while its revision tag does not, so new statuses, references or audio need a new version. The tags stay on the first commit of those data; a later card-only commit does not move them. While the repository is still private, a corrected card can be brought under the tags by deleting both (`HfApi().delete_tag(repo_id, tag=..., repo_type="dataset")`) and running `dataset.push dataset` again, which tags the new head; once people have downloaded a tag, leave it where it is. The earlier commit stays in the history, and anyone can read the card of any commit once the repository is public.
+
+Before the dataset repository went public, its history was rewritten so that no commit carries an earlier wording of the card. An earlier version's manifest is in git history (0.2.0's at commit `2db9755`), and these two runs leave one commit per version, each tagged twice:
+
+```bash
+git archive 2db9755 dataset/rebuild_manifest | tar -x -C <dir>    # the 0.2.0 manifest
+uv run python -m dataset.push dataset --data-dir <0.2.0 data> --manifest-dir <dir>/dataset/rebuild_manifest --withdraw
+uv run python -m dataset.push dataset --data-dir <0.3.0 data> --allow-audio-changes
+```
+
+The first publishes 0.2.0 under the superseded card, squashes the history into that one commit, deletes every tag and tags it `v0.2.0` and `v0.2.0-a1f2a846`. The second publishes 0.3.0 on top and tags it.
+
+The cards are rendered from `card/dataset.md` and `card/results.md`, which share the access form in `card/gating.yaml`. Counts, hours, programmes, rights holders, exclusions and the revision are computed at upload time from the data, `sources.yaml` and the manifest; the precision of the flags comes from `card/flag_precision.tsv`. Git holds the templates only. They name programmes and hold no reference text, and their only numbers are fixed facts such as the changelog; the card of each version is rendered from them at upload time.
+
+### Going live
+
+The repositories stay private until the owner reviews them. On 2026-12-26 the dataset repository was set to gated with automatic approval while still private (`HfApi().update_repo_settings(repo_id, repo_type="dataset", gated="auto")`, read back as `gated: auto`), so it is never public without the form. The results repository is still private and not gated. For the dataset repository, what is left:
+
+1. If wanted, in Settings, Access Requests: whether members of the organisation must apply too (off by default), and what Hugging Face shares about each applicant (username and email by default, which the card tells applicants). The settings endpoint (`PUT /api/datasets/<repo>/settings`, fields `orgMembersGated` and `gatedProfileSharing`) can set both but not read them back, so check them in the web UI.
+2. Make it public: Settings, Change visibility, Public. Or `HfApi().update_repo_settings(repo_id, repo_type="dataset", private=False)`.
+3. From a browser that is not logged in as an organisation member, check that the page shows the form with name, affiliation, intended use and the four terms, and that the files cannot be downloaded without access.
+
+Once it is public and gated, a visitor who has not accepted the terms, signed in or not, sees the card, the access form, and the names and sizes of the files, including the tree of the `refs/convert/parquet` branch the dataset viewer writes. They cannot read any other file, the viewer's rows, or the dataset viewer API, which answers only a token whose owner has access (measured on two public gated datasets of other owners, 2026-12-26; the viewer API's [quick start](https://huggingface.co/docs/dataset-viewer/quick_start) says the same). File names are clip ids, that is video ids and times, which git holds too. Anyone can read `README.md` (measured on the main branch; inferred for earlier commits), so a card must never quote a reference or a transcript.
+
+The form comes from the `extra_gated_*` fields of the card, which `dataset.push` writes. Changing the terms later changes the form for new requests. People already accepted keep their access; to make them agree again, reset their requests (Settings, Review access requests, or the `user-access-request/handle` API with status `reset`), which removes their access until they apply again. Turning gating off on a public repository opens it to everyone, and `dataset.push` then refuses to upload to it.
+
 ## Your responsibility when you rebuild
 
 The broadcasts and their captions belong to the rights holders named in `sources.yaml`: the Public Television Service Foundation (PTS) for 公視台語台, 我們的島 and TaiwanPlus, and Hakka TV for the Hakka programmes. This project holds no licence for them. The YouTube Terms of Service forbid downloading content unless YouTube shows a download option or the rights holder allows it.
@@ -292,19 +358,27 @@ When you run the rebuild, you download the content yourself and you are responsi
 
 Rights holders can write to miblue119@gmail.com or open an issue on the GitHub repository. Requests are handled within 7 days.
 
-A rights holder's takedown request outranks every other task (`AGENTS.md`). To remove one programme:
+A rights holder's takedown request outranks every other task (`AGENTS.md`). When a programme is withdrawn, its clips and every result on them are removed, and the removal is recorded. To remove one programme, or one video:
 
 1. Acknowledge the request to the sender.
 2. Create a branch named `data/takedown-<programme>`.
-3. In `sources.yaml`, delete every record of the programme and bump `version`, for example from `0.3.0` to `0.4.0`.
-4. Rebuild the manifest from your existing cache. Removed videos are not fetched again.
+3. In `sources.yaml`, add `withdrawn: <date of the takedown>` to every record of the programme, and bump `version`, for example from `0.3.0` to `0.4.0`. The records stay: they are the record of the takedown, with the rights holder. Build, verify and flag skip them. Delete the programme's rows from `review.tsv`.
+4. Rebuild the manifest and the data from your existing cache. Withdrawn videos are not fetched, and their audio and metadata leave `data/`.
 
 	```bash
 	uv run python -m dataset.build --update-manifest --data-dir data
+	uv run twasr check-data data
 	```
 
-5. Check that the programme's videos are gone from `dataset/rebuild_manifest/params.json` and `segments.jsonl`.
-6. Delete the cached originals: `rm -rf data/cache/<video_id>` for each removed video.
-7. Open a pull request and merge it.
-8. Push the new version to Hugging Face. Deleting files in a new commit leaves them in the repository history, so squash the history (`HfApi().super_squash_history(repo_id, repo_type="dataset")`) or recreate the repository.
-9. Tell the sender what was removed and when.
+5. Check that the programme's videos are gone from `dataset/rebuild_manifest/params.json` and `segments.jsonl`, then delete the cached originals: `rm -rf data/cache/<video_id>` for each withdrawn video.
+6. Remove it from both Hugging Face repositories, history included:
+
+	```bash
+	uv run python -m dataset.push dataset --data-dir data --withdraw
+	uv run python -m dataset.push results --withdraw
+	```
+
+	The first deletes the programme's clips, uploads the new metadata, card and `dataset.json`, squashes the history, deletes every tag (each points into the squashed history, and the older ones hold the withdrawn audio) and tags the new revision. The second deletes every line on a withdrawn video from every `predictions.jsonl` and per-utterance file of the results repository, deletes the `summary.public.json` files of the runs that changed until they are scored again on the new revision, and squashes its history. Both cards list the withdrawn programmes. Both commands print any other branch or pull request that may still hold old files; delete those, or recreate the repository and push again.
+
+7. Open a pull request and merge it. Rescore the affected runs on the new revision.
+8. Tell the sender what was removed and when.

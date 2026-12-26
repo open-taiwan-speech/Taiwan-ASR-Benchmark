@@ -37,7 +37,7 @@ from dataset import media
 from dataset.captions import CLEANING_VERSION, CleanCue, Residue, clean_cues, parse_vtt, residue
 from dataset.manifest import MANIFEST_DIR, Manifest, Row, check_compatible, compare, read_manifest, write_manifest
 from dataset.registry import REGISTRY_PATH, Language, Registry, Source, load_registry
-from dataset.review import REVIEW_PATH, Entry, Status, load_review, scored, status_fields
+from dataset.review import REVIEW_PATH, Entry, Status, load_review, scored, status_fields, status_for
 from dataset.segments import (
     MAX_SEGMENT_MS,
     Span,
@@ -92,7 +92,7 @@ def build(registry: Registry, data_dir: Path, jobs: int, manifest_dir: Path | No
         spans = plan_spans(prep.cues, media.frame_energy(prep.flac))
         ids = [segment_id(source.video_id, span) for span in spans]
         return [
-            Segment(i, source, span, *reference(prep.cues, span), review[i].status if i in review else None)
+            Segment(i, source, span, *reference(prep.cues, span), status_for(review, i, source.video_id))
             for i, span in zip(ids, spans, strict=True)
         ]
 
@@ -112,7 +112,8 @@ def build(registry: Registry, data_dir: Path, jobs: int, manifest_dir: Path | No
 
     report = _report("build", registry, prepared, failed, segments)
     report["segmentation_losses"] = _segmentation_losses(prepared, segments)
-    report["review_rows_without_segment"] = sorted(set(review) - {s.id for s in segments})
+    used = {s.id for s in segments} | {s.source.video_id for s in segments}
+    report["review_rows_without_segment"] = sorted(set(review) - used)
     _write_report(data_dir, report)
     return 1 if failed else 0
 

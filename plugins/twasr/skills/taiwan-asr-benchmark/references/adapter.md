@@ -83,7 +83,7 @@ Smoke-test on the smoke manifest. The flags are the same as the full run will us
 twasr run "$TWASR_HOME/runs/smoke.jsonl" -o "$TWASR_HOME/runs/<engine>-smoke-1" \
 	--python twasr_adapter:transcribe \
 	--model-id <model> --model-revision <revision> --access <open-weights|api|private> \
-	--language-map '<map as JSON>' --decoding '<settings as JSON>' --dataset-revision <dataset version>
+	--language-map '<map as JSON>' --decoding '<settings as JSON>' --dataset-revision <dataset revision>
 twasr validate "$TWASR_HOME/runs/smoke.jsonl" "$TWASR_HOME/runs/<engine>-smoke-1"
 uv run --project "$TWASR_HOME" twasr score "$TWASR_HOME/runs/<engine>-smoke-1" --dataset "$TWASR_HOME/data" \
 	--manifest "$TWASR_HOME/runs/smoke.jsonl" -o "$TWASR_HOME/runs/<engine>-smoke-1/scores"
@@ -91,7 +91,7 @@ python3 <this skill's folder>/scripts/clips.py "$TWASR_HOME/runs/<engine>-smoke-
 	--scores "$TWASR_HOME/runs/<engine>-smoke-1/scores"
 ```
 
-- `--dataset-revision` is the dataset version that `twasr check-data` prints, the `dataset_version` of the checkout's rebuild manifest. `twasr score` warns when it differs from the version in `data/build_report.json`.
+- `--dataset-revision` is the revision that `twasr check-data` prints for the checkout's rebuild manifest, such as `v0.2.0-a1f2a846`. `twasr score` records the revision the scored references match and warns when `run.json` names another.
 - `clips.py` prints each clip's reference beside the engine's raw output, with its error rate and warnings for empty, failed, cut-off, runaway or marked-up output. It shows text on this machine only. Never paste its output anywhere public.
 
 Read every clip. Look for failed or empty clips, the wrong language, markup, endings missing from long clips, repetition loops, and output unrelated to the reference. Fix the adapter, never the output, and smoke-test again in a new directory such as `<engine>-smoke-2`. **A rerun into the same directory skips every clip that has text**, so it would keep the outputs of the old adapter.

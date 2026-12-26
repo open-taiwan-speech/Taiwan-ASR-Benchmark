@@ -2,6 +2,9 @@
 
 The registry is the only home of rights information. Parsing is strict: an unknown key,
 a missing required field or a record without a rights holder is a RegistryError.
+
+A record with `withdrawn: YYYY-MM-DD` names a video a rights holder's takedown removed on that
+date. It stays in the file as the record of the takedown, and the pipeline skips it.
 """
 
 import datetime as dt
@@ -16,7 +19,7 @@ from dataset.captions import NO_SHIFT, Timing
 
 REGISTRY_PATH = Path(__file__).with_name("sources.yaml")
 
-_VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
+VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 _TIMESTAMP = re.compile(r"(\d+):([0-5]\d):([0-5]\d)\.(\d{3})")
 
 
@@ -67,12 +70,14 @@ class Source:
     license: str
     exclude: tuple[ExcludedSpan, ...]
     caption_timing: Timing = NO_SHIFT
+    withdrawn: dt.date | None = None  # the date a rights holder's takedown removed the video
 
 
 @dataclass(frozen=True)
 class Registry:
     version: str
-    sources: tuple[Source, ...]
+    sources: tuple[Source, ...]  # active sources only: what build, verify and flag read
+    withdrawn: tuple[Source, ...] = ()  # sources a takedown removed
 
 
 _REQUIRED = {
@@ -88,7 +93,7 @@ _REQUIRED = {
     "rights_holder",
     "license",
 }
-_OPTIONAL = {"episode", "rights_note", "terms_url", "exclude", "caption_timing"}
+_OPTIONAL = {"episode", "rights_note", "terms_url", "exclude", "caption_timing", "withdrawn"}
 _TIMING_KEYS = {"offset_ms", "drift_ms_per_min"}
 MAX_SHIFT_MS = 5_000  # a measured correction larger than this is a wrong caption track, not a timing error
 
@@ -98,7 +103,10 @@ def load_registry(path: Path = REGISTRY_PATH) -> Registry:
 
 
 def parse_registry(text: str) -> Registry:
-    doc = yaml.safe_load(text)
+    try:
+        doc = yaml.safe_load(text)
+    except ValueError as e:  # PyYAML raises it for an impossible date such as 2026-13-01
+        raise RegistryError(f"registry: {e}") from None
     if not isinstance(doc, dict) or set(doc) != {"version", "sources"}:
         raise RegistryError("registry must be a mapping with exactly the keys 'version' and 'sources'")
     if not isinstance(doc["version"], str) or not doc["version"]:
@@ -111,7 +119,11 @@ def parse_registry(text: str) -> Registry:
         if s.video_id in seen:
             raise RegistryError(f"duplicate video_id {s.video_id}")
         seen.add(s.video_id)
-    return Registry(version=doc["version"], sources=sources)
+    return Registry(
+        version=doc["version"],
+        sources=tuple(s for s in sources if s.withdrawn is None),
+        withdrawn=tuple(s for s in sources if s.withdrawn is not None),
+    )
 
 
 def _parse_source(index: int, rec: object) -> Source:
@@ -123,18 +135,20 @@ def _parse_source(index: int, rec: object) -> Source:
         raise RegistryError(f"{where}: unknown keys {sorted(unknown)}")
     if missing := sorted(k for k in _REQUIRED if rec.get(k) in (None, "")):
         raise RegistryError(f"{where}: missing required {missing}")
-    for key in (_REQUIRED | _OPTIONAL) - {"publish_date", "exclude", "caption_timing"}:
+    for key in (_REQUIRED | _OPTIONAL) - {"publish_date", "exclude", "caption_timing", "withdrawn"}:
         value = rec.get(key)
         if value is not None and (not isinstance(value, str) or not value.strip()):
             raise RegistryError(f"{where}: '{key}' must be a non-empty string")
 
     video_id = rec["video_id"]
-    if not _VIDEO_ID.fullmatch(video_id):
+    if not VIDEO_ID.fullmatch(video_id):
         raise RegistryError(f"{where}: malformed video_id")
     if rec["url"] != f"https://www.youtube.com/watch?v={video_id}":
         raise RegistryError(f"{where}: url must be the canonical watch URL of {video_id}")
     if not isinstance(rec["publish_date"], dt.date):
         raise RegistryError(f"{where}: publish_date must be a YYYY-MM-DD date")
+    if "withdrawn" in rec and not isinstance(rec["withdrawn"], dt.date):
+        raise RegistryError(f"{where}: withdrawn must be a YYYY-MM-DD date")
     try:
         language = Language(rec["language"])
         reference_type = ReferenceType(rec["reference_type"])
@@ -159,6 +173,7 @@ def _parse_source(index: int, rec: object) -> Source:
         license=rec["license"],
         exclude=tuple(_parse_span(where, span) for span in rec.get("exclude") or ()),
         caption_timing=_parse_timing(where, rec["caption_timing"]) if "caption_timing" in rec else NO_SHIFT,
+        withdrawn=rec.get("withdrawn"),
     )
 
 
