@@ -2,8 +2,10 @@
 
 > **Archived review.** Independent audit of the scorer by Claude Fable 5.2, run on 2026-12-25 against
 > `main` at commit `caf3a6b` (normaliser `twasr-norm-1.0`). The auditor was not told about any known
-> problem. This file is kept as written; it is a record, not current documentation. Current behaviour
-> is in [`docs/scoring.md`](../../scoring.md). Fixes: PR #7 and its follow-up.
+> problem. This file is kept as written, except that pull-request numbers are replaced with what they named;
+> it is a record, not current documentation. Current behaviour is in [`docs/scoring.md`](../../scoring.md).
+> Fixes: `fix(scorer): align number, compound and variant handling with established practice` and its
+> follow-up `fix(scorer): address independent audit findings`, merged together.
 >
 > The reproduction scripts are in [`scripts/`](scripts/). They point at the auditor's scratch
 > directory (`/tmp/claude-1000/.../fable-audit/`), which held model outputs and broadcaster subtitle
@@ -11,7 +13,7 @@
 > section 6 came from a simplified decoding setup and must not be quoted as benchmark results.
 
 
-Audited: `origin/main` at `caf3a6b` (feat(scorer): add normalisers and scoring, #6), normaliser `twasr-norm-1.0`.
+Audited: `origin/main` at `caf3a6b` (feat(scorer): add normalisers and scoring), normaliser `twasr-norm-1.0`.
 Date: 2026-12-25. Nothing in the repository was changed. All scratch work is beside this file.
 
 Evidence labels used throughout:
@@ -147,7 +149,7 @@ Fix: keep wetext, but add Taiwan pre-rules before it and a post-fold after it, b
 
 [SOURCE `refs/open_asr_leaderboard/normalizer/eval_utils.py` `_align_pair`]: `edit_distance(tuple(ref.split()), tuple(pred.split()), merge_compounds=True)`.
 
-[JUDGMENT] This is defensible as a choice but it defeats the stated purpose of adopting the leaderboard normaliser, which is comparability. By the doc's own 0.38-point figure, PR2's acceptance test in `docs/plan.md` (within 0.1 point of the leaderboard's Whisper large-v3 number) would not pass without it.
+[JUDGMENT] This is defensible as a choice but it defeats the stated purpose of adopting the leaderboard normaliser, which is comparability. By the doc's own 0.38-point figure, step 2's acceptance test in `docs/plan.md` (within 0.1 point of the leaderboard's Whisper large-v3 number) would not pass without it.
 
 Fix: add `kaldialign` with `merge_compounds=True` for `en`, or publish both columns. Either is a version bump.
 

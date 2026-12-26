@@ -132,7 +132,7 @@ def make_board(
 ) -> Board:
     """One Entry per run, with its score in every language it was scored on comparably.
 
-    `videos` maps an episode (its source video) to the channel and rights holder the dataset metadata names."""
+    `videos` maps an episode (its source video) to the channel the dataset metadata names."""
     entries = []
     warnings = []
     for index, run in enumerate(payload["runs"]):
@@ -200,7 +200,6 @@ def make_board(
     data = {}
     published: dict[str, dict[str, str | None]] = {}
     clips_by: dict[str, dict[str, Counter]] = defaultdict(lambda: {"programme": Counter(), "channel": Counter()})
-    holders: Counter = Counter()
     channels: Counter = Counter()
     for group in payload["groups"]:
         code = group["language"]
@@ -209,8 +208,6 @@ def make_board(
             for kind, name in (("programme", episode.get("programme")), ("channel", video.get("channel"))):
                 if name:
                     clips_by[code][kind][name] += episode["clips"]
-            if video.get("rights_holder"):
-                holders[video["rights_holder"]] += episode["clips"]
             if video.get("channel"):
                 channels[video["channel"]] += episode["clips"]
         published.setdefault(code, {}).update(
@@ -234,7 +231,6 @@ def make_board(
             code: tuple(tuple(sorted(counts, key=lambda name: (-counts[name], name))) for counts in kinds.values())
             for code, kinds in clips_by.items()
         },
-        rights=tuple(sorted(holders, key=lambda name: (-holders[name], name))),
         channels=tuple(sorted(channels, key=lambda name: (-channels[name], name))),
     )
     for warning in warnings:
@@ -243,10 +239,7 @@ def make_board(
 
 
 def _videos(dataset: Path) -> dict[str, dict[str, str]]:
-    """Source video -> its channel and rights holder, as the dataset metadata names them; nothing else is kept.
-
-    The dataset build copies `rights_holder` from dataset/sources.yaml, the one home of rights information,
-    onto every clip, so this reads the holders of exactly the clips that were scored without a second copy."""
+    """Source video -> its channel, as the dataset metadata names it; nothing else is kept."""
     videos: dict[str, dict[str, str]] = {}
     for path in sorted(dataset.glob("*/metadata.jsonl")):
         with path.open(encoding="utf-8") as file:
@@ -254,7 +247,7 @@ def _videos(dataset: Path) -> dict[str, dict[str, str]]:
                 if line.strip():
                     record = json.loads(line)
                     if record.get("source_video_id"):
-                        keep = {key: record[key] for key in ("channel", "rights_holder") if record.get(key)}
+                        keep = {"channel": record["channel"]} if record.get("channel") else {}
                         videos.setdefault(record["source_video_id"], {}).update(keep)
     return videos
 

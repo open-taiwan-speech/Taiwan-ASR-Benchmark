@@ -72,7 +72,6 @@ FACTS: dict[str, tuple[str, ...]] = {
     "programmes": ("lang",),
     "clip_min": (),
     "clip_max": (),
-    "rights_holders": (),
     "licenses": ("set",),
 }
 WHICH = ("min", "max", "median", "after")
@@ -92,7 +91,6 @@ TEXT_FACTS = (
     "published_months",
     "channels",
     "run_dates",
-    "rights_holders",
     "licenses",
 )
 REVISION = "revision"  # in place of a date: the run's pinned-revision date

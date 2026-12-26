@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 from twasr.announce import _registry_extras, _videos, build_announcement, make_board, provenance, render
-from twasr.announce.board import Board, Entry, FactError, Score, Value, gap, holder_names, percent, rate_value
+from twasr.announce.board import Board, Entry, FactError, Score, Value, gap, percent, rate_value
 from twasr.announce.copy import load_copy, parse_fact
 from twasr.announce.example import ExampleError, ExampleModel, Op, Output, counts, illustration, render_example
 from twasr.announce.render import ASSETS, Options, Renderer, cut_marks, model_id_html
@@ -1283,30 +1283,6 @@ checks = ["programmes en == 2", "programmes zh-TW == 1", "clip_min >= 600", "cli
     assert text == "節目 2 與 1；片段 600.0 到 600.0 秒。"
     with pytest.raises(ContractError, match="check failed: clip_max <= 599"):
         build(world, write_copy(tmp_path / "bad.toml", extra.replace("clip_max <= 600", "clip_max <= 599")))
-
-
-def test_rights_holders_are_read_from_the_dataset_and_never_typed(world, tmp_path):
-    extra = """
-[[block]]
-type = "prose"
-text = { zh = "權利屬於 {rights_holders}。", en = "Rights belong to {rights_holders}." }
-"""
-    html = build(world, write_copy(tmp_path / "copy.toml", extra)).html
-    plain = re.sub(r"<[^>]+>", "", html)
-    assert "權利屬於 合成權利人 與 另一權利人。" in plain  # most clips first
-    assert "Rights belong to Synthetic Holder (SH) and Other Holder." in plain
-
-
-@pytest.mark.parametrize(
-    ("raw", "value"),
-    [
-        ("財團法人甲 (Foundation A, FA)", Value("財團法人甲", "Foundation A (FA)")),
-        ("客家電視台 (Hakka TV)", Value("客家電視台", "Hakka TV")),
-        ("Only One Name", Value("Only One Name", "Only One Name")),
-    ],
-)
-def test_a_rights_holder_is_shown_in_the_page_language(raw, value):
-    assert holder_names(raw) == value
 
 
 def test_licences_come_from_the_registry_and_noncommercial_is_checked():

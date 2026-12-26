@@ -2,7 +2,7 @@
 
 The benchmark has four languages (`zh-TW`, `nan-TW`, `hak-TW`, `en`). Most models have no code for Taigi or Hakka, and a wrong or missing code can change a score by tens of points or by nothing at all. This page records what every reference model is sent, what we measured when we varied it, and the rules that follow.
 
-Figures here come from two dataset states, and every one of them says which. **Dataset 0.2.0** is the preview dataset of 2026-12-26: 2,183 clips, 712 / 308 / 321 / 546 scored clips for zh-TW / nan-TW / hak-TW / en. **Dataset 0.3.0**, built later the same day, has 2,179 clips and 712 / 308 / 321 / 476 scored. A rate on one state is not comparable with a rate on the other, so never read a 0.2.0 figure here as a 0.3.0 result. Normaliser `twasr-norm-1.1` throughout, unless a line says inferred. References are broadcaster captions that no person has checked. Taigi and Hakka references are Mandarin renderings, so those scores are not plain transcription accuracy. These are preview runs. Intervals are paired 95% intervals over episodes from `twasr compare`. The evidence tables are in pull requests #22 and #26; the per-model facts are in `adapters/models/*.toml`, which stays the source of truth for what is sent.
+Figures here come from two dataset states, and every one of them says which. **Dataset 0.2.0** is the preview dataset of 2026-12-26: 2,183 clips, 712 / 308 / 321 / 546 scored clips for zh-TW / nan-TW / hak-TW / en. **Dataset 0.3.0**, built later the same day, has 2,179 clips and 712 / 308 / 321 / 476 scored. A rate on one state is not comparable with a rate on the other, so never read a 0.2.0 figure here as a 0.3.0 result. Normaliser `twasr-norm-1.1` throughout, unless a line says inferred. References are broadcaster captions that no person has checked. Taigi and Hakka references are Mandarin renderings, so those scores are not plain transcription accuracy. These are preview runs. Intervals are paired 95% intervals over episodes from `twasr compare`. The evidence tables are in two pull requests, `fix(baselines): run Taiwan Tongues as its vendor intends` and `fix(baselines): record how Breeze-ASR-26 handles English`. They are kept in a private archive with the rest of the work done before the public repository. The per-model facts are in `adapters/models/*.toml`, which stays the source of truth for what is sent.
 
 ## Summary
 
@@ -53,7 +53,7 @@ A consequence for reading the board: Qwen3-ASR, FireRedASR2 and MiMo, given Taig
 
 - The `--language` line is in the README's training section and is an option of the training script `train_asr.py`.
 - The released vocabulary holds only Whisper's 99 stock language tokens. faster-whisper and transformers both raise `ValueError` for `nan` and `hak`.
-- Every vendor inference path (`evaluate_asr.py`, the file API, the streaming API) sends `zh`. In the vendor's issue #8 the maintainers say Taigi has no code and to send no language.
+- Every vendor inference path (`evaluate_asr.py`, the file API, the streaming API) sends `zh`. In the vendor's [issue 8](https://github.com/adi-gov-tw/Taiwan-Tongues-ASR-CE/issues/8) the maintainers say Taigi has no code and to send no language.
 - With no language sent, the model detects `zh` on 732 of 732 Mandarin, 371 of 371 Taigi, 496 of 497 Hakka and 579 of 583 English clips of dataset 0.2.0. That training used the `zh` prefix for all data is inferred from this, not confirmed by the vendor.
 
 **Full passes on dataset 0.3.0** (error rate %, and reference minus experiment in points with its interval; positive means fewer errors). Rates from each run's `summary.public.json`, differences and intervals from `twasr compare` over the 0.3.0 scored runs:
@@ -63,7 +63,7 @@ A consequence for reading the board: Qwen3-ASR, FireRedASR2 and MiMo, given Taig
 | `taiwan-tongues-asr-ce` (reference) | 20.60 | 59.39 | 65.23 | 9.03 |
 | `-autodetect-nan-hak` (no language for Taigi, Hakka) | 20.60 (0.00) | 59.39 (0.00) | 65.23 (0.00) | 9.03 (0.00) |
 | `-api` (vendor file API: `zh` for all, no previous-text conditioning, loop cleanup) | 20.36 (+0.24; −0.06 to +0.54) | 58.57 (+0.82; −0.15 to +1.79) | 63.37 (+1.86; +0.81 to +2.92) | 7.99 (+1.04; −0.47 to +2.55) |
-| `-notimestamps` (vendor issue #25 settings) | 19.95 (+0.65; −0.24 to +1.54) | 58.19 (+1.20; −0.54 to +2.95) | 62.20 (+3.03; +0.32 to +5.75) | 7.42 (+1.61; −0.10 to +3.31) |
+| `-notimestamps` (settings from the vendor's [issue 25](https://github.com/adi-gov-tw/Taiwan-Tongues-ASR-CE/issues/25)) | 19.95 (+0.65; −0.24 to +1.54) | 58.19 (+1.20; −0.54 to +2.95) | 62.20 (+3.03; +0.32 to +5.75) | 7.42 (+1.61; −0.10 to +3.31) |
 
 Sending `zh` for English instead of `en` was run on dataset 0.2.0 only: 10.98 WER against the reference's 11.57 over that state's 546 scored English clips (+0.59; −0.47 to +1.65). No 0.3.0 run of that variant exists, so it is not in the table.
 

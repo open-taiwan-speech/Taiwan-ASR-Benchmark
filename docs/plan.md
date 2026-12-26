@@ -9,41 +9,38 @@
 
 ## 目前狀態（2026-12-26）
 
-每一條都附可查的依據：PR 編號、檔案路徑或指令。分數不寫在這裡，見 `docs/language-codes.md`、`docs/api-baselines.md` 與各 `adapters/models/*.toml`。
+每一條都附可查的依據：檔案路徑或指令。分數不寫在這裡，見 `docs/language-codes.md`、`docs/api-baselines.md` 與各 `adapters/models/*.toml`。公開 repo 之前的工作（pull request、留言與 commit 歷史）保存在私人封存中；下文提到的 PR 留言都在那裡，以變更的主旨指稱。
 
 **已完成並已併入 `main`**
 
-- 工具鏈：normalizer 與計分器（PR #6、#7、#10）、引擎介面與三種驅動方式（PR #4、#19）、`twasr score` 與 `twasr compare`（PR #16）、報告檢視器（PR #17）、agent plugin（PR #18）。`uv run pytest -q`、`uv run ruff check`、`uv run ruff format --check` 在 `main` 上皆通過。
-- 資料管線與來源登記（PR #8、#15）：`dataset/sources.yaml` 是權利資訊唯一的家，管線在 `dataset/`。
-- **資料集 0.3.0**（PR #29）：字幕時間校正試驗之後，校正兩支影片並重切 82 段。版本號在 `dataset/sources.yaml` 的 `version` 與 `dataset/rebuild_manifest/params.json` 的 `dataset_version`；段數在 `dataset/rebuild_manifest/segments.jsonl`（2,179 行）。方法見 `dataset/README.md`〈Caption timing〉，試驗見 `docs/research/06-caption-timing-trial.md`。
-- 17 個開放權重模型的 adapter 與登記表（PR #14）：`uv run python -m adapters list` 列出 25 筆，其中 17 筆是開放權重的參考模型、3 筆商用 API、5 筆標為實驗的項目。
-- 三個商用 API 的 adapter（PR #13）與 2026-12-26 預覽執行的紀錄（PR #25）：`adapters/models/{gpt-transcribe,gemini-transcribe-1,scribe-v3}.toml` 各有一筆 `[[api.runs]]`，細節見 `docs/api-baselines.md`。
+- 工具鏈（`src/twasr/`）：normalizer 與計分器（含計分規則的修正與獨立稽核後的修正，稽核見 `docs/reviews/2026-12-25-scorer-audit/`）、引擎介面與三種驅動方式（含 agent session 找到的 CLI 缺口）、`twasr score` 與 `twasr compare`、報告檢視器，以及 agent plugin（`plugins/twasr/`）。`uv run pytest -q`、`uv run ruff check`、`uv run ruff format --check` 在 `main` 上皆通過。
+- 資料管線、來源登記，以及參考答案清理與可疑片段標記：`dataset/sources.yaml` 是權利資訊唯一的家，管線在 `dataset/`。
+- **資料集 0.3.0**（處理字幕與音訊對不齊的片段）：字幕時間校正試驗之後，校正兩支影片並重切 82 段。版本號在 `dataset/sources.yaml` 的 `version` 與 `dataset/rebuild_manifest/params.json` 的 `dataset_version`；段數在 `dataset/rebuild_manifest/segments.jsonl`（2,179 行）。方法見 `dataset/README.md`〈Caption timing〉，試驗見 `docs/research/06-caption-timing-trial.md`。
+- 資料集 0.3.0 已上傳 Hugging Face `open-taiwan-speech/taiwan-asr-benchmark`，申請制（gated）。上傳工具是 `dataset/push.py`，細節見下方步驟 5 的狀態。
+- 17 個開放權重模型的 adapter 與登記表：`uv run python -m adapters list` 列出 25 筆，其中 17 筆是開放權重的參考模型、3 筆商用 API、5 筆標為實驗的項目。
+- 三個商用 API 的 adapter 與 2026-12-26 預覽執行的紀錄：`adapters/models/{gpt-transcribe,gemini-transcribe-1,scribe-v3}.toml` 各有一筆 `[[api.runs]]`，細節見 `docs/api-baselines.md`。
 - 17 個開放權重模型與 3 個 API 都已在 2026-12-26 的預覽資料上跑完整份資料。逐句結果的去向見 D11，所以 repo 裡看得到的是紀錄：三個 API 的 `[[api.runs]]`、`docs/api-baselines.md`、`docs/language-codes.md` 的完整執行表，以及 `docs/research/06-caption-timing-trial.md` 逐一列出的試驗執行。
-- 語言代碼送什麼、改變什麼（PR #22、#26、#27）：`docs/language-codes.md`。
-- 模型出處與釋出日期（PR #30）：25 個登記檔都有 `[provenance]`，`uv run python scripts/check_provenance.py` 可重查 Hub 上的日期。
-- 模型調查的更正（PR #21）：`docs/research/04-models.md` 第 9 節，記錄實跑之後調查的哪些結論要改。
+- 資料集 0.3.0 的預覽分數已寫進登記表：25 個登記檔各有一筆 `[[results]]`，以 `python -m adapters record-result` 從 `summary.public.json` 寫入。
+- 語言代碼送什麼、改變什麼（含依原廠的方式執行 Taiwan Tongues，以及 Breeze-ASR-26 如何處理英文）：`docs/language-codes.md`。
+- 模型出處與釋出日期：25 個登記檔都有 `[provenance]`，`uv run python scripts/check_provenance.py` 可重查 Hub 上的日期。
+- 模型調查的更正：`docs/research/04-models.md` 第 9 節，記錄實跑之後調查的哪些結論要改。
+- 結果頁：`twasr announce` 從計分結果寫出一頁中英文、可分享的結果頁，只含分數與計數（`src/twasr/announce/`，說明見 `docs/announce.md`）。
+- 線上報告的建置工具（`hosted/`，見 D11）：僅擁有者可看的完整報告（`hosted/preview.toml`），以及公開逐句檢視網站（`hosted/public.toml`），純靜態，每個語言抽 100 句。
 
-**等你審查的 PR（皆為開啟中）**
+**尚未釋出（分支存在）**
 
-| PR | 分支 | 內容 |
-| --- | --- | --- |
-| #20 | `data/hf-upload` | 資料集上傳到 Hugging Face，含資料集卡原始檔 |
-| #23 | `feat/leaderboard` | 排行榜的計分管線、投稿流程與 Space |
-| #24 | `feat/speed-rtfx` | 速度（RTFx）量測 |
-| #28 | `feat/hosted-report` | 線上完整報告 |
-
-結果頁還沒開 PR，在 `feat/announce` 分支上。
+- 排行榜：計分管線、投稿流程與 Space，在 `feat/leaderboard` 分支，需你審查。
+- 速度（RTFx）量測：在 `feat/speed-rtfx` 分支，已延後，見〈決定〉。
 
 **決定**
 
-- 速度（RTFx）量測在 2026-12-26 由 owner 延後。設計留在 PR #24，該 PR 2026-12-26 的留言記錄了停在哪裡：當天沒有任何計時執行，分支未動。
+- 速度（RTFx）量測在 2026-12-26 由 owner 延後。設計留在 `feat/speed-rtfx` 分支，該分支的 PR 在 2026-12-26 的留言記錄了停在哪裡：當天沒有任何計時執行，分支未動。
 - 參考答案不做人工校對（D3，2026-12-25 owner 決定，`AGENTS.md` 同此日期）。每一句的 `verification` 一律 `caption_only`、`num_verifiers` 為 0，由 `dataset/build.py` 寫入（第 260 至 261 行），說明在 `dataset/README.md`〈Data directory layout〉。
 
 **還沒做**
 
 - 資料定版之後，每個模型要正式重跑一次。目前的預覽結果不是評測結果：0.3.0 的輸出是把預覽執行與 82 段重切片段的試驗執行拼起來的，沒有重跑任何模型（見 `docs/research/06-caption-timing-trial.md`〈Applied in 0.3.0〉，以及每個 `summary.public.json` 的 `run.notes`）。
-- 把 0.3.0 的分數寫進登記表：PR #33（`data/baseline-results-0.3.0`，2026-12-26 開啟）在 25 個登記檔各加一筆 `[[results]]`，以 `python -m adapters record-result` 從 `summary.public.json` 寫入。該 PR 併入之前，`main` 的登記表沒有分數。
-- PR9（排行榜）與 PR10（launch）的項目，以及下架演練。
+- 步驟 9（排行榜）與步驟 10（launch）的項目，以及下架演練。
 
 ## 調查後，草稿需要改的四件事
 
@@ -113,42 +110,42 @@ Hugging Face 資料集的條件：
 
 其餘可以在對應的 PR 審查時再定。
 
-## PR 順序與相依
+## 步驟順序與相依
 
 ```
-PR1 scaffold
- ├─ PR2 normalize+score ─┐
- ├─ PR3 contract+cli ────┼─ PR6 report ─┐
- └─ PR4 source registry ─┴─ PR5 dataset ┼─ PR7 baselines ─ PR9 leaderboard ─ PR10 launch
-                                         └─ PR8 plugin ───────────────────────┘
+1 scaffold
+ ├─ 2 normalize+score ─┐
+ ├─ 3 contract+cli ────┼─ 6 report ─┐
+ └─ 4 source registry ─┴─ 5 dataset ┼─ 7 baselines ─ 9 leaderboard ─ 10 launch
+                                    └─ 8 plugin ───────────────────┘
 ```
 
-PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5（參考答案品質）、PR9、PR10（公開）。
+每一步是一個 PR。步驟 2、3、4 互相獨立，可平行。需要你審查才能合併的：步驟 5（參考答案品質）、步驟 9、步驟 10（公開）。
 
-### PR1 `chore/scaffold`（PR #3，已併入）
+### 步驟 1 `chore/scaffold`（已併入）
 - [x] 檔案：`pyproject.toml`、`uv.lock`、`.python-version`、`LICENSE`（Apache-2.0）、`AGENTS.md`、`CLAUDE.md`、`README.md`、`.github/workflows/ci.yml`、`.gitignore`
 - [x] 變更：可安裝的空套件 `taiwan-asr-benchmark`，指令 `twasr --version`；Python ≥ 3.11
 - [x] 驗證：全新 clone 後 `uv sync && uv run twasr --version` 成功（印出 `twasr 0.0.1`）；CI 綠燈
 
-### PR2 `feat/normalize-score`（PR #6，已併入；另見 PR #7、#10 的修正）
+### 步驟 2 `feat/normalize-score`（已併入；計分規則的修正與獨立稽核後的修正也已併入）
 - [x] 檔案：`src/twasr/normalize/`、`src/twasr/score.py`、`tests/`、`docs/scoring.md`（每個方法附引用）
 - [x] 變更：四個語言的 normalizer；CER／WER／chrF；逐句與逐語言結果；信賴區間（已改為區塊 t 區間加符號翻轉檢定，見 `docs/scoring.md`〈Intervals〉）
 - [x] 單元驗證：每個 normalization 步驟有黃金案例（`tests/test_normalize.py`、`test_han_numbers.py`、`test_script_fold.py`、`test_score.py`）
 - [ ] 實測驗證：用我們的計分器重算一個公開數字。Whisper large-v3 在 Open ASR Leaderboard 某英文測試集的 WER，差距需在 0.1 個百分點內；不符就先查原因。目前只做到與釘住的 leaderboard 計分器在 LibriSpeech test-clean 上 S／D／I／N 相同；`docs/scoring.md`〈Measured score changes〉明寫這不等於重現對方公布的數字
 
-### PR3 `feat/contract-cli`（PR #4，已併入；另見 PR #19 補洞）
+### 步驟 3 `feat/contract-cli`（已併入；agent session 找到的 CLI 缺口也已補上）
 - [x] 檔案：`src/twasr/contract.py`、`src/twasr/drivers/`、`src/twasr/cli.py`、`src/twasr/schemas/`、`docs/adapter-contract.md`
 - [x] 變更：`twasr validate | run | score`；三種驅動方式（`drivers/python.py`、`openai_http.py`、`command.py`）
 - [x] 單元驗證：缺 id 以空字串計分；重複 id 與格式錯誤會被拒絕
-- [x] 實測驗證：PR #4 的留言記錄了在全新 venv 用 wheel 實跑三種驅動方式、固定字串假引擎與 OpenAI 形狀的 stub，中途 SIGKILL／SIGINT 後續跑輸出逐位元組相同，20 個格式錯誤的案例被 `twasr validate` 擋下
+- [x] 實測驗證：這一步的 PR 留言（commit 主旨 `feat(contract): add engine contract, drivers and CLI`）記錄了在全新 venv 用 wheel 實跑三種驅動方式、固定字串假引擎與 OpenAI 形狀的 stub，中途 SIGKILL／SIGINT 後續跑輸出逐位元組相同，20 個格式錯誤的案例被 `twasr validate` 擋下
 
-### PR4 `feat/source-registry`（PR #8，已併入；另見 PR #15、#29 的資料品質修正）
+### 步驟 4 `feat/source-registry`（已併入；之後的資料品質修正也已併入：參考答案清理與可疑片段標記、字幕與音訊對不齊的片段）
 - [x] 檔案：`dataset/sources.yaml`、`dataset/build.py`、`dataset/README.md`
 - [x] 變更：登記表結構與驗證；下載（指定原始音軌）→ 依字幕切段 → 清理括號補字 → 輸出清單。以草稿 37 支影片產生完整片段與重建清單
 - [x] 單元驗證：沒有權利人欄位的來源無法通過（`tests/test_registry.py`）；放進 GitHub 的重建清單不含字幕文字，只有雜湊（`tests/test_manifest.py` 會對任何漢字失敗）
 - [ ] 實測驗證：在乾淨環境重建一次，回報 37 支中成功取回幾支、幾句。建置報告記錄 37 支全數取回；人工聽的部分已由 D3（不做人工校對）取代，改由 `dataset/flag.py` 的自動標記把關
 
-### PR5 `feat/dataset-v0`（依賴 PR4；受 D3、D9、D10 影響；需你審查）
+### 步驟 5 `feat/dataset-v0`（依賴步驟 4；受 D3、D9、D10 影響；需你審查）
 - [ ] 檔案：`dataset/card.md`、`dataset/push.py`、`dataset/rebuild_manifest/`
 - [ ] 變更：人工校對參考答案；把 37 支影片的片段推上 `open-taiwan-speech/taiwan-asr-benchmark`，先 private，再開啟 gated 與申請欄位；重建清單放進 GitHub
 - [x] 規模：依實測約為台語 1.9、客語 2.5、華語 3.3、英文 2.9 小時（有字幕的時數，清理後會略少）。資料集 0.3.0 實測為台語 1.85、客語 2.53、華語 3.15、英文 3.01 小時，合計 10.52 小時、2,179 段，計分 1,817 段（建置報告 `data/build_report.json` 的 `languages`）
@@ -157,37 +154,37 @@ PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5�
 - [ ] 下架演練：從資料集移除單一節目的所有句子並升版本號，流程寫進 `dataset/README.md`
 - [x] 字幕時間校正（資料集 0.3.0，2026-12-26 owner 授權依試驗結果套用）：`F8QY8oPtM-Y`（早 910 ms）與 `CS9gbgFOjDI`（每分鐘漂移 64 ms）依量測值校正後重切。`nn7WZCnIeNg`（早 590 ms）在計分片段上沒有改善，`pX48VUVOTD4`（晚 280 ms）未在每種計數方式下通過，兩者維持原切點，並在 `sources.yaml` 註記時間可疑。方法見 `dataset/README.md`〈Caption timing〉，試驗設計與每個引擎的結果見 `research/06-caption-timing-trial.md`
 
-狀態（2026-12-26，`data/hf-upload`，待你審查）：
+狀態（2026-12-26，`data/hf-upload` 已併入）：
 - 已上傳到 private 的 `open-taiwan-speech/taiwan-asr-benchmark`：0.3.0 版 2,179 段、10.52 小時，tag `v0.3.0` 與 `v0.3.0-69c5a33c`；0.2.0 版（2,183 段）留在 tag `v0.2.0` 與 `v0.2.0-a1f2a846`。公開前已改寫 Hub 歷史：每版只剩一個 commit，資料卡都是目前的措辭，0.2.0 的資料卡標明已被 0.3.0 取代。另建 private 的 `open-taiwan-speech/taiwan-asr-benchmark-results`，只有 0.2.0 時的資料卡。上傳工具是 `dataset/push.py`，資料卡範本在 `dataset/card/`（不是 `dataset/card.md`）。
 - 2026-12-26 已在 private 狀態下開啟申請制（自動核准，API 讀回 `gated: auto`）。轉為公開由你操作，步驟見 `dataset/README.md` 的 Going live。
 - 「人工校對參考答案」已由 2026-12-25 的決定取代：參考答案是電視台字幕，不經人工校對；可疑片段由自動檢查排除。
 - 一致性：同一版 ffmpeg 從快取原始檔重建，2,183 個 FLAC 與四個 metadata 檔逐位元組相同（實測）。不同 ffmpeg 版本或重新下載的原始檔未實測。
 - 下架：`sources.yaml` 的 `withdrawn:` 加上 `dataset.push dataset --withdraw` 與 `dataset.push results --withdraw`，只在本機假 Hub 的測試中演練過。`dataset.push dataset --withdraw` 的壓縮歷史與重建 tag 已在真實 repo 上跑過一次（上述歷史改寫），刪除節目的部分沒有。
 
-### PR6 `feat/report-viewer`（PR #17，已併入）
+### 步驟 6 `feat/report-viewer`（已併入）
 - [x] 檔案：`src/twasr/report/`
 - [x] 變更：`twasr report` 產生單一 HTML：總表、逐句對齊（替換／插入／刪除上色）、本機音檔播放、依錯誤率排序與篩選；另有只含分數與圖表的 `--shareable`
-- [x] 實測驗證：PR #17 以 Playwright 驅動 headless Chrome 152 與 Firefox，對 8 個 run、2,183 句的報告實測，開啟、翻頁、從 `file://` 播放 FLAC 皆正常，無 console error；資料集只有 2,179 段，沒有 3,000 句的報告可測
+- [x] 實測驗證：這一步的 PR（commit 主旨 `feat(report): add twasr report viewer`）以 Playwright 驅動 headless Chrome 152 與 Firefox，對 8 個 run、2,183 句的報告實測，開啟、翻頁、從 `file://` 播放 FLAC 皆正常，無 console error；資料集只有 2,179 段，沒有 3,000 句的報告可測
 
-### PR7 `feat/baselines`（PR #13、#14、#25 已併入；`leaderboard/` 仍在 PR #23）
-- [ ] 檔案：`adapters/` 已完成；`leaderboard/submissions/`、`leaderboard/results/` 在 PR #23
+### 步驟 7 `feat/baselines`（模型與 API 的 adapter、API 預覽執行的紀錄已併入；`leaderboard/` 仍在 `feat/leaderboard` 分支）
+- [ ] 檔案：`adapters/` 已完成；`leaderboard/submissions/`、`leaderboard/results/` 在 `feat/leaderboard` 分支
 - [x] 變更：本機可跑的模型各一個 adapter，在 RTX 3090 上跑完整份資料（17 個開放權重模型加 3 個 API，見上方〈目前狀態〉）。名單見 `research/04-models.md`
 - [x] 前置檢查：Breeze-ASR-26 的 5 句冒煙結果記在 `adapters/models/breeze-asr-26.toml` 的 `[smoke]`；BlackBear 已取得權限，登記檔釘住 revision
 - [ ] 實測驗證：每個模型的結果檔含模型 revision 與 normalizer 版本（`summary.public.json` 的 `run.model_revision` 與 `normaliser_version`，已確認）；「同一模型重跑兩次分數一致」只在三個 API 上量過，而且它們不是決定性的（見 `docs/api-baselines.md`〈Repeatability〉），開放權重模型尚未重跑驗證
 - [x] 標註：BlackBear 的 `contamination` 為 `high`；不支援的語言在登記表標 `unsupported`，`uv run python -m adapters list` 可看
 
-### PR8 `feat/plugin`（PR #18，已併入）
+### 步驟 8 `feat/plugin`（已併入）
 - [x] 檔案：`plugins/twasr/`、`.claude-plugin/marketplace.json`、`.agents/plugins/marketplace.json`
 - [x] 變更：兩個 skill：`taiwan-asr-benchmark`（安裝、資料、adapter、執行、計分、報告）與 `taiwan-asr-benchmark-submit`。原訂四個 skill 合併的理由見 `plugins/twasr/README.md`
-- [x] 實測驗證：PR #18 跑了 8 個 headless Claude Code session 與 2 個 Codex session，涵蓋 Python 函式與 OpenAI 相容端點、中英文與兩個對抗性要求；找到三個 skill 缺口並修好，第二輪確認。用的是合成資料與假引擎，不是評測資料
+- [x] 實測驗證：這一步的 PR（commit 主旨 `feat(plugin): add twasr agent skills`）跑了 8 個 headless Claude Code session 與 2 個 Codex session，涵蓋 Python 函式與 OpenAI 相容端點、中英文與兩個對抗性要求；找到三個 skill 缺口並修好，第二輪確認。用的是合成資料與假引擎，不是評測資料
 
-### PR9 `feat/leaderboard`（依賴 PR7；需你審查）
+### 步驟 9 `feat/leaderboard`（依賴步驟 7；需你審查）
 - [ ] 檔案：`leaderboard/space/`、`.github/workflows/score-submission.yml`、PR 範本
 - [ ] 變更：投稿者把預測檔上傳到申請制的結果 dataset，PR 只附模型資訊與指向預測檔的位置；維護者端重新計分。Space 用純 Gradio 讀分數，先建成 private
 - [ ] 下架：每句結果帶來源影片 ID，撤下某節目時，資料集與所有模型在該節目的結果一併移除
 - [ ] 實測驗證：開一個測試投稿 PR，CI 產生的分數與本機一致；竄改過的預測檔（缺 id）被正確計分而非報錯
 
-### PR10 `docs/launch`（依賴全部；需你審查）
+### 步驟 10 `docs/launch`（依賴全部；需你審查）
 - [ ] 檔案：`README.md`、資料集卡、`docs/scoring.md`
 - [ ] 變更：使用說明、限制聲明、引用格式、下架聯絡方式；把資料集與 Space 轉為公開
 - [ ] 驗證：一位沒參與的人照 README 從零跑出一個模型的分數
@@ -197,7 +194,7 @@ PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5�
 - Hugging Face 上的資料未經權利人授權，可能被要求下架；屆時只剩重建方式可用。
 - 公開測試集被拿去訓練的程度。v1 沒有隱藏測試集，榜單會標示每個模型的訓練資料揭露情況。
 - 重建方式會隨影片下架而衰減，不同時間重建的人可能拿到不同的句子集合。
-- ~~Qwen3-ASR 台語輸出是否為簡體、Taiwan Tongues 台語輸出型態，都還是推測，PR7 實跑才知道。~~ 已證實（PR #14、#21）：Qwen3-ASR 給台語音檔會用簡體寫台語用字，Taiwan Tongues 的原始輸出是繁體、台語與客語都寫成華語轉寫。見 `docs/research/04-models.md` 第 9 節與 `docs/language-codes.md`；`uv run python -m adapters list` 的 `zh script` 欄也看得到。
-- ~~瀏覽器播放本機音檔的行為未實測。~~ 已證實（PR #17）：headless Chrome 152 與 Firefox 都能從 `file://` 播放報告連到的 FLAC，無 console error。
-- 重建與下載兩種方式的音檔編碼差異：PR #20（待審）實測同一版 ffmpeg 從快取原始檔重建的 FLAC 與上傳版逐位元組相同；不同 ffmpeg 版本、以及重新下載的原始檔，仍未實測。
+- ~~Qwen3-ASR 台語輸出是否為簡體、Taiwan Tongues 台語輸出型態，都還是推測，步驟 7 實跑才知道。~~ 已證實（模型 adapter 實跑，以及之後的模型調查更正）：Qwen3-ASR 給台語音檔會用簡體寫台語用字，Taiwan Tongues 的原始輸出是繁體、台語與客語都寫成華語轉寫。見 `docs/research/04-models.md` 第 9 節與 `docs/language-codes.md`；`uv run python -m adapters list` 的 `zh script` 欄也看得到。
+- ~~瀏覽器播放本機音檔的行為未實測。~~ 已證實（步驟 6 的實測）：headless Chrome 152 與 Firefox 都能從 `file://` 播放報告連到的 FLAC，無 console error。
+- 重建與下載兩種方式的音檔編碼差異：上傳資料集到 Hugging Face 的那次變更實測同一版 ffmpeg 從快取原始檔重建的 FLAC 與上傳版逐位元組相同；不同 ffmpeg 版本、以及重新下載的原始檔，仍未實測。
 - 除 `nn7WZCnIeNg` 與 `pX48VUVOTD4` 外，未校正的字幕軌與語音的偏移都在 250 ms 以內或無法量測（兩支英文節目）；250 ms 以下的偏移是否影響分數，只有一個對照（`KRKnBpB00UU` 移 200 ms 無可測變化）。

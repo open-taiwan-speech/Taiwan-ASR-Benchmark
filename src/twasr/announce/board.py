@@ -127,16 +127,6 @@ def signed(value: float) -> str:
     return f"{'+' if rounded > 0 else MINUS}{abs(rounded):.1f}"
 
 
-def holder_names(holder: str) -> Value:
-    """A rights holder as the dataset names it, "中文名 (English name, ABBR)", in each page language."""
-    match = re.fullmatch(r"(.+?)\s*\((.+)\)", holder)
-    if not match:
-        return same(holder)
-    zh, en = match[1], match[2]
-    short = re.fullmatch(r"(.+), ([A-Z]{2,})", en)
-    return Value(zh, f"{short[1]} ({short[2]})" if short else en)
-
-
 def span(first: str, last: str) -> Value:
     """Two days as a range, or one day when they are the same."""
     if first == last:
@@ -164,7 +154,6 @@ class Board:
     # language -> (programmes, channels), as the dataset metadata names them, most clips first
     sources: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = field(default_factory=dict)
     clip_seconds: tuple[float, float] | None = None  # the shortest and longest scored clip, in seconds
-    rights: tuple[str, ...] = ()  # the scored clips' rights holders, as the dataset names them, most clips first
     channels: tuple[str, ...] = ()  # the scored clips' channels in every language, most clips first
     # dataset version -> the runs scored on it, from each summary's dataset.version; None for a summary that has none
     dataset_versions: dict[str | None, tuple[str, ...]] = field(default_factory=dict)
@@ -271,10 +260,6 @@ class Board:
                     raise FactError(f"{entry.name} has no licence in the registry")
                 licences += [] if entry.license in licences else [entry.license]
             return join([same(licence) for licence in licences])
-        if name == "rights_holders":
-            if not self.rights:
-                raise FactError("the dataset metadata names no rights holder for the scored clips")
-            return join([holder_names(holder) for holder in self.rights])
         if FACTS[name] and FACTS[name][0] == "set":
             return self._set_fact(name, *args)
         if name in ("rate", "ci", "per100"):

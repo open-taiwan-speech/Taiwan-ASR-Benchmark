@@ -1,6 +1,6 @@
 # Maker marks: sources and usage terms
 
-These marks are shown by the owner's decision of 2026-12-26 to identify each model's maker, without the makers' permission, and are removed on request.
+These marks are shown by the owner's decision of 2026-12-26 to identify each model's maker, without the makers' permission. The owner of a mark can write to the maintainer contact.
 
 All files were fetched on 2026-12-26. This is a factual survey of what each maker publishes about its marks. It is not legal advice.
 

@@ -15,14 +15,17 @@ uv run twasr announce scores/* --dataset data --copy docs/announce/preview.toml 
 | `RESULTS...` | Directories `twasr score` wrote, as for `twasr report`. Default and `include-excluded` scorings of one run merge. |
 | `--dataset DIR` | The dataset the runs were scored on. Clip durations and episode counts come from it; its text never reaches the page. |
 | `--copy FILE` | The copy file: what the page says. Default `docs/announce/preview.toml` when it exists, otherwise a generic page. |
-| `--label TEXT` | A label such as `preview 2026-12-26`. The generic page uses it as its title. |
+| `--label LABEL` | A label such as `preview 2026-12-26`. The generic page uses it as its title. |
 | `--explorer-href URL` | Where the "full data explorer" link points, such as a `twasr report --shareable` page beside this one. |
 | `--registry DIR` | The model registry (default `adapters/models`). Claimed languages, the code sent and experiments come from it. |
 | `--speed FILE...` | `speed.public.json` files; the table gains an RTFx column. |
-| `--draft` | A strip at the top: "Draft: layout and content unfinished". |
-| `-o FILE` | The page (default `index.html`). |
+| `--draft` | A strip at the top: 「草稿：版面與內容尚未完成」 / "Draft: layout and content unfinished". |
+| `--url URL` | The page's public `https://` address: adds the canonical link and the link-preview tags `og:url` and `og:image`. Without it a link preview has no image. |
+| `--canonical URL` | The address that the canonical link names, when it differs from `--url`. Use it for a rehearsal served at `--url` of a page whose final address is known. `og:url` and `og:image` keep `--url`. |
+| `--index` | Lets search engines index the page: no robots meta tag and no robots header in `_headers`. Only for the final build at the final address, so it needs `--url`. |
+| `-o OUT` | The page (default `index.html`). The link-preview card, `_headers`, `404.html`, `apple-touch-icon.png` and, with `--index`, `robots.txt` are written beside it. |
 
-The command prints the page's path and size and every warning. A failed check, or an unknown fact, run, block
+The command prints the page's path and size, the card to render to PNG, whether search engines may index the page, and every warning. A failed check, or an unknown fact, run, block
 type or footnote, stops the build with a message that names the block, and no file is written.
 
 ## What the page can hold
@@ -128,7 +131,6 @@ A pair without an interval counts as level and prints a warning.
 | `channels SCOPE` | the channels a language's episodes, or every scored episode with `total`, come from, as the dataset metadata names them, most clips first; an error when the metadata names none |
 | `programmes LANG` | how many programmes the language's episodes come from, as the dataset metadata names them |
 | `clip_min`, `clip_max` | the shortest and longest scored clip, in seconds, one decimal |
-| `rights_holders` | the rights holders of the scored clips, most clips first, from the dataset metadata's `rights_holder` (which the dataset build copies from `dataset/sources.yaml`); a name given as `中文 (English, ABBR)` is printed in the page language |
 | `licenses SET` | the registry `license` of the set's runs in any language, such as `CC-BY-NC-4.0`; an error when a run has none |
 | `run_dates` | the dates the runs were made (`run.json` `date`), as one date or a range; an error when a run records none |
 | `count_experimental` | cells the registry marks `experimental`, over every run on the page (experiments and runs listed apart included) |
