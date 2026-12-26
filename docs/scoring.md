@@ -13,7 +13,12 @@ gives what the scorer does now, the alternative, and the effect where one was
 measured. "Audit" means the independent audit of `twasr-norm-1.0`, which scored
 whisper-large-v3-turbo and Breeze-ASR-25 output on the built Taiwan segments.
 Those runs used the audit's own decoding settings, so they size effects. They
-are not leaderboard results.
+are not leaderboard results. The audit ran on the dataset of 2026-12-25, version
+0.1.0 and its 1,988 segments, before 0.2.0 re-cut the same audio into 2,183 and
+0.3.0 into 2,179. Every rate labelled "audit" on this page belongs to that state
+and is not a score on dataset 0.3.0. Its references are broadcaster
+captions that no person has checked, and the Taigi and Hakka references are
+Mandarin renderings, so those rates are not plain transcription accuracy.
 
 ### Decided
 
@@ -138,15 +143,21 @@ Coverage meets the first two from 3 blocks. The sign-flip test cannot reach
 **Known failure.** No interval method covers when one episode is several times
 worse than the rest. With one episode in eight five times worse, coverage is
 0.60 to 0.72 at 3 to 10 blocks and about 0.90 only at 30. The Taiwan English
-set is this case today. One of its 8 episodes has a rate of 43% for turbo and
-45% for Breeze, against medians of 4.6% and 5.3%. The re-audit traced this to
-captions that rewrite what was said. Read the English interval as much weaker
-than 95%.
+set was this case when the audit ran on dataset 0.1.0. One of its 8 episodes had
+a rate of 43% for turbo and 45% for Breeze, against medians of 4.6% and 5.3%. The re-audit
+traced this to captions that rewrite what was said. The audit does not name the
+episode; it is inferred to be Sustainable Footprints, the one English programme
+whose captions `dataset/README.md` ("What the references are") describes as
+rewritten. Dataset 0.3.0 leaves that episode out of scoring whole, so English is
+scored on 476 clips over 7 episodes; whether the known failure still bites has
+not been measured on 0.3.0. Read the English interval as weaker than 95% until
+it is.
 
 The audit's runs give real-shaped coverage. Each of 4,000 trials draws as many
 episodes as the group has, with replacement, and the truth is the pooled rate
 of all of them. For the equal-systems columns each episode's difference between
-the two systems gets a random sign.
+the two systems gets a random sign. The block counts are dataset 0.1.0's; on
+dataset 0.3.0 `en` has 7 blocks, not 8, and the other three are unchanged.
 
 | Group (blocks) | turbo | Breeze | Paired | Equal systems, interval excludes 0 | Equal systems, sign-flip p ≤ 0.05 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -466,7 +477,10 @@ All four metadata files became available during this run. The final audit at
 during the read, and recorded its byte size and SHA256. These are the available
 built references, not a claim of human verification or a frozen dataset release.
 There are 715 Mandarin and 513 English `verbatim` rows, and 300 Hokkien plus
-460 Hakka `mandarin_rendering` rows.
+460 Hakka `mandarin_rendering` rows. Those 1,988 rows are dataset 0.1.0, the
+state of 2026-12-25. Version 0.2.0 re-cut the same audio into 2,183 segments and
+0.3.0 holds 2,179, so the incidence counts below are not per-segment counts of
+dataset 0.3.0 (see `dataset/README.md`).
 
 Counts below are occurrences, not errors; categories overlap. The artifact also
 contains affected-utterance counts and provenance:

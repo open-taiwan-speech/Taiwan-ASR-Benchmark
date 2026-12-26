@@ -2,6 +2,8 @@
 
 Three commercial speech-to-text APIs run on the benchmark beside the open models: OpenAI `gpt-transcribe`, Google `gemini-transcribe-1` and ElevenLabs `scribe_v3`. This page says how they are run, what they are sent, how repeatable they are, what they cost, and what each vendor does with the audio. Every vendor fact was read on 2026-12-25 at the URL next to it.
 
+Every measured figure on this page comes from **dataset 0.2.0**, the preview dataset of 2026-12-26 (2,183 clips, 1,887 scored, 546 of them English), or from the 20-clip smoke set drawn from it. None of it was measured again on **dataset 0.3.0**, which has 2,179 clips and 1,817 scored, 476 of them English. Only the dataset's own size, under [Cost and time](#cost-and-time), is quoted for 0.3.0. A rate on one state is not comparable with a rate on the other.
+
 A score for an API is a snapshot. The vendor can change the model behind a name without notice, so every result carries its run date, and the per-call log keeps the request ids the vendor returned. The registry entry keeps one `[[api.runs]]` record per full run: date, served model, failures, cost and repeatability. The first full run is the [preview run of 2026-12-26](#full-preview-run-2026-12-26).
 
 ## Owner decisions
@@ -104,7 +106,7 @@ OpenAI documents that temperature 0 lets "the model … use log probability to a
 
 ## Cost and time
 
-The dataset has 2,183 clips and 10.52 h of audio, which is what `twasr manifest` writes. Of those, 1,887 clips (9.16 h) are marked `scored`. Projected costs scale the smoke run's measured cost per hour of audio to 10.52 h, and times multiply the measured seconds per clip by 2,183.
+Version 0.3.0 of the dataset has 2,179 clips and 10.52 h of audio, which is what `twasr manifest` writes. Of those, 1,817 clips (8.79 h) are marked `scored`. The projections below were computed on dataset 0.2.0: they scale the smoke run's measured cost per hour of audio to 10.52 h, and multiply the measured seconds per clip by that version's 2,183 clips.
 
 | API | List price | Smoke run (20 clips, 394.7 s) | Projected per run | Runs | Projected total |
 | --- | --- | --- | --- | --- | --- |
@@ -114,11 +116,13 @@ The dataset has 2,183 clips and 10.52 h of audio, which is what `twasr manifest`
 
 All three together come to about US$17. Costs are measured from the usage each reply reports, priced at list rates. ElevenLabs reports its own charge in the `fiat-cost-before-overages` header. One credit was US$0.000364 and covered about 6.5 s: a 31.75 s clip cost 5 credits, and every clip of 4.6 to 8.4 s cost 1.
 
-`twasr run` sends one clip at a time, which is well inside the per-minute limits: OpenAI's Launch tier allows 10,000 requests per minute (from this key's `x-ratelimit-limit-requests` header, read again on 2026-12-26; the reply has no token-limit header), and ElevenLabs allows 12 concurrent requests on this key's plan (its `maximum-concurrent-requests` header). Three passes side by side stay inside both. Gemini's limits are per project and per day, and its replies carry no limit header: Tier 1 allows 150 requests per minute but only 1,500 per day ([rate limits](https://aistudio.google.com/docs/rate-limits)), fewer than the 2,183 clips, and fewer than the 1,887 scored clips too. On Tier 1 every clip after the first 1,500 fails with a daily-quota error and the command exits 1. Run the same command after midnight Pacific time to send the remaining 683 and finish the run. On 2026-12-26 this key's project sent 2,184 requests within one Pacific day at about 85 a minute with no quota error, so it is above Tier 1 (inferred), where the daily limit is "Unlimited".
+`twasr run` sends one clip at a time, which is well inside the per-minute limits: OpenAI's Launch tier allows 10,000 requests per minute (from this key's `x-ratelimit-limit-requests` header, read again on 2026-12-26; the reply has no token-limit header), and ElevenLabs allows 12 concurrent requests on this key's plan (its `maximum-concurrent-requests` header). Three passes side by side stay inside both. Gemini's limits are per project and per day, and its replies carry no limit header: Tier 1 allows 150 requests per minute but only 1,500 per day ([rate limits](https://aistudio.google.com/docs/rate-limits)), fewer than the 2,179 clips of version 0.3.0, and fewer than the 1,817 scored clips too. On Tier 1 every clip after the first 1,500 fails with a daily-quota error and the command exits 1. Run the same command after midnight Pacific time to send the remaining 679 and finish the run. On 2026-12-26 this key's project sent 2,184 requests within one Pacific day at about 85 a minute with no quota error, so it is above Tier 1 (inferred), where the daily limit is "Unlimited".
 
 ## Full preview run, 2026-12-26
 
-Each API transcribed all 2,183 clips of the preview dataset between 21:53 and 22:44 UTC on 2026-12-25, which was 2026-12-26 in Taiwan. The OpenAI clips left by a credit error were sent between 01:15 and 01:17 UTC on 2026-12-26. The dataset is the state the open-weight preview runs used: `twasr check-data` matched every segment, and the metadata and audio hashes matched that snapshot. The 296 clips that review leaves out of scoring were sent too. `gpt-transcribe` and `scribe_v3` ran three passes and `gemini-transcribe-1` ran one, with the settings in [What each API is sent](#what-each-api-is-sent). The scores are preview results against broadcaster captions that no person has checked. Run directories, call logs and scores stay outside git.
+Each API transcribed all 2,183 clips of the preview dataset, version 0.2.0, between 21:53 and 22:44 UTC on 2026-12-25, which was 2026-12-26 in Taiwan. The OpenAI clips left by a credit error were sent between 01:15 and 01:17 UTC on 2026-12-26. The dataset is the state the open-weight preview runs used: `twasr check-data` matched every segment, and the metadata and audio hashes matched that snapshot. The 296 clips that review leaves out of scoring were sent too. `gpt-transcribe` and `scribe_v3` ran three passes and `gemini-transcribe-1` ran one, with the settings in [What each API is sent](#what-each-api-is-sent). The scores are preview results against broadcaster captions that no person has checked. Run directories and call logs stay outside git.
+
+Version 0.3.0, built later the same day, re-cut 82 of those clips and changed the scored set (English 546 to 476 clips), so a 0.3.0 score for these three APIs is not a score below. Every count and rate in this section is the 0.2.0 preview state.
 
 ### How the passes ran
 
@@ -149,7 +153,7 @@ The run cost US$17.57 in all, including US$0.01 of probes. The OpenAI cost comes
 
 ### Repeatability on the full set
 
-The figures cover all 2,183 clips. The spread of the error rate covers the scored clips.
+The figures cover all 2,183 clips of the 0.2.0 preview state. The spread of the error rate covers its scored clips.
 
 | | `gpt-transcribe` | `scribe_v3` |
 | --- | --- | --- |

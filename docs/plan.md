@@ -7,6 +7,44 @@
 
 讓台灣社群能用同一套資料與計分方式，驗證任何語音辨識引擎在台語、客語、繁體中文、英文上的表現，並提供一份可信的參考排行榜。
 
+## 目前狀態（2026-12-26）
+
+每一條都附可查的依據：PR 編號、檔案路徑或指令。分數不寫在這裡，見 `docs/language-codes.md`、`docs/api-baselines.md` 與各 `adapters/models/*.toml`。
+
+**已完成並已併入 `main`**
+
+- 工具鏈：normalizer 與計分器（PR #6、#7、#10）、引擎介面與三種驅動方式（PR #4、#19）、`twasr score` 與 `twasr compare`（PR #16）、報告檢視器（PR #17）、agent plugin（PR #18）。`uv run pytest -q`、`uv run ruff check`、`uv run ruff format --check` 在 `main` 上皆通過。
+- 資料管線與來源登記（PR #8、#15）：`dataset/sources.yaml` 是權利資訊唯一的家，管線在 `dataset/`。
+- **資料集 0.3.0**（PR #29）：字幕時間校正試驗之後，校正兩支影片並重切 82 段。版本號在 `dataset/sources.yaml` 的 `version` 與 `dataset/rebuild_manifest/params.json` 的 `dataset_version`；段數在 `dataset/rebuild_manifest/segments.jsonl`（2,179 行）。方法見 `dataset/README.md`〈Caption timing〉，試驗見 `docs/research/06-caption-timing-trial.md`。
+- 17 個開放權重模型的 adapter 與登記表（PR #14）：`uv run python -m adapters list` 列出 25 筆，其中 17 筆是開放權重的參考模型、3 筆商用 API、5 筆標為實驗的項目。
+- 三個商用 API 的 adapter（PR #13）與 2026-12-26 預覽執行的紀錄（PR #25）：`adapters/models/{gpt-transcribe,gemini-transcribe-1,scribe-v3}.toml` 各有一筆 `[[api.runs]]`，細節見 `docs/api-baselines.md`。
+- 17 個開放權重模型與 3 個 API 都已在 2026-12-26 的預覽資料上跑完整份資料。逐句結果的去向見 D11，所以 repo 裡看得到的是紀錄：三個 API 的 `[[api.runs]]`、`docs/api-baselines.md`、`docs/language-codes.md` 的完整執行表，以及 `docs/research/06-caption-timing-trial.md` 逐一列出的試驗執行。
+- 語言代碼送什麼、改變什麼（PR #22、#26、#27）：`docs/language-codes.md`。
+- 模型出處與釋出日期（PR #30）：25 個登記檔都有 `[provenance]`，`uv run python scripts/check_provenance.py` 可重查 Hub 上的日期。
+- 模型調查的更正（PR #21）：`docs/research/04-models.md` 第 9 節，記錄實跑之後調查的哪些結論要改。
+
+**等你審查的 PR（皆為開啟中）**
+
+| PR | 分支 | 內容 |
+| --- | --- | --- |
+| #20 | `data/hf-upload` | 資料集上傳到 Hugging Face，含資料集卡原始檔 |
+| #23 | `feat/leaderboard` | 排行榜的計分管線、投稿流程與 Space |
+| #24 | `feat/speed-rtfx` | 速度（RTFx）量測 |
+| #28 | `feat/hosted-report` | 線上完整報告 |
+
+結果頁還沒開 PR，在 `feat/announce` 分支上。
+
+**決定**
+
+- 速度（RTFx）量測在 2026-12-26 由 owner 延後。設計留在 PR #24，該 PR 2026-12-26 的留言記錄了停在哪裡：當天沒有任何計時執行，分支未動。
+- 參考答案不做人工校對（D3，2026-12-25 owner 決定，`AGENTS.md` 同此日期）。每一句的 `verification` 一律 `caption_only`、`num_verifiers` 為 0，由 `dataset/build.py` 寫入（第 260 至 261 行），說明在 `dataset/README.md`〈Data directory layout〉。
+
+**還沒做**
+
+- 資料定版之後，每個模型要正式重跑一次。目前的預覽結果不是評測結果：0.3.0 的輸出是把預覽執行與 82 段重切片段的試驗執行拼起來的，沒有重跑任何模型（見 `docs/research/06-caption-timing-trial.md`〈Applied in 0.3.0〉，以及每個 `summary.public.json` 的 `run.notes`）。
+- 把 0.3.0 的分數寫進登記表：PR #33（`data/baseline-results-0.3.0`，2026-12-26 開啟）在 25 個登記檔各加一筆 `[[results]]`，以 `python -m adapters record-result` 從 `summary.public.json` 寫入。該 PR 併入之前，`main` 的登記表沒有分數。
+- PR9（排行榜）與 PR10（launch）的項目，以及下架演練。
+
 ## 調查後，草稿需要改的四件事
 
 1. **不能替公視／客台的音檔掛上 CC0 類開放授權。** 公視保留所有權利，37 支草稿影片都是標準 YouTube 授權，台灣沒有資料探勘例外。改為申請制、研究限定、可下架，見「設計」。詳見 `research/02-licensing.md`。
@@ -87,54 +125,54 @@ PR1 scaffold
 
 PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5（參考答案品質）、PR9、PR10（公開）。
 
-### PR1 `chore/scaffold`
-- [ ] 檔案：`pyproject.toml`、`uv.lock`、`.python-version`、`LICENSE`（Apache-2.0）、`AGENTS.md`、`CLAUDE.md`、`README.md`、`.github/workflows/ci.yml`、`.gitignore`
-- [ ] 變更：可安裝的空套件 `taiwan-asr-benchmark`，指令 `twasr --version`；Python ≥ 3.11
-- [ ] 驗證：全新 clone 後 `uv sync && uv run twasr --version` 成功；CI 綠燈
+### PR1 `chore/scaffold`（PR #3，已併入）
+- [x] 檔案：`pyproject.toml`、`uv.lock`、`.python-version`、`LICENSE`（Apache-2.0）、`AGENTS.md`、`CLAUDE.md`、`README.md`、`.github/workflows/ci.yml`、`.gitignore`
+- [x] 變更：可安裝的空套件 `taiwan-asr-benchmark`，指令 `twasr --version`；Python ≥ 3.11
+- [x] 驗證：全新 clone 後 `uv sync && uv run twasr --version` 成功（印出 `twasr 0.0.1`）；CI 綠燈
 
-### PR2 `feat/normalize-score`（依賴 PR1）
-- [ ] 檔案：`src/twasr/normalize/`、`src/twasr/score.py`、`tests/`、`docs/scoring.md`（每個方法附引用）
-- [ ] 變更：四個語言的 normalizer；CER／WER／chrF；逐句與逐語言結果；bootstrap 信賴區間
-- [ ] 單元驗證：每個 normalization 步驟有黃金案例（`24年`＝`二十四年`、`台`＝`臺`、括號補字、全形半形）
-- [ ] 實測驗證：用我們的計分器重算一個公開數字。Whisper large-v3 在 Open ASR Leaderboard 某英文測試集的 WER，差距需在 0.1 個百分點內；不符就先查原因
+### PR2 `feat/normalize-score`（PR #6，已併入；另見 PR #7、#10 的修正）
+- [x] 檔案：`src/twasr/normalize/`、`src/twasr/score.py`、`tests/`、`docs/scoring.md`（每個方法附引用）
+- [x] 變更：四個語言的 normalizer；CER／WER／chrF；逐句與逐語言結果；信賴區間（已改為區塊 t 區間加符號翻轉檢定，見 `docs/scoring.md`〈Intervals〉）
+- [x] 單元驗證：每個 normalization 步驟有黃金案例（`tests/test_normalize.py`、`test_han_numbers.py`、`test_script_fold.py`、`test_score.py`）
+- [ ] 實測驗證：用我們的計分器重算一個公開數字。Whisper large-v3 在 Open ASR Leaderboard 某英文測試集的 WER，差距需在 0.1 個百分點內；不符就先查原因。目前只做到與釘住的 leaderboard 計分器在 LibriSpeech test-clean 上 S／D／I／N 相同；`docs/scoring.md`〈Measured score changes〉明寫這不等於重現對方公布的數字
 
-### PR3 `feat/contract-cli`（依賴 PR1）
-- [ ] 檔案：`src/twasr/contract.py`、`src/twasr/drivers/`、`src/twasr/cli.py`、`src/twasr/schemas/`、`docs/adapter-contract.md`
-- [ ] 變更：`twasr validate | run | score`；三種驅動方式（Python 函式、OpenAI 相容端點、shell 指令）
-- [ ] 單元驗證：缺 id 以空字串計分；重複 id 與格式錯誤會被拒絕
-- [ ] 實測驗證：用一個只回傳固定字串的假引擎，從 `run` 跑到 `score` 得到預期分數
+### PR3 `feat/contract-cli`（PR #4，已併入；另見 PR #19 補洞）
+- [x] 檔案：`src/twasr/contract.py`、`src/twasr/drivers/`、`src/twasr/cli.py`、`src/twasr/schemas/`、`docs/adapter-contract.md`
+- [x] 變更：`twasr validate | run | score`；三種驅動方式（`drivers/python.py`、`openai_http.py`、`command.py`）
+- [x] 單元驗證：缺 id 以空字串計分；重複 id 與格式錯誤會被拒絕
+- [x] 實測驗證：PR #4 的留言記錄了在全新 venv 用 wheel 實跑三種驅動方式、固定字串假引擎與 OpenAI 形狀的 stub，中途 SIGKILL／SIGINT 後續跑輸出逐位元組相同，20 個格式錯誤的案例被 `twasr validate` 擋下
 
-### PR4 `feat/source-registry`（依賴 PR1）
-- [ ] 檔案：`dataset/sources.yaml`、`dataset/build.py`、`dataset/README.md`
-- [ ] 變更：登記表結構與驗證；下載（指定原始音軌）→ 依字幕切段 → 清理括號補字 → 輸出清單。以草稿 37 支影片產生完整片段與重建清單
-- [ ] 單元驗證：沒有權利人欄位的來源無法通過；放進 GitHub 的重建清單不含字幕文字，只有雜湊
-- [ ] 實測驗證：在乾淨環境重建一次，回報 37 支中成功取回幾支、幾句；每語言隨機抽 30 句人工聽，時間軸對齊率需 ≥ 95%
+### PR4 `feat/source-registry`（PR #8，已併入；另見 PR #15、#29 的資料品質修正）
+- [x] 檔案：`dataset/sources.yaml`、`dataset/build.py`、`dataset/README.md`
+- [x] 變更：登記表結構與驗證；下載（指定原始音軌）→ 依字幕切段 → 清理括號補字 → 輸出清單。以草稿 37 支影片產生完整片段與重建清單
+- [x] 單元驗證：沒有權利人欄位的來源無法通過（`tests/test_registry.py`）；放進 GitHub 的重建清單不含字幕文字，只有雜湊（`tests/test_manifest.py` 會對任何漢字失敗）
+- [ ] 實測驗證：在乾淨環境重建一次，回報 37 支中成功取回幾支、幾句。建置報告記錄 37 支全數取回；人工聽的部分已由 D3（不做人工校對）取代，改由 `dataset/flag.py` 的自動標記把關
 
 ### PR5 `feat/dataset-v0`（依賴 PR4；受 D3、D9、D10 影響；需你審查）
 - [ ] 檔案：`dataset/card.md`、`dataset/push.py`、`dataset/rebuild_manifest/`
 - [ ] 變更：人工校對參考答案；把 37 支影片的片段推上 `open-taiwan-speech/taiwan-asr-benchmark`，先 private，再開啟 gated 與申請欄位；重建清單放進 GitHub
-- [ ] 規模：依實測約為台語 1.9、客語 2.5、華語 3.3、英文 2.9 小時（有字幕的時數，清理後會略少）
+- [x] 規模：依實測約為台語 1.9、客語 2.5、華語 3.3、英文 2.9 小時（有字幕的時數，清理後會略少）。資料集 0.3.0 實測為台語 1.85、客語 2.53、華語 3.15、英文 3.01 小時，合計 10.52 小時、2,179 段，計分 1,817 段（建置報告 `data/build_report.json` 的 `languages`）
 - [ ] 實測驗證：`datasets.load_dataset` 能讀四個 config；每句都有 `source_video`、`start`、`end`、`rights_holder`、`reference_type`、`verification`
 - [ ] 一致性驗證：在另一個乾淨環境用重建腳本產生資料，逐句雜湊與 Hugging Face 上的版本 100% 相同；同一個模型在兩份資料上的分數差距在信賴區間內
 - [ ] 下架演練：從資料集移除單一節目的所有句子並升版本號，流程寫進 `dataset/README.md`
 - [x] 字幕時間校正（資料集 0.3.0，2026-12-26 owner 授權依試驗結果套用）：`F8QY8oPtM-Y`（早 910 ms）與 `CS9gbgFOjDI`（每分鐘漂移 64 ms）依量測值校正後重切。`nn7WZCnIeNg`（早 590 ms）在計分片段上沒有改善，`pX48VUVOTD4`（晚 280 ms）未在每種計數方式下通過，兩者維持原切點，並在 `sources.yaml` 註記時間可疑。方法見 `dataset/README.md`〈Caption timing〉，試驗設計與每個引擎的結果見 `research/06-caption-timing-trial.md`
 
-### PR6 `feat/report-viewer`（依賴 PR2、PR3）
-- [ ] 檔案：`src/twasr/report/`
-- [ ] 變更：`twasr report` 產生單一 `report.html`：總表、逐句對齊（替換／插入／刪除上色）、本機音檔播放、依錯誤率排序與篩選
-- [ ] 實測驗證：3,000 句的報告在 Chrome 與 Firefox 開啟、播放、翻頁皆正常；瀏覽器若擋本機音檔，`--serve` 可用
+### PR6 `feat/report-viewer`（PR #17，已併入）
+- [x] 檔案：`src/twasr/report/`
+- [x] 變更：`twasr report` 產生單一 HTML：總表、逐句對齊（替換／插入／刪除上色）、本機音檔播放、依錯誤率排序與篩選；另有只含分數與圖表的 `--shareable`
+- [x] 實測驗證：PR #17 以 Playwright 驅動 headless Chrome 152 與 Firefox，對 8 個 run、2,183 句的報告實測，開啟、翻頁、從 `file://` 播放 FLAC 皆正常，無 console error；資料集只有 2,179 段，沒有 3,000 句的報告可測
 
-### PR7 `feat/baselines`（依賴 PR2、PR3、PR5）
-- [ ] 檔案：`adapters/`、`leaderboard/submissions/`、`leaderboard/results/`
-- [ ] 變更：本機可跑的模型各一個 adapter，在 RTX 3090 上跑完整份資料。名單見 `research/04-models.md`
-- [ ] 前置檢查：Breeze-ASR-26 先跑 5 句確認輸出非空白；BlackBear 填表取得權限
-- [ ] 實測驗證：每個模型的結果檔含模型 revision 與 normalizer 版本；同一模型重跑兩次分數一致
-- [ ] 標註：BlackBear 加上訓練資料污染註記；不支援台語／客語的模型在該欄顯示「不支援」而非高錯誤率
+### PR7 `feat/baselines`（PR #13、#14、#25 已併入；`leaderboard/` 仍在 PR #23）
+- [ ] 檔案：`adapters/` 已完成；`leaderboard/submissions/`、`leaderboard/results/` 在 PR #23
+- [x] 變更：本機可跑的模型各一個 adapter，在 RTX 3090 上跑完整份資料（17 個開放權重模型加 3 個 API，見上方〈目前狀態〉）。名單見 `research/04-models.md`
+- [x] 前置檢查：Breeze-ASR-26 的 5 句冒煙結果記在 `adapters/models/breeze-asr-26.toml` 的 `[smoke]`；BlackBear 已取得權限，登記檔釘住 revision
+- [ ] 實測驗證：每個模型的結果檔含模型 revision 與 normalizer 版本（`summary.public.json` 的 `run.model_revision` 與 `normaliser_version`，已確認）；「同一模型重跑兩次分數一致」只在三個 API 上量過，而且它們不是決定性的（見 `docs/api-baselines.md`〈Repeatability〉），開放權重模型尚未重跑驗證
+- [x] 標註：BlackBear 的 `contamination` 為 `high`；不支援的語言在登記表標 `unsupported`，`uv run python -m adapters list` 可看
 
-### PR8 `feat/plugin`（依賴 PR3、PR6）
-- [ ] 檔案：`plugins/twasr/`、`.claude-plugin/marketplace.json`、`.agents/plugins/marketplace.json`
-- [ ] 變更：兩個 skill：`taiwan-asr-benchmark`（安裝、資料、adapter、執行、計分、報告）與 `taiwan-asr-benchmark-submit`。原訂四個 skill 合併的理由見 `plugins/twasr/README.md`
-- [ ] 實測驗證：在全新的 Claude Code 與 Codex session 各做一次：安裝 plugin，只說「幫我評測這個引擎」，能走到產生 `report.html`，過程不需人工修檔
+### PR8 `feat/plugin`（PR #18，已併入）
+- [x] 檔案：`plugins/twasr/`、`.claude-plugin/marketplace.json`、`.agents/plugins/marketplace.json`
+- [x] 變更：兩個 skill：`taiwan-asr-benchmark`（安裝、資料、adapter、執行、計分、報告）與 `taiwan-asr-benchmark-submit`。原訂四個 skill 合併的理由見 `plugins/twasr/README.md`
+- [x] 實測驗證：PR #18 跑了 8 個 headless Claude Code session 與 2 個 Codex session，涵蓋 Python 函式與 OpenAI 相容端點、中英文與兩個對抗性要求；找到三個 skill 缺口並修好，第二輪確認。用的是合成資料與假引擎，不是評測資料
 
 ### PR9 `feat/leaderboard`（依賴 PR7；需你審查）
 - [ ] 檔案：`leaderboard/space/`、`.github/workflows/score-submission.yml`、PR 範本
@@ -153,6 +191,7 @@ PR2、PR3、PR4 互相獨立，可平行。需要你審查才能合併的：PR5�
 - 重建與下載兩種方式的音檔會有編碼差異，對分數的影響要在 PR5 實測。
 - 公開測試集被拿去訓練的程度。v1 沒有隱藏測試集，榜單會標示每個模型的訓練資料揭露情況。
 - 重建方式會隨影片下架而衰減，不同時間重建的人可能拿到不同的句子集合。
-- Qwen3-ASR 台語輸出是否為簡體、Taiwan Tongues 台語輸出型態，都還是推測，PR7 實跑才知道。
-- 瀏覽器播放本機音檔的行為未實測。
+- ~~Qwen3-ASR 台語輸出是否為簡體、Taiwan Tongues 台語輸出型態，都還是推測，PR7 實跑才知道。~~ 已證實（PR #14、#21）：Qwen3-ASR 給台語音檔會用簡體寫台語用字，Taiwan Tongues 的原始輸出是繁體、台語與客語都寫成華語轉寫。見 `docs/research/04-models.md` 第 9 節與 `docs/language-codes.md`；`uv run python -m adapters list` 的 `zh script` 欄也看得到。
+- ~~瀏覽器播放本機音檔的行為未實測。~~ 已證實（PR #17）：headless Chrome 152 與 Firefox 都能從 `file://` 播放報告連到的 FLAC，無 console error。
+- 重建與下載兩種方式的音檔編碼差異：PR #20（待審）實測同一版 ffmpeg 從快取原始檔重建的 FLAC 與上傳版逐位元組相同；不同 ffmpeg 版本、以及重新下載的原始檔，仍未實測。
 - 除 `nn7WZCnIeNg` 與 `pX48VUVOTD4` 外，未校正的字幕軌與語音的偏移都在 250 ms 以內或無法量測（兩支英文節目）；250 ms 以下的偏移是否影響分數，只有一個對照（`KRKnBpB00UU` 移 200 ms 無可測變化）。

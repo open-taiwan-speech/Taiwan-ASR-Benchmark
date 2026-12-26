@@ -98,11 +98,11 @@ Line breaks become spaces and runs of whitespace collapse to one space. Punctuat
 
 Version 2 changed how a caption file is parsed. A timing line inside a cue's text starts a new cue, as the WebVTT parser does, and a bare number just before it is that cue's SRT index, not caption text. One 我們的島 caption file has an SRT cue pasted inside another cue. Version 1 put its index and timing line into the reference of `KdyS5_POtCA_0035568_0044444`.
 
-A scan of every reference in version 0.2.0 finds no caption timing, no tags, no HTML entity left encoded, and no control, zero-width or format character. Two references hold a private-use code point, a glyph of the broadcaster's font that no system can output. `flag.py` marks those two `markup`. No caption track repeats roll-up lines, but 16 pairs of consecutive cues repeat word for word. `flag.py` marks the 12 segments that contain one `repeated_cue`.
+A scan of every reference in version 0.2.0 finds no caption timing, no tags, no HTML entity left encoded, and no control, zero-width or format character. Two references hold a private-use code point, a glyph of the broadcaster's font that no system can output. `flag.py` marks those two `markup`. No caption track repeats roll-up lines, but 16 pairs of consecutive cues repeat word for word. `flag.py` marks the 12 segments that contain one `repeated_cue`. Version 0.3.0 keeps 9 of those rows: the other 3 are in the episode the owner excluded whole, and carry its `manual` row instead (below).
 
 Segments merge consecutive kept cues into spans of 5 to 30 seconds. A segment never crosses a dropped cue or a gap longer than 1 second. Inside a stretch of speech, each segment ends at the widest pause that keeps it within bounds. A stretch shorter than 5 seconds produces no segment. A segment id is `<video_id>_<start_ms>_<end_ms>` with seven-digit zero-padded milliseconds, so it depends only on the video and the times.
 
-Most cues touch the next one with no gap: 4,104 of 4,836 cue boundaries in 我們的島, and 2,649 of 2,810 in 台灣記事簿. Where cues touch, the caption timing sometimes puts a word on the wrong side of the cut. So among touching boundaries, a segment ends at the one where the audio is quietest at the caption's time, measured as the mean energy of the 100 ms around it. A real caption pause of 100 ms or more still comes first. Cut times stay caption times, shifted only by a correction written in `sources.yaml` (see [Caption timing](#caption-timing)), so a rebuild needs no audio analysis, and loudness is summed in integers, so every machine plans the same segments. Segments became shorter on average: 2,183 instead of 1,988 for the same hours.
+Most cues touch the next one with no gap: 4,104 of 4,836 cue boundaries in 我們的島, and 2,649 of 2,810 in 台灣記事簿. Where cues touch, the caption timing sometimes puts a word on the wrong side of the cut. So among touching boundaries, a segment ends at the one where the audio is quietest at the caption's time, measured as the mean energy of the 100 ms around it. A real caption pause of 100 ms or more still comes first. Cut times stay caption times, shifted only by a correction written in `sources.yaml` (see [Caption timing](#caption-timing)), so a rebuild needs no audio analysis, and loudness is summed in integers, so every machine plans the same segments. Segments became shorter on average: version 0.2.0 cut 2,183 of them where version 0.1.0 cut 1,988, for the same hours.
 
 A Whisper large-v3 pass counted the cuts between touching segments where a word lands on the wrong side, against the reference of either neighbour:
 
@@ -220,7 +220,7 @@ Precision was measured by reading model transcripts, not by listening. A segment
 
 Scaled to all flags, about 58 of the 318 segments the checks flag (18%) are false alarms, 3 of them in the episode the owner has since excluded whole. Half of them are Taigi narration in 台灣記事簿 that every model renders close to the Mandarin caption: the `nan-TW` Mandarin rule is right only about half the time. Requiring Whisper to be within 0.1 of Breeze-ASR-26 instead of 0.2 would halve those false alarms and miss about one Mandarin segment in seven; recall won.
 
-To estimate what is left, the 25 unflagged segments read at random per config on the earlier plan were carried over the same way:
+To estimate what is left, the 25 unflagged segments read at random per config on the earlier plan were carried over the same way. The scored counts are version 0.3.0's:
 
 | Config | Scored | Problems found |
 | --- | ---: | --- |
@@ -243,11 +243,11 @@ The checks catch caption-file residue, repeated cues, speech in a language Qwen3
 - edited captions that keep most of their words in the speech, such as 我們的島 captions without the speaker's fillers;
 - single wrong or missing words in a caption;
 - a word across a cut that only one of the two models hears, and every such cut in a Taigi or Hakka programme, where only the caption timing check above applies;
-- the four mistimed tracks above, until the owner applies their corrections;
+- the two mistimed tracks that version 0.3.0 leaves uncorrected, `nn7WZCnIeNg` and `pX48VUVOTD4`;
 - any error in a Taigi or Hakka reference that is still in Mandarin, since a rendering can differ from any model's in every word;
 - background music, overlapping speakers and on-screen text that no check looks for.
 
-How far each programme's captions sit from the speech, over its scored segments: the median and 90th percentile of the better of Whisper's and Qwen's error rates against the reference (WER for English, CER otherwise; Breeze-ASR-26 CER for 台灣記事簿), and the share of segments above 0.3. Most of a few points of error is the models' own; a median far above that means edited or rendered captions.
+How far each programme's captions sit from the speech, over its scored segments: the median and 90th percentile of the better of Whisper's and Qwen's error rates against the reference (WER for English, CER otherwise; Breeze-ASR-26 CER for 台灣記事簿), and the share of segments above 0.3. Most of a few points of error is the models' own; a median far above that means edited or rendered captions. The segment and excluded counts are version 0.3.0's.
 
 | Programme | Config | Segments | Excluded | Median | 90th percentile | Above 0.3 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
