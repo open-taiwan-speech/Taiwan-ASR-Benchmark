@@ -154,6 +154,14 @@ UI: dict[str, tuple[str, str]] = {
     "unclaimed_short": ("未宣稱", "not claimed"),
     "lead_short": ("領先群", "leading group"),
     "maker": ("開發者", "Maker"),
+    "release_unstated": ("未公布發布日期", "release date not stated"),
+    "release_said": ("{month} 發布", "released {month}"),
+    "release_title": ("發布日期 {date}", "Released {date}"),
+    "release_note": (
+        "開發者後面的年月是模型公開發布的月份；較新的模型錯誤率不一定較低。",
+        "The month after each maker is when the model was made public; a newer model does not always have a lower "
+        "error rate.",
+    ),
     "kind": ("類型", "Type"),
     "model_id": ("模型 ID", "Model ID"),
     "source": ("來源", "Source"),
@@ -371,6 +379,17 @@ TRAINING = {
     "possible": ("未公開（網路影音）", "Not disclosed (web-scale audio)"),
     "high": ("未公開（提及同類字幕）", "Not disclosed (card mentions subtitles of this kind)"),
 }
+
+
+def when_html(released: str | None, lead: str = " · ") -> str:
+    """When a model was made public, for the line under its name: the year and month, with the date as recorded
+    in its title; a model with no stated release date says so. It is a side note, never an order."""
+    if released:
+        zh, en = (esc(text.format(date=released)) for text in UI["release_title"])
+        month = f'<span title="{zh}" class="l-zh">{esc(released[:7])}</span>'
+        month += f'<span title="{en}" class="l-en">{esc(released[:7])}</span>'
+        return f'<span class="when">{lead}{month}</span>'
+    return f'<span class="when">{lead}{ui("release_unstated")}</span>'
 
 
 def maker_html(maker: str | dict[str, str]) -> str:
@@ -1114,6 +1133,7 @@ class Renderer:
             ("swatch-ci", ui("ci")) if any(entry.scores[code].ci for entry in plotted) else None,
             *cut_marks([entry.scores[code] for entry in plotted], maximum),
         )
+        legend += f'<p class="note when-note">{ui("release_note")}</p>'
         table = self.alt_table(self.alt_rows(code, shown, leading), language=False)
         notes = self.gaps_note(code) + self.chart_notes([entry.scores[code] for entry in shown])
         top_axis = self.axis_top(maximum, step, full=len(rows) > LONG_CHART)
@@ -1242,6 +1262,7 @@ class Renderer:
             ("swatch-mx swatch-mx-un", ui("legend_unclaimed")) if hollow else None,
             ("swatch-over", ui("dot_over")) if over else None,
         )
+        legend += f'<p class="note when-note">{ui("release_note")}</p>'
         starred = [code for code in codes if code in RENDERED and self.copy_note(code)]
         if starred:
             note = self.copy_note(starred[0])
@@ -1377,6 +1398,7 @@ class Renderer:
             ("swatch-unclaimed", ui("legend_unclaimed_short")) if unclaimed else None,
             ("swatch-vci", ui("ci")),
         )
+        legend += f'<p class="note when-note">{ui("release_note")}</p>'
         # One language at a time, or all of them: the script shows the panel chosen and keeps it in the address.
         switch = "".join(
             f'<button type="button" data-panel="{esc(code)}" aria-pressed="false">'
@@ -1502,7 +1524,7 @@ class Renderer:
         """A bar in words, for the list under its panel: the swatch of its bar, the name, the rate, the interval
         in brackets, and its tags; a run with no result says so."""
         score = entry.scores.get(code)
-        name = f'<span class="vb-li-n">{words(entry.label)}</span>'
+        name = f'<span class="vb-li-n">{words(entry.label)}</span>{when_html(entry.released)}'
         if score is None:
             return f'<li data-run="{esc(entry.name)}">{name} —{both("，", ", ")}{ui("no_result")}</li>'
         kind, _ = self.bar_marks(entry, code, leading)
@@ -1571,6 +1593,11 @@ class Renderer:
                 parts.append(
                     entry.maker.get(lang, entry.maker.get("en", "")) if isinstance(entry.maker, dict) else entry.maker
                 )
+            parts.append(
+                UI["release_said"][index].format(month=entry.released[:7])
+                if entry.released
+                else UI["release_unstated"][index]
+            )
             if score is None:
                 parts.append(UI["no_result"][index])
             else:
@@ -1652,7 +1679,8 @@ class Renderer:
 
     def matrix_row(self, entry: Entry, codes: list[str], leading: dict[str, set[str]], index: int) -> str:
         cells = "".join(self.matrix_cell(entry, code, entry.name in leading[code]) for code in codes)
-        maker = f' <span class="mx-maker">{maker_html(entry.maker)}</span>' if entry.maker else ""
+        made = maker_html(entry.maker) if entry.maker else ""
+        maker = f' <span class="mx-maker">{made}{when_html(entry.released, " · " if made else "")}</span>'
         run = esc(entry.name)
         return (
             f'<details class="mx-row" id="m-{run}" name="model" data-run="{run}" data-i="{index}" '
@@ -1825,7 +1853,8 @@ class Renderer:
         """
         score = entry.scores[code]
         kind = f"{kind} is-unclaimed" if not score.claimed and "is-unclaimed" not in kind else kind
-        second = f'<span class="maker">{maker_html(entry.maker) if entry.maker else "&nbsp;"}</span>' if maker else ""
+        made = maker_html(entry.maker) if entry.maker else ""
+        second = f'<span class="maker">{made}{when_html(entry.released, " · " if made else "")}</span>' if maker else ""
         low, high = score.ci or (score.rate, score.rate)
         cap = maximum / 100
         style = f"--v:{_pc(score.rate, maximum)};--lo:{_pc(low, maximum)};--hi:{_pc(high, maximum)}"

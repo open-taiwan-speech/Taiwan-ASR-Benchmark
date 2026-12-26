@@ -514,6 +514,9 @@ figcaption .caption { color: var(--ink); }
 .mx-id { min-width: 0; }
 .mx-name { display: block; font-size: 0.9375rem; line-height: 1.35; font-weight: 700; color: var(--ink); }
 .mx-maker { display: block; font-size: 0.75rem; line-height: 1.35; color: var(--ink-2); }
+/* When a model was made public: a side note in the maker's grey, never a column or an order. */
+.when { color: var(--ink-2); font-variant-numeric: tabular-nums; font-weight: 400; }
+.when-note { font-size: 0.8125rem; line-height: 1.55; color: var(--ink-2); margin: 0.35rem 0 0; }
 .mx-cell {
   display: grid; grid-template-columns: minmax(0, 1fr) 3.6em; column-gap: 0.5rem; align-items: center;
   min-width: 0; padding: 0.3rem 0.4rem; margin: 0 -0.4rem; border-radius: 3px; font-size: 0.875rem; line-height: 1.3;

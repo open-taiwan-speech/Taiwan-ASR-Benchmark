@@ -2201,3 +2201,18 @@ def test_bar_mode_has_a_switch_with_a_button_per_panel_and_one_for_all(page):
     named = re.findall(r'<button type="button" data-panel="([^"]+)" aria-pressed="false">', switch[1])
     held = re.findall(r'<div class="mxb-panel" data-best="[^"]*" data-panel="([^"]+)">', page.html)
     assert held and named == [*held, "all"]  # the script shows the first one unless the address names another
+
+
+def test_the_release_month_follows_the_maker_and_a_model_with_no_stated_date_says_so():
+    from twasr.announce.render import when_html
+
+    known = when_html("2023-11-06")
+    assert ">2023-11<" in known and 'title="發布日期 2023-11-06"' in known and 'title="Released 2023-11-06"' in known
+    assert ">2025-12<" in when_html("2025-12")  # a month on record stays a month
+    unstated = when_html(None, "")
+    assert "未公布發布日期" in unstated and "release date not stated" in unstated and "·" not in unstated
+
+
+def test_every_figure_that_prints_release_months_says_what_they_are(page):
+    assert page.html.count('class="note when-note"') >= 2 and 'class="when"' in page.html
+    assert "較新的模型錯誤率不一定較低" in page.html and "a newer model does not always have a lower" in page.html
