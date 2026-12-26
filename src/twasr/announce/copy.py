@@ -462,8 +462,14 @@ class _Linter:
             self.text(at, {"zh": item.get("zh"), "en": item.get("en")})
             if "short" in item:
                 self.text(f"{at} short", item["short"])
-            if not (str(item.get("href", "")).startswith("#") and item["href"][1:] in ids):
-                self.problems.append(f"{at}: {item.get('href')!r} is not the id of a block")
+            href = str(item.get("href", ""))
+            if href.startswith(TARGET):
+                if href[1:] not in page.get("targets", {}):
+                    self.problems.append(f"{at}: {href!r} is not a target in [page.targets]")
+                elif "short" in item:
+                    self.problems.append(f"{at}: an action that names a target cannot have a short label")
+            elif not (href.startswith("#") and href[1:] in ids):
+                self.problems.append(f"{at}: {href!r} is not the id of a block")
         self.checks("[page]", page.get("checks", []))
         if "contact" in page:
             self.contact(page["contact"])

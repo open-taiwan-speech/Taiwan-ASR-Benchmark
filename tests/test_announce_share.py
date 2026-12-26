@@ -370,3 +370,8 @@ def test_a_rehearsal_names_the_final_address_as_canonical_and_keeps_its_own_in_t
         page_for(world, tmp_path, canonical=final)
     with pytest.raises(ContractError, match="https"):
         page_for(world, tmp_path, url=here, canonical="http://results.example.org/")
+
+
+def test_the_committed_copy_offers_the_viewer_under_the_headline():
+    copy = load_copy(ROOT / DEFAULT_COPY, set(_registry_extras(REGISTRY)))
+    assert [item["href"] for item in copy.page["actions"]].count("@viewer") == 1  # shown while the target is live
