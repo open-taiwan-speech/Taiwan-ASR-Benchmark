@@ -33,7 +33,7 @@ try:
 except ImportError:  # Windows has no flock: one build per data directory is then up to the user
     fcntl = None
 
-from dataset import media
+from dataset import media, overlap
 from dataset.captions import CLEANING_VERSION, CleanCue, Residue, clean_cues, parse_vtt, residue
 from dataset.manifest import MANIFEST_DIR, Manifest, Row, check_compatible, compare, read_manifest, write_manifest
 from dataset.registry import REGISTRY_PATH, Language, Registry, Source, load_registry
@@ -96,7 +96,14 @@ def build(registry: Registry, data_dir: Path, jobs: int, manifest_dir: Path | No
             for i, span in zip(ids, spans, strict=True)
         ]
 
-    prepared, failed, segments = _produce(registry.sources, data_dir, jobs, segment)
+    def no_repeats(prepared: dict[str, Prepared]) -> list[overlap.Repeat]:
+        return overlap.check(registry.sources, {vid: prep.cues for vid, prep in prepared.items()})
+
+    try:
+        prepared, failed, segments = _produce(registry.sources, data_dir, jobs, segment, no_repeats)
+    except RepeatedSources as e:
+        print(f"sources repeat each other, nothing cut:\n  {overlap.describe(e.repeats)}", file=sys.stderr)
+        return 2
     manifest = Manifest(
         dataset_version=registry.version,
         cleaning_version=CLEANING_VERSION,
@@ -155,15 +162,28 @@ def verify(registry: Registry, manifest: Manifest, data_dir: Path, jobs: int) ->
     return 0 if verdict.ok else 1
 
 
-def _produce(sources, data_dir: Path, jobs: int, segment) -> tuple[dict[str, Prepared], dict[str, str], list[Segment]]:
-    """Fetch, decode and cut each source's segments, then write the dataset. A failing video is recorded, not fatal."""
+class RepeatedSources(Exception):
+    def __init__(self, repeats: list[overlap.Repeat]):
+        super().__init__(overlap.describe(repeats))
+        self.repeats = repeats
+
+
+def _produce(
+    sources, data_dir: Path, jobs: int, segment, check=None
+) -> tuple[dict[str, Prepared], dict[str, str], list[Segment]]:
+    """Fetch and decode every source, run `check` on them, then cut each source's segments and write the
+    dataset. A failing video is recorded, not fatal; a failed check raises before anything is cut."""
     prepared, failed, segments = {}, {}, []
     for source in sources:
         try:
-            prep = prepared[source.video_id] = _prepare(source, data_dir)
+            prepared[source.video_id] = _prepare(source, data_dir)
         except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
             failed[source.video_id] = str(e)
             print(f"{source.video_id}: FAILED {e}", file=sys.stderr)
+    if check is not None and (repeats := check(prepared)):
+        raise RepeatedSources(repeats)
+    for source in sources:
+        if (prep := prepared.get(source.video_id)) is None:
             continue
         chosen = segment(source, prep)
         _cut_all(data_dir, prep.flac, chosen, jobs)
