@@ -97,9 +97,9 @@ def test_withdrawn_must_be_a_date(value):
         parse_registry(registry(RECORD + f"    withdrawn: {value}\n"))
 
 
-def test_committed_registry_lists_the_37_draft_videos():
+def test_committed_registry_lists_the_86_videos_of_version_0_4_0():
     sources = load_registry().sources
-    assert Counter(s.language for s in sources) == {"nan-TW": 10, "hak-TW": 9, "zh-TW": 10, "en": 8}
+    assert Counter(s.language for s in sources) == {"nan-TW": 20, "hak-TW": 24, "zh-TW": 21, "en": 21}
     for s in sources:
         expected = "mandarin_rendering" if s.language in ("nan-TW", "hak-TW") else "verbatim"
         assert s.reference_type == expected, s.video_id
