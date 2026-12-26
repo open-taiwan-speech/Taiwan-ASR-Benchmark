@@ -29,7 +29,10 @@ en:
   # that list, is left out: its channel (Taiwan Food & Travel) does not show that TaiwanPlus runs it.
   - {name: Between Us, status: closed, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
      channels: [UCVQwt4e11g_U_307IPSWR6Q], title: "(?i)between us"}
-  - {name: Order Up, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
+  # Order Up is closed: its English track departs from the speech. YouTube's automatic English track and the
+  # manual one differ by 0.22 and 0.24 WER within the scored window of two drawn episodes (9F7aWlg8bcA,
+  # R39Nzc-vBoQ), above the 0.15 that a verbatim English reference needs.
+  - {name: Order Up, status: closed, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
      channels: [UCGlv0i0qIp9WjS_0AlJy-BQ], title: "(?i)\\|\\s*order up"}
   - {name: The Bikeman in Taiwan, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
      channels: [UCGlv0i0qIp9WjS_0AlJy-BQ], title: "(?i)bikeman in taiwan"}
