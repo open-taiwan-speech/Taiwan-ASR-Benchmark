@@ -15,7 +15,7 @@ no_hint_language = ""
 caveats = [
     "Experiment, not the reference recipe. The owner asked for a run that gives Taigi and Hakka clips their language. The model has no nan or hak token and faster-whisper rejects both codes, so the closest real thing is the vendor's own answer to how Taigi should be specified (issue #8, 2026-03-04): send no language and let the model detect one. Mandarin and English clips get zh and en, as in the reference.",
     "Only difference from taiwan-tongues-asr-ce: Taigi and Hakka clips are sent language=None, so faster-whisper picks the most likely of the model's 99 language tokens from the first 30 s of speech and decodes with it.",
-    "What the model did with it, on the 2026-12-26 preview: it chose zh for all 371 Taigi and 496 of 497 Hakka clips, and ja for one Hakka clip that dataset review flags. The output equals the reference run's on 2182 of 2183 clips, and no default score changes.",
+    "What the model did with it, on dataset 0.2.0: it chose zh for all 371 Taigi and 496 of 497 Hakka clips, and ja for one Hakka clip that dataset review flags. The output equals the reference run's on 2182 of 2183 clips, and no default score changes.",
     "Whisper large-v2 fine-tune in CTranslate2 format, by Taiwan's Ministry of Digital Affairs and Taiwan Mobile.",
     "Decoding follows the vendor's evaluate_asr.py (beam 5, VAD, condition on previous text, empty initial prompt, float16) without its post-processing.",
     "Taigi and Hakka audio comes out as a Mandarin rendering in Traditional Han characters, not as Taigi or Hakka orthography.",
@@ -77,3 +77,53 @@ kind = "git"
 source = "https://github.com/adi-gov-tw/Taiwan-Tongues-ASR-CE"
 revision = "c4b2c275ab46b2ba85cac9c3a54c1d11849ca4b0"
 purpose = "Vendor repository: evaluate_asr.py gives the decoding settings and issue #8 the language advice. Not installed or run."
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "377a5ad846a925b37caea7e4f3973181b76671d0"
+status = "preview"
+complete = true
+clips = 2179
+passes = 1
+summary_sha256 = "ce41d91c9848eb974773b4dfd1c2d1b48691a1ce912f8cd7e7830ee84e334488"
+predictions_sha256 = "eed668f93e3fc1a9ebb64edd47fea51ac38f9d2c2f5e45f53b199ccada0d3f0e"
+note = "Experiment, not the reference recipe: read it beside the reference entry it extends, never as the model's own result. Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.3.0 without rerunning the model: the 82 clips of the videos whose caption timing 0.3.0 corrects come from the timing-trial run of the same recipe and the same checkout, the other 2097 from the preview run of 2026-12-26. References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy."
+
+[results.languages.zh-TW]
+sent = "zh"
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 20.60
+ci95 = [17.86, 23.76]
+utterances = 712
+script_fidelity = 0.9997
+
+[results.languages.nan-TW]
+sent = ""
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 59.39
+ci95 = [54.42, 64.82]
+utterances = 308
+chrf = 0.2559
+script_fidelity = 1.0
+
+[results.languages.hak-TW]
+sent = ""
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 65.23
+ci95 = [62.45, 68.14]
+utterances = 321
+chrf = 0.2604
+script_fidelity = 1.0
+
+[results.languages.en]
+sent = "en"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 9.03
+ci95 = [6.91, 11.80]
+utterances = 476

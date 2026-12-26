@@ -14,9 +14,9 @@ no_hint_language = ""
 caveats = [
     "Experiment, not the reference recipe. No language is sent for any clip. This is what the snapshot's generation_config.json does when the caller passes none: forced_decoder_ids [[1, null], [2, 50359]] leave the language open and fix the task to transcribe.",
     "Only difference from breeze-asr-26: every clip is sent no language, so Transformers picks the most likely of Whisper's 99 language tokens at the first decoding step and decodes with it.",
-    "The fine-tune left that step nearly empty: after the start token the model puts on average 98.8 to 99.96% of its probability on a second start token and under 1% on all language tokens together (probe, 60 clips per language). The token Transformers picks from that remainder is often unrelated to the audio.",
-    "English is not a claimed language. Of the 583 English clips, detection picked en for 297, zh for none and 28 unrelated languages for the rest. The model wrote English for 61, a Mandarin translation for 328, a mix for 120 and a repetition loop for 74. WER 102.1% against 97.6% for the reference; the paired interval (-0.9 to +9.9 points) holds no measurable difference.",
-    "Only English was run in full. On 60 clips each of Mandarin, Taigi and Hakka every output stayed Mandarin, and no score moved measurably: zh-TW +0.48, nan-TW +0.41 and hak-TW +8.8 points, every interval across zero.",
+    "The fine-tune left that step nearly empty: after the start token the model puts on average 98.8 to 99.96% of its probability on a second start token and under 1% on all language tokens together (probe on dataset 0.2.0, 60 clips per language). The token Transformers picks from that remainder is often unrelated to the audio.",
+    "English is not a claimed language. Of the 583 English clips on dataset 0.2.0, detection picked en for 297, zh for none and 28 unrelated languages for the rest. The model wrote English for 61, a Mandarin translation for 328, a mix for 120 and a repetition loop for 74. WER 102.1% against 97.6% for the reference; the paired interval (-0.9 to +9.9 points) holds no measurable difference. The dataset 0.3.0 rate of these same predictions is in the [[results]] record.",
+    "Only English was run in full. On dataset 0.2.0, on 60 clips each of Mandarin, Taigi and Hakka every output stayed Mandarin, and no score moved measurably: zh-TW +0.48, nan-TW +0.41 and hak-TW +8.8 points, every interval across zero.",
     "Taigi audio comes out as a Mandarin rendering in Han characters, not Taigi orthography; the card says so.",
     "The model card gives no inference code, so decoding is the plain Transformers default: greedy, one 30 s window, no timestamps, no prompt.",
     "Weights are stored in float32 and run in float16.",
@@ -45,7 +45,7 @@ model_language = ""
 [languages.en]
 support = "unsupported"
 model_language = ""
-note = "Nothing sent; detection picked en for 297 of 583 English clips and an unrelated language for the rest."
+note = "Nothing sent; detection picked en for 297 of the 583 English clips on dataset 0.2.0 and an unrelated language for the rest."
 
 [provenance]
 source_url = "https://huggingface.co/MediaTek-Research/Breeze-ASR-26"
@@ -56,8 +56,30 @@ weight_files = ["model-*.safetensors"]
 hub_created = "2025-11-28T04:01:35Z"
 hub_created_source = "https://huggingface.co/api/models/MediaTek-Research/Breeze-ASR-26"
 paper_url = "https://arxiv.org/abs/2603.19259"
-note = "MediaTek's MR Breeze 3 announcement of 2026-02-26 (https://www.mediatek.com/zh-tw/tek-talk-blogs/mediatek-research-breeze-3) says Breeze ASR 26 will be open-sourced, and the paper was submitted the same day; no dated statement says when the weights went public. The earliest Hub discussion is dated 2026-04-20."
+note = "No dated statement says when the weights went public, so released is unknown. Checked on 2026-12-26: MediaTek's MR Breeze 3 announcement of 2026-02-26 (https://www.mediatek.com/zh-tw/tek-talk-blogs/mediatek-research-breeze-3) says Breeze ASR 26 will be open-sourced, a future plan rather than a release, and the paper (arXiv 2603.19259 v1) was submitted the same day at 16:35 UTC. The Hub repo was created on 2025-11-28, three months before that announcement; a repo is often created private and opened later, so its creation does not date the release. The Hub API record carries no release date and the model card states none. The earliest Hub discussion is dated 2026-04-20."
 
 [contamination]
 flag = "unknown"
 basis = "About 10,000 h of synthetic Taigi speech; the text source and the TTS training data are not disclosed. The large-v2 base was trained on undisclosed web audio."
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "7b992682e7f5ceedd0a41ebec240f01ba469d19e"
+status = "preview"
+complete = true
+clips = 583
+passes = 1
+summary_sha256 = "be41ff1944020fb189e68f36bf367fa086a59cfa7e518f4c68556407775adf24"
+predictions_sha256 = "b3702735f20dc7921ff242e156a34bf15b29f9b89561da0121763c8a4c18c091"
+note = "Experiment, not the reference recipe: read it beside the reference entry it extends, never as the model's own result. English only: the run covers the 583 English clips, and zh-TW, nan-TW and hak-TW were not run for this entry. Predictions copied unchanged from the dataset 0.2.0 run; the English audio is identical in both versions, so no clip comes from the timing trial. Preview, not an official result: the official runs follow once the dataset is final. References are broadcaster captions with no human verification."
+not_run = ["zh-TW", "nan-TW", "hak-TW"]
+
+[results.languages.en]
+sent = ""
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 102.38
+ci95 = [88.02, 119.08]
+utterances = 476

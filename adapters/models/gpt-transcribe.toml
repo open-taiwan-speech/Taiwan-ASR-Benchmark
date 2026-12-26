@@ -13,10 +13,10 @@ caveats = [
     "Results are a snapshot of a service that can change under the same name. OpenAI lists no dated snapshot of gpt-transcribe, so the run date is the revision.",
     "Taigi and Hakka have no language code; those clips are sent with the Taiwan Mandarin code, and the leaderboard must show them as unsupported.",
     "The language goes in the languages array, which replaces the singular language field for this model.",
-    "The language code sets the script: with the hint withheld, the Traditional share of script-specific characters on zh-TW fell from 1.00 to 0.84 on the smoke clips. With zh-tw over the preview set it was 0.95, and about 40 of the 732 zh-TW clips came back mostly Simplified.",
-    "Not deterministic at temperature 0. Over 3 passes of the preview set, 47% of the clips came back identical (Taigi 17%, Hakka 16%), yet a language's error rate moved by at most 0.37 points. Run it three times and publish the median pass with the range.",
+    "The language code sets the script: with the hint withheld, the Traditional share of script-specific characters on zh-TW fell from 1.00 to 0.84 on the smoke clips. With zh-tw over dataset 0.2.0 it was 0.95, and about 40 of its 732 zh-TW clips came back mostly Simplified; the dataset 0.3.0 share is in the [[results]] record.",
+    "Not deterministic at temperature 0. Over 3 passes of dataset 0.2.0, 47% of the clips came back identical (Taigi 17%, Hakka 16%), yet a language's error rate moved by at most 0.37 points. The spread of each language over dataset 0.3.0 is in the [[results]] record. Run it three times and publish the median pass with the range.",
     "The reply names no model version, in its body or its headers, so a run cannot show which model served it; the run date is the only identity.",
-    "Billed in whole seconds rounded up: a 5.02 s clip is billed 6 s. Over the preview set that is USD 0.278 per audio hour against the list USD 0.27.",
+    "Billed in whole seconds rounded up: a 5.02 s clip is billed 6 s. Over dataset 0.2.0 that is USD 0.278 per audio hour against the list USD 0.27.",
 ]
 
 [decoding]
@@ -79,7 +79,7 @@ cost_usd = 8.76
 usd_per_audio_hour = 0.278
 identical_share = 0.47
 max_range_points = 0.37
-note = "Preview dataset, every clip including the 296 left out of scoring. The account ran out of credit 32 minutes in, and the 366 clips left unanswered (121 English in pass 1, 120 Mandarin in pass 2, 125 Hakka in pass 3) were sent about 3 hours later, from 01:15 UTC on 2026-12-26, which is the same date in Taiwan. On those clips the later answers matched the other passes: error rates within 0.9 points and about the same share of identical text. The record is one snapshot, dated 2026-12-26, sent between 21:53 UTC on 2026-12-25 and 01:17 UTC on 2026-12-26."
+note = "Preview dataset 0.2.0, every clip including the 296 left out of scoring. The account ran out of credit 32 minutes in, and the 366 clips left unanswered (121 English in pass 1, 120 Mandarin in pass 2, 125 Hakka in pass 3) were sent about 3 hours later, from 01:15 UTC on 2026-12-26, which is the same date in Taiwan. On those clips the later answers matched the other passes: error rates within 0.9 points and about the same share of identical text. The record is one snapshot, dated 2026-12-26, sent between 21:53 UTC on 2026-12-25 and 01:17 UTC on 2026-12-26."
 
 [smoke]
 date = "2026-12-25"
@@ -111,3 +111,58 @@ clips = 5
 nonempty = 5
 script = "Latn"
 verdict = "sensible"
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "2026-12-26"
+status = "preview"
+complete = true
+clips = 2179
+passes = 3
+summary_sha256 = "4c077eb2a7cc7baefd57288be5811aff3ba5171a86bff90e3c5e36c34e3e524a"
+predictions_sha256 = "d8626cc81adbc685d04b4605511bcb2f682ab784f4ab768ef8c01d1f038427b6"
+note = "Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.3.0 without rerunning the model: the 82 clips of the videos whose caption timing 0.3.0 corrects come from the timing-trial run of the same recipe and the same checkout, the other 2097 from the preview run of 2026-12-26. References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy. Three passes of the service on one day; this is the median pass by mean error rate over the four languages, the pass docs/api-baselines.md publishes, and every language carries the lowest and highest rate of the three. The service reports no model version, so the run date is the only identity of this result."
+recorded_pass = 2
+
+[results.languages.zh-TW]
+sent = "zh-tw"
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 9.13
+ci95 = [7.38, 11.30]
+utterances = 712
+error_rate_range = [9.13, 9.19]
+script_fidelity = 0.9514
+
+[results.languages.nan-TW]
+sent = "zh-tw"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 40.93
+ci95 = [37.15, 45.10]
+utterances = 308
+error_rate_range = [40.73, 41.01]
+chrf = 0.3589
+script_fidelity = 0.997
+
+[results.languages.hak-TW]
+sent = "zh-tw"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 70.25
+ci95 = [65.93, 74.86]
+utterances = 321
+error_rate_range = [69.78, 70.29]
+chrf = 0.1857
+script_fidelity = 0.9189
+
+[results.languages.en]
+sent = "en"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 4.12
+ci95 = [2.23, 7.60]
+utterances = 476
+error_rate_range = [4.11, 4.13]

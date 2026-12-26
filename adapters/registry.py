@@ -29,9 +29,15 @@ SCRIPTS = ("Hant", "Hans", "mixed", "Latn")
 CONTAMINATION = ("clean", "low", "possible", "unknown", "high")
 COMPONENT_KINDS = ("hf", "git")
 VERDICTS = ("sensible", "poor", "garbage", "empty")
+STATUS = ("preview", "official")
+"""A result is a preview until the dataset is final and the model has been rerun against it."""
+METRICS = ("cer", "wer")
+REFERENCE_TYPES = ("verbatim", "mandarin_rendering")
+"""The scorer's own values, repeated here because this module may not import `twasr`."""
 
 REVISION = re.compile(r"[0-9a-f]{40}")
 NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 class RegistryError(Exception):
@@ -104,6 +110,10 @@ class Model:
     """Where the model comes from and when it was released, each date with the URL it was read from.
     Empty only for an entry outside the shipped registry; the tests require it there."""
     smoke: Mapping[str, Any] | None
+    results: tuple[Mapping[str, Any], ...] = ()
+    """One record per scored run over the benchmark, oldest first, written by `adapters record-result`
+    from a run's `summary.public.json`. Each names the dataset version, the normaliser and the model
+    revision it measured, so a score is never read without them. Previews until the dataset is final."""
     api: Api | None = None
     """Set for an `api` entry, and only for one."""
 
@@ -186,6 +196,7 @@ def load(name_or_path: str | os.PathLike[str]) -> Model:
         license_note=record.get("license_note", ""),
         provenance=MappingProxyType(record.get("provenance", {})),
         smoke=record.get("smoke"),
+        results=tuple(MappingProxyType(result) for result in record.get("results", ())),
         api=_api(record["api"]) if "api" in record else None,
     )
 
@@ -245,6 +256,7 @@ _OPTIONAL = {
     "smoke": dict,
     "api": dict,
     "provenance": dict,
+    "results": list,
 }
 _WEIGHTS = {"revision": str, "env": str, "params_b": (int, float)}
 """Required for open weights, which are pinned to a commit and run in a local environment.
@@ -274,6 +286,46 @@ _SMOKE = {"date": str, "clips": int, "s_per_clip": (int, float), "rtfx": (int, f
 _SMOKE_LOCAL = {"hardware": str, "peak_gpu_mem_mib": int, "load_s": (int, float)}
 """Required for open weights, which a smoke run measures on a local machine."""
 _SMOKE_LANGUAGE = {"clips": int, "nonempty": int, "script": str, "verdict": str}
+_RESULT = {
+    "date": str,
+    "dataset": str,
+    "normaliser": str,
+    "model_revision": str,
+    "status": str,
+    "complete": bool,
+    "clips": int,
+    "passes": int,
+    "summary_sha256": str,
+    "predictions_sha256": str,
+    "note": str,
+    "languages": dict,
+}
+"""One `[[results]]` record: the scores of one run, with everything needed to read them. `clips` counts
+the clips the run was scored over, and `complete` says whether every one of them was answered."""
+_RESULT_OPTIONAL = {"not_run": list}
+"""The benchmark languages the run did not score. An experiment may cover one language only."""
+_RESULT_REPEATS = {"recorded_pass": int}
+"""Required when a run has more than one pass: which pass these scores come from."""
+_RESULT_LANGUAGE = {
+    "sent": str,
+    "reference_type": str,
+    "metric": str,
+    "error_rate": (int, float),
+    "ci95": list,
+    "utterances": int,
+}
+"""Per language: the code the adapter sent, what the reference is, and the rate with its interval.
+Error rates and intervals are percentages. `sent` is "" where the run let the model choose."""
+_RESULT_LANGUAGE_OPTIONAL = {
+    "chrf": (int, float),
+    "script_fidelity": (int, float),
+    "missing_predictions": int,
+    "failed_predictions": int,
+}
+"""chrF and script fidelity are shares of 1, and only where the summary has a value. A prediction
+count is written only when it is not zero, so a record with none is complete."""
+_RESULT_LANGUAGE_REPEATS = {"error_rate_range": list}
+"""Required when a run has more than one pass: the lowest and highest rate across its passes."""
 
 
 def _typed(record: dict, rules: dict, where: str, required: bool = True) -> list[str]:
@@ -349,7 +401,107 @@ def _problems(record: dict, stem: str) -> list[str]:
             inner += _typed(measured, _SMOKE_LANGUAGE, where)
             found += inner or _one_of(measured["verdict"], VERDICTS, f"'{where}verdict'")
         problems += found
+
+    if "results" in record:
+        problems += _results_problems(record["results"], record, open_weights)
     return problems
+
+
+def _results_problems(results: list, record: dict, open_weights: bool) -> list[str]:
+    problems = []
+    seen: set[tuple[str, str]] = set()
+    for number, result in enumerate(results, start=1):
+        where = f"results[{number}]."
+        if not isinstance(result, dict):
+            problems.append(f"'{where[:-1]}' must be a table")
+            continue
+        repeated = isinstance(result.get("passes"), int) and result["passes"] > 1
+        found = _typed(result, _RESULT, where) + _typed(result, _RESULT_REPEATS, where, required=repeated)
+        found += _typed(result, _RESULT_OPTIONAL, where, required=False)
+        known = {**_RESULT, **_RESULT_OPTIONAL, **_RESULT_REPEATS}
+        found += [f"unknown key '{where}{key}'" for key in result if key not in known]
+        if found:
+            problems += found
+            continue
+        problems += _one_of(result["status"], STATUS, f"'{where}status'")
+        if not _calendar(result["date"], "%Y-%m-%d"):
+            problems.append(f"'{where}date' must be a date like 2026-12-26, got {result['date']!r}")
+        for key in ("summary_sha256", "predictions_sha256"):
+            if not SHA256.fullmatch(result[key]):
+                problems.append(f"'{where}{key}' must be a 64-character sha256 of the file the record was made from")
+        problems += _revision_problems(result, where, record, open_weights)
+        if result["clips"] < 1:
+            problems.append(f"'{where}clips' must count the clips the run was scored over")
+        if result["passes"] < 1:
+            problems.append(f"'{where}passes' must be at least 1")
+        elif repeated and not 1 <= result["recorded_pass"] <= result["passes"]:
+            problems.append(f"'{where}recorded_pass' must name one of the {result['passes']} passes")
+        key = (result["dataset"], result["status"])
+        if key in seen:
+            problems.append(f"'{where[:-1]}' repeats the {result['status']} result for dataset {result['dataset']}")
+        seen.add(key)
+        problems += _result_language_problems(result, where, repeated)
+    return problems
+
+
+def _revision_problems(result: dict, where: str, record: dict, open_weights: bool) -> list[str]:
+    """The run must name the weights the entry pins, or, for a hosted model with none, the run's date."""
+    revision = record.get("revision", "")
+    if open_weights or revision:
+        if result["model_revision"] != revision:
+            return [f"'{where}model_revision' must be the revision the entry pins, {revision!r}"]
+    elif not _calendar(result["model_revision"], "%Y-%m-%d"):
+        return [f"'{where}model_revision' must be the date the run started, because the entry pins no snapshot"]
+    return []
+
+
+def _result_language_problems(result: dict, where: str, repeated: bool) -> list[str]:
+    languages, not_run = result["languages"], result.get("not_run", [])
+    if sorted([*languages, *not_run]) != sorted(LANGUAGES):
+        return [
+            f"'{where}languages' and 'not_run' together must cover exactly {', '.join(LANGUAGES)},"
+            f" got {', '.join(sorted([*languages, *not_run])) or 'none'}"
+        ]
+    problems = []
+    unanswered = 0
+    for code, scores in languages.items():
+        inner = f"{where}languages.{code}."
+        found = _typed(scores, _RESULT_LANGUAGE, inner)
+        found += _typed(scores, _RESULT_LANGUAGE_REPEATS, inner, required=repeated)
+        found += _typed(scores, _RESULT_LANGUAGE_OPTIONAL, inner, required=False)
+        known = {**_RESULT_LANGUAGE, **_RESULT_LANGUAGE_OPTIONAL, **_RESULT_LANGUAGE_REPEATS}
+        found += [f"unknown key '{inner}{key}'" for key in scores if key not in known]
+        if found:
+            problems += found
+            continue
+        found += _one_of(scores["reference_type"], REFERENCE_TYPES, f"'{inner}reference_type'")
+        found += _one_of(scores["metric"], METRICS, f"'{inner}metric'")
+        if scores["utterances"] < 1:
+            found.append(f"'{inner}utterances' must count the utterances the rate was measured on")
+        found += _bracket(scores, "ci95", inner)
+        if repeated:
+            found += _bracket(scores, "error_rate_range", inner)
+        for key in ("chrf", "script_fidelity"):
+            if not 0 <= scores.get(key, 0) <= 1:
+                found.append(f"'{inner}{key}' is a share of 1")
+        unanswered += scores.get("missing_predictions", 0) + scores.get("failed_predictions", 0)
+        problems += found
+    if problems:
+        return problems
+    if result["complete"] != (not unanswered):
+        problems.append(f"'{where}complete' must be false exactly when a clip of the run went unanswered")
+    return problems
+
+
+def _bracket(scores: dict, key: str, where: str) -> list[str]:
+    """An interval or a range of error rates, which must be two percentages around the recorded one."""
+    bracket = scores[key]
+    numbers = all(isinstance(value, int | float) and not isinstance(value, bool) for value in bracket)
+    if len(bracket) != 2 or not numbers:
+        return [f"'{where}{key}' must be two percentages, lowest first"]
+    if not bracket[0] <= scores["error_rate"] <= bracket[1]:
+        return [f"'{where}{key}' must hold 'error_rate', got {bracket} around {scores['error_rate']}"]
+    return []
 
 
 def _api_problems(api: dict) -> list[str]:

@@ -1,4 +1,5 @@
 import datetime
+import hashlib
 import importlib
 import json
 import sys
@@ -562,6 +563,308 @@ def test_an_unknown_release_date_is_explained_instead_of_guessed(models_dir):
     )
     (models_dir / "fake.toml").write_text(FAKE_MODEL + unknown, encoding="utf-8")
     assert registry.load("fake").provenance["released"] == "unknown"
+
+
+RESULT = """
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "0123456789abcdef0123456789abcdef01234567"
+status = "preview"
+complete = true
+clips = 2179
+passes = 1
+summary_sha256 = "aa11bb22cc33dd44ee55ff66aa77bb88cc99dd00ee11ff22aa33bb44cc55dd66"
+predictions_sha256 = "11aa22bb33cc44dd55ee66ff77aa88bb99cc00dd11ee22ff33aa44bb55cc66dd"
+note = "Assembled from the timing trial for 82 clips. References are broadcaster captions, unverified."
+
+[results.languages.zh-TW]
+sent = "zh"
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 10.22
+ci95 = [8.57, 12.18]
+utterances = 712
+script_fidelity = 0.9989
+
+[results.languages.nan-TW]
+sent = "nan"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 26.11
+ci95 = [23.17, 29.42]
+utterances = 308
+chrf = 0.5327
+
+[results.languages.hak-TW]
+sent = "zh"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 78.10
+ci95 = [69.85, 87.33]
+utterances = 321
+chrf = 0.177
+
+[results.languages.en]
+sent = "en"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 97.21
+ci95 = [80.06, 118.03]
+utterances = 476
+"""
+
+
+def test_metric_and_reference_type_values_are_the_scorers():
+    languages = twasr.contract.schema("summary")["properties"]["languages"]["items"]["properties"]
+    assert registry.METRICS == tuple(languages["metric"]["enum"])
+    assert registry.REFERENCE_TYPES == tuple(languages["reference_type"]["enum"])
+
+
+def test_a_result_carries_the_dataset_normaliser_and_revision_its_scores_were_measured_with(models_dir):
+    (models_dir / "fake.toml").write_text(FAKE_MODEL + RESULT, encoding="utf-8")
+    (result,) = registry.load("fake").results
+    assert (result["dataset"], result["normaliser"], result["status"]) == ("0.3.0", "twasr-norm-1.1", "preview")
+    assert result["model_revision"] == REVISION
+    assert result["languages"]["nan-TW"] == {
+        "sent": "nan",
+        "reference_type": "mandarin_rendering",
+        "metric": "cer",
+        "error_rate": 26.11,
+        "ci95": [23.17, 29.42],
+        "utterances": 308,
+        "chrf": 0.5327,
+    }
+    (models_dir / "fake.toml").write_text(FAKE_MODEL, encoding="utf-8")
+    assert registry.load("fake").results == ()
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ('dataset = "0.3.0"\n', "", "missing results[1].'dataset'"),
+        ('normaliser = "twasr-norm-1.1"\n', "", "missing results[1].'normaliser'"),
+        ("passes = 1", "passes = 1\nhardware = 'a GPU'", "unknown key 'results[1].hardware'"),
+        ('status = "preview"', 'status = "final"', "'results[1].status' must be one of"),
+        ('date = "2026-12-26"', 'date = "2026-12"', "'results[1].date' must be a date like"),
+        ("summary_sha256 = ", 'summary_sha256 = "aa11bb22" #', "'results[1].summary_sha256' must be a 64-character"),
+        ("model_revision = ", 'model_revision = "main" #', "'results[1].model_revision' must be the revision"),
+        ("[results.languages.en]", "[results.languages.fr]", "together must cover exactly"),
+        ("ci95 = [8.57, 12.18]", "ci95 = [10.5, 12.18]", "'results[1].languages.zh-TW.ci95' must hold 'error_rate'"),
+        ("ci95 = [8.57, 12.18]", "ci95 = [8.57]", "'results[1].languages.zh-TW.ci95' must be two percentages"),
+        ('metric = "cer"\nerror_rate = 10.22', 'metric = "mer"\nerror_rate = 10.22', "languages.zh-TW.metric' must be"),
+        ('reference_type = "verbatim"\nmetric = "cer"', 'reference_type = "caption"\nmetric = "cer"', "must be one of"),
+        ("utterances = 712", "utterances = 0", "languages.zh-TW.utterances' must count"),
+        ("clips = 2179", "clips = 0", "'results[1].clips' must count the clips"),
+        ("script_fidelity = 0.9989", "script_fidelity = 99.89", "'results[1].languages.zh-TW.script_fidelity' is a"),
+        ("utterances = 712", "utterances = 712\nfailed_predictions = 2", "'results[1].complete' must be false exactly"),
+        ("passes = 1", "passes = 3", "missing results[1].'recorded_pass'"),
+    ],
+)
+def test_a_bad_result_record_is_rejected_with_the_reason(models_dir, old, new, message):
+    assert message in problems_after(models_dir, old, new, FAKE_MODEL + RESULT)
+
+
+RANGE = "error_rate_range = [0.50, 120.00]"
+
+
+def repeated(result: str = RESULT, passes: int = 3, recorded: int = 2) -> str:
+    """The same record as one pass of several, every language carrying the range across the passes."""
+    lines = []
+    for line in result.splitlines():
+        lines.append(line)
+        if line.startswith("utterances"):
+            lines.append(RANGE)
+    return "\n".join(lines).replace("passes = 1", f"passes = {passes}\nrecorded_pass = {recorded}") + "\n"
+
+
+def test_a_run_of_several_passes_says_which_pass_it_is_and_what_the_others_scored(models_dir):
+    (models_dir / "fake.toml").write_text(FAKE_MODEL + repeated(), encoding="utf-8")
+    result = registry.load("fake").results[0]
+    assert (result["passes"], result["recorded_pass"]) == (3, 2)
+    assert result["languages"]["en"]["error_rate_range"] == [0.5, 120.0]
+
+    cases = [
+        (RANGE + "\n", "", "missing results[1].languages.zh-TW.'error_rate_range'"),
+        ("recorded_pass = 2", "recorded_pass = 4", "'results[1].recorded_pass' must name one of the 3 passes"),
+        ("[0.50, 120.00]", "[0.50, 11.00]", "'results[1].languages.nan-TW.error_rate_range' must hold 'error_rate'"),
+    ]
+    for old, new, message in cases:
+        assert message in problems_after(models_dir, old, new, FAKE_MODEL + repeated())
+
+
+def test_one_dataset_gets_one_preview_and_one_official_result(models_dir):
+    official = RESULT.replace('status = "preview"', 'status = "official"').replace("aa11bb22", "bb22aa11")
+    (models_dir / "fake.toml").write_text(FAKE_MODEL + RESULT + official, encoding="utf-8")
+    assert len(registry.load("fake").results) == 2
+    assert "repeats the preview result for dataset 0.3.0" in problems_after(
+        models_dir, official, RESULT.replace("aa11bb22", "bb22aa11"), FAKE_MODEL + RESULT + official
+    )
+
+
+def test_an_incomplete_run_names_the_clips_that_went_unanswered(models_dir):
+    incomplete = RESULT.replace("complete = true", "complete = false")
+    incomplete = incomplete.replace("utterances = 308", "utterances = 308\nfailed_predictions = 1")
+    (models_dir / "fake.toml").write_text(FAKE_MODEL + incomplete, encoding="utf-8")
+    result = registry.load("fake").results[0]
+    assert result["complete"] is False
+    assert result["languages"]["nan-TW"]["failed_predictions"] == 1
+
+
+def test_a_language_that_was_not_run_is_named_instead_of_left_out(models_dir):
+    """An experiment may cover one language. The record says which three it leaves out, not nothing."""
+    english = RESULT[RESULT.index("[results.languages.en]") :]
+    without = RESULT.replace(english, "").replace("clips = 2179", 'clips = 2179\nnot_run = ["en"]')
+    (models_dir / "fake.toml").write_text(FAKE_MODEL + without, encoding="utf-8")
+    assert registry.load("fake").results[0]["not_run"] == ["en"]
+    assert registry.load("fake").results[0]["complete"] is True  # every clip it did run was answered
+    assert "together must cover exactly" in problems_after(models_dir, 'not_run = ["en"]\n', "", FAKE_MODEL + without)
+    assert "together must cover exactly" in problems_after(
+        models_dir, 'not_run = ["en"]', 'not_run = ["en", "zh-TW"]', FAKE_MODEL + without
+    )
+
+
+PREDICTIONS_SHA = "11aa22bb33cc44dd55ee66ff77aa88bb99cc00dd11ee22ff33aa44bb55cc66dd"
+NOTE = "Preview. 82 clips come from the timing trial. References are broadcaster captions, unverified."
+
+
+def summary_file(path: Path, name: str = "summary.public.json", **overrides) -> Path:
+    """A `twasr-summary-1` summary of a full run of the fake model, as `twasr score` writes it."""
+    rates = {"zh-TW": (0.102211, "cer", "verbatim"), "nan-TW": (0.261079, "cer", "mandarin_rendering")}
+    rates |= {"hak-TW": (0.781003, "cer", "mandarin_rendering"), "en": (0.972059, "wer", "verbatim")}
+    languages = [
+        {
+            "language": code,
+            "reference_type": kind,
+            "metric": metric,
+            "error_rate": rate,
+            "ci95": [rate - 0.02, rate + 0.02],
+            "utterances": 300,
+            "missing_predictions": 0,
+            "failed_predictions": 0,
+            "chrf": 0.5327 if kind == "mandarin_rendering" else None,
+            "script_fidelity": None if code == "en" else 0.9989,
+            "normaliser_version": "twasr-norm-1.1",
+        }
+        for code, (rate, metric, kind) in rates.items()
+    ]
+    summary = {
+        "format": "twasr-summary-1",
+        "normaliser_version": "twasr-norm-1.1",
+        "run": {
+            "engine": "fake",
+            "model_id": "org/fake",
+            "model_revision": REVISION,
+            "access": "open-weights",
+            "uses_language_hint": True,
+            "decoding": {"beam_size": 5, "prompt": "繁體"},
+            "date": "2026-12-26",
+            "notes": "assembled from the timing trial for 82 clips",
+            "timing": {"clips": 2183, "audio_s": 1.0, "wall_s": 2.0},
+        },
+        "predictions_sha256": PREDICTIONS_SHA,
+        "dataset": {"version": "0.3.0", "scope": "dataset", "manifest_sha256": None, "clips": 2179},
+        "languages": languages,
+        "not_run": [],
+        "complete": True,
+    }
+    summary["dataset"]["include_excluded"] = False
+    for key, value in overrides.items():
+        summary[key] = {**summary[key], **value} if isinstance(value, dict) else value
+    file = path / name
+    file.write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
+    return file
+
+
+def test_a_result_is_recorded_from_a_summary_and_the_same_summary_is_not_recorded_twice(models_dir, tmp_path, capsys):
+    summary = summary_file(tmp_path)
+    assert main(["record-result", "fake", str(summary), "--note", NOTE]) == 0
+    first = (models_dir / "fake.toml").read_text(encoding="utf-8")
+    (result,) = registry.load("fake").results
+    assert (result["dataset"], result["normaliser"], result["status"]) == ("0.3.0", "twasr-norm-1.1", "preview")
+    assert (result["model_revision"], result["passes"], result["note"]) == (REVISION, 1, NOTE)
+    assert result["predictions_sha256"] == PREDICTIONS_SHA
+    assert result["summary_sha256"] == hashlib.sha256(summary.read_bytes()).hexdigest()
+    assert result["languages"]["nan-TW"] == {
+        "sent": "nan",  # the code the entry says the adapter sends, not anything the summary holds
+        "reference_type": "mandarin_rendering",
+        "metric": "cer",
+        "error_rate": 26.11,
+        "ci95": [24.11, 28.11],
+        "utterances": 300,
+        "chrf": 0.5327,
+        "script_fidelity": 0.9989,
+    }
+    assert "script_fidelity" not in result["languages"]["en"]  # the summary has none for English
+    assert "chrf" not in result["languages"]["zh-TW"]  # nor chrF for a verbatim reference
+
+    capsys.readouterr()
+    assert main(["record-result", "fake", str(summary), "--note", NOTE]) == 0
+    assert "already holds the result of this summary" in capsys.readouterr().out
+    assert (models_dir / "fake.toml").read_text(encoding="utf-8") == first
+
+
+def test_the_passes_of_one_run_give_each_language_the_range_across_them(models_dir, tmp_path):
+    summary = summary_file(tmp_path)
+    other = summary_file(tmp_path, "pass3.json", predictions_sha256="22" * 32, languages=[])
+    worse = json.loads(summary.read_text(encoding="utf-8"))["languages"]
+    worse[1] = {**worse[1], "error_rate": 0.299}
+    other.write_text(json.dumps({**json.loads(other.read_text()), "languages": worse}), encoding="utf-8")
+
+    argv = ["record-result", "fake", str(summary), "--range-from", str(other), "--note", NOTE]
+    assert main([*argv, "--pass", "1"]) == 0
+    (result,) = registry.load("fake").results
+    assert (result["passes"], result["recorded_pass"]) == (2, 1)
+    assert result["languages"]["nan-TW"]["error_rate_range"] == [26.11, 29.9]
+    assert result["languages"]["zh-TW"]["error_rate_range"] == [10.22, 10.22]
+
+
+def test_an_experiment_over_one_language_records_the_three_it_did_not_run(models_dir, tmp_path):
+    english = summary_file(tmp_path, dataset={"scope": "manifest", "clips": 583})
+    rows = [row for row in json.loads(english.read_text())["languages"] if row["language"] == "en"]
+    english.write_text(json.dumps({**json.loads(english.read_text()), "languages": rows}), encoding="utf-8")
+
+    assert main(["record-result", "fake", str(english), "--note", NOTE]) == 0
+    (result,) = registry.load("fake").results
+    assert (result["clips"], result["complete"]) == (583, True)
+    assert result["not_run"] == ["zh-TW", "nan-TW", "hak-TW"]
+    assert list(result["languages"]) == ["en"]
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"run": {"engine": "other"}}, "the summary is of 'other', not 'fake'"),
+        ({"dataset": {"scope": "manifest"}}, "all four languages scored over a 'manifest' scope"),
+        ({"run": {"model_revision": "f" * 40}}, "the entry pins"),
+        ({"run": {"decoding": {"beam_size": 1}}}, "decoding differs from the entry's"),
+        ({"dataset": {"include_excluded": True}}, "that is not a benchmark result"),
+        ({"format": "twasr-summary-2"}, "not a twasr-summary-1 summary"),
+        ({"languages": []}, "the summary scores no language"),
+    ],
+)
+def test_a_summary_that_measured_something_else_is_refused(models_dir, tmp_path, capsys, overrides, message):
+    assert main(["record-result", "fake", str(summary_file(tmp_path, **overrides)), "--note", NOTE]) == 1
+    assert message in capsys.readouterr().err
+    assert registry.load("fake").results == ()
+
+
+def test_a_record_that_would_not_validate_leaves_the_registry_file_alone(models_dir, tmp_path, capsys):
+    before = (models_dir / "fake.toml").read_text(encoding="utf-8")
+    summary = summary_file(tmp_path, run={"date": "2026-12"})
+    assert main(["record-result", "fake", str(summary), "--note", NOTE]) == 1
+    assert "'results[1].date' must be a date like" in capsys.readouterr().err
+    assert (models_dir / "fake.toml").read_text(encoding="utf-8") == before
+
+
+def test_recorded_results_quote_one_summary_each():
+    """Two entries sharing a summary would mean a score was copied from another model's run."""
+    seen: dict[str, str] = {}
+    for model in registry.load_all():
+        for result in model.results:
+            assert result["summary_sha256"] not in seen, f"{model.name} and {seen.get(result['summary_sha256'])}"
+            seen[result["summary_sha256"]] = model.name
 
 
 def test_a_hosted_model_has_a_release_date_but_no_weights_to_date(models_dir):

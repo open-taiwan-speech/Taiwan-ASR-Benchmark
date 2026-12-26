@@ -14,9 +14,9 @@ caveats = [
     "Taigi and Hakka have no language code; those clips are sent with the Taiwan Mandarin code, and the leaderboard must show them as unsupported.",
     "Run only on a project with an active billing account. On the free tier, submitted audio is used to improve Google products and human reviewers may read it.",
     "Deterministic: 3 runs of the 20 smoke clips gave the same text byte for byte, and two more with generationConfig.temperature = 0 gave it again, so no temperature is sent. Run it once.",
-    "Rate limits are per project and per day. Tier 1 allows 1,500 requests a day, fewer than a full run's 2,183 clips: the rest fail with a daily-quota error and the same command, run after midnight Pacific time, finishes the run. This key's project sent 2,184 requests within one Pacific day on 2026-12-26 with no quota error, so it is above Tier 1 (inferred).",
+    "Rate limits are per project and per day. Tier 1 allows 1,500 requests a day, fewer than a full run's 2,183 clips on dataset 0.2.0: the rest fail with a daily-quota error and the same command, run after midnight Pacific time, finishes the run. This key's project sent 2,184 requests within one Pacific day on 2026-12-26 with no quota error, so it is above Tier 1 (inferred).",
     "One Taigi clip runs away: both tries stopped at MAX_TOKENS after about 60 s, and the logged try held 32,768 output tokens, USD 0.25. The clip is recorded as failed, so its run is marked incomplete.",
-    "It answers some Hakka speech with nothing: 12 scored Hakka clips and 2 scored English clips came back empty, and empty again when sent a second time. On 81 scored Hakka clips of 15 s or more the output is under half the reference length; the open models have at most 9 such clips. Most of its Hakka errors are deletions.",
+    "It answers some Hakka speech with nothing. On dataset 0.2.0: 12 scored Hakka clips and 2 scored English clips came back empty, and empty again when sent a second time. On 81 scored Hakka clips of 15 s or more the output is under half the reference length; the open models have at most 9 such clips. Most of its Hakka errors are deletions.",
 ]
 
 [decoding]
@@ -83,7 +83,7 @@ failed_clips = 1
 s_per_clip = 0.661
 cost_usd = 2.50
 usd_per_audio_hour = 0.24
-note = "Preview dataset, every clip including the 296 left out of scoring. modelVersion was gemini-transcribe-1 on all 2,182 answered calls. The cost includes two MAX_TOKENS replies on one clip, USD 0.49 together; at list rates the answered calls cost USD 0.19 per audio hour."
+note = "Preview dataset 0.2.0, every clip including the 296 left out of scoring. modelVersion was gemini-transcribe-1 on all 2,182 answered calls. The cost includes two MAX_TOKENS replies on one clip, USD 0.49 together; at list rates the answered calls cost USD 0.19 per audio hour."
 
 [smoke]
 date = "2026-12-25"
@@ -115,3 +115,54 @@ clips = 5
 nonempty = 5
 script = "Latn"
 verdict = "sensible"
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "2026-12-26"
+status = "preview"
+complete = false
+clips = 2179
+passes = 1
+summary_sha256 = "48819e70efd5a6de245b7863889493cc111d0cac64cd942d9b292b5fd7b1a75c"
+predictions_sha256 = "c95d0759afe122b3c58d66d5c5a2a170dcfc46e6a744b58828b48b61253c9a2f"
+note = "Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.3.0 without rerunning the model: the 82 clips of the videos whose caption timing 0.3.0 corrects come from the timing-trial run of the same recipe and the same checkout, the other 2097 from the preview run of 2026-12-26. References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy. One pass, as the owner decided for this API, so there is no range. The run is incomplete: one nan-TW clip went unanswered and is scored as an empty hypothesis, which the record states as complete = false and nan-TW failed_predictions = 1."
+
+[results.languages.zh-TW]
+sent = "cmn-Hant-TW"
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 10.50
+ci95 = [8.75, 12.59]
+utterances = 712
+script_fidelity = 1.0
+
+[results.languages.nan-TW]
+sent = "cmn-Hant-TW"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 55.11
+ci95 = [51.39, 59.09]
+utterances = 308
+chrf = 0.2603
+script_fidelity = 1.0
+failed_predictions = 1
+
+[results.languages.hak-TW]
+sent = "cmn-Hant-TW"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 78.17
+ci95 = [76.53, 79.84]
+utterances = 321
+chrf = 0.1441
+script_fidelity = 1.0
+
+[results.languages.en]
+sent = "en-US"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 5.97
+ci95 = [4.02, 8.87]
+utterances = 476

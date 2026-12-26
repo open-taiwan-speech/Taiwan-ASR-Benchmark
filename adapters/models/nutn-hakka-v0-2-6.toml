@@ -94,3 +94,53 @@ clips = 5
 nonempty = 5
 script = "Hant"
 verdict = "garbage"
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "9dcaf2112540e7b4de2ea0981971742d1726ce56"
+status = "preview"
+complete = true
+clips = 2179
+passes = 1
+summary_sha256 = "f9ba7f0e20e98a4dbf1629422c8a9fe0538096f5be05e391bffcae6df3e3b5dc"
+predictions_sha256 = "bbaa14f28e2feecc8df1e1fce20bd8404a0026044722385b5f3aeb8a5006e461"
+note = "Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.3.0 without rerunning the model: the 82 clips of the videos whose caption timing 0.3.0 corrects come from the timing-trial run of the same recipe and the same checkout, the other 2097 from the preview run of 2026-12-26. References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy."
+
+[results.languages.zh-TW]
+sent = "zh"
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 181.68
+ci95 = [167.14, 197.49]
+utterances = 712
+script_fidelity = 0.9874
+
+[results.languages.nan-TW]
+sent = "zh"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 192.71
+ci95 = [178.40, 208.17]
+utterances = 308
+chrf = 0.0063
+script_fidelity = 0.9896
+
+[results.languages.hak-TW]
+sent = "zh"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 154.03
+ci95 = [126.70, 187.27]
+utterances = 321
+chrf = 0.0449
+script_fidelity = 0.9853
+
+[results.languages.en]
+sent = "en"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 100.56
+ci95 = [99.99, 101.12]
+utterances = 476

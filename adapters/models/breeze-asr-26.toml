@@ -15,9 +15,9 @@ caveats = [
     "Taigi audio comes out as a Mandarin rendering in Han characters, not Taigi orthography; the card says so.",
     "The model card gives no inference code, so decoding is the plain Transformers default: greedy, one 30 s window, no timestamps, no prompt.",
     "Whisper has no Taigi or Hakka token: the adapter passes zh for nan-TW and hak-TW.",
-    "The fine-tune tagged every training example zh and transcribe, after a doubled start token: unforced, the model writes a second start token (mean P 0.988 to 0.9996 per language, 60 clips each), then zh (P 1.00 among language tokens, English clips included), then transcribe. Transformers detects the language at the step after one start token, where all language tokens together hold under 1%, so with the hint withheld it picks zh for only 31 of 60 Mandarin, 10 of 60 Taigi and 7 of 60 Hakka clips. The output stays Mandarin either way; see breeze-asr-26-autodetect.",
+    "The fine-tune tagged every training example zh and transcribe, after a doubled start token: unforced, the model writes a second start token (mean P 0.988 to 0.9996 per language, a probe of 60 clips each on dataset 0.2.0), then zh (P 1.00 among language tokens, English clips included), then transcribe. Transformers detects the language at the step after one start token, where all language tokens together hold under 1%, so with the hint withheld it picks zh for only 31 of those 60 Mandarin, 10 of 60 Taigi and 7 of 60 Hakka clips. The output stays Mandarin either way; see breeze-asr-26-autodetect.",
     "Upstream discussion 4 reports 320 of 1259 tensors all zero and empty output. Not true of this revision: both shards match the Hub's LFS sha256, 0 of 1259 tensors are all zero, none hold NaN or Inf, every encoder and decoder layer (11-19 included) differs from the large-v2 base by 4 to 7%, and 20 of 20 smoke clips returned text.",
-    "English is not a claimed language, and the fine-tune data holds none. On the 583 English clips the language sent changes what comes out but not the score. Sent en (this entry), the model wrote English for 110, a Mandarin translation for 181, a mix for 201 and a repetition loop for 91: WER 97.6%. Sent zh, a translation for 568 and English for none: 100.5% (breeze-asr-26-en-as-zh). Sent nothing, English for 61: 102.1% (breeze-asr-26-autodetect). Neither difference is measurable (paired 95% intervals -13.0 to +18.8 and -0.9 to +9.9 points).",
+    "English is not a claimed language, and the fine-tune data holds none. On dataset 0.2.0, over its 583 English clips, the language sent changed what came out but not the score. Sent en (this entry), the model wrote English for 110, a Mandarin translation for 181, a mix for 201 and a repetition loop for 91: WER 97.6%. Sent zh, a translation for 568 and English for none: 100.5% (breeze-asr-26-en-as-zh). Sent nothing, English for 61: 102.1% (breeze-asr-26-autodetect). Neither difference is measurable (paired 95% intervals -13.0 to +18.8 and -0.9 to +9.9 points). The English rate of each of the three entries on dataset 0.3.0 is in its own [[results]] record.",
     "Weights are stored in float32 and run in float16.",
 ]
 
@@ -47,7 +47,7 @@ note = "No Hakka training data is claimed; decoded as zh."
 [languages.en]
 support = "unsupported"
 model_language = "en"
-note = "Not claimed, and no English in the fine-tune data. en is English's own token, which the large-v2 base supports. Output is mostly a Mandarin translation or a repetition loop; 110 of 583 clips came out as English text."
+note = "Not claimed, and no English in the fine-tune data. en is English's own token, which the large-v2 base supports. Output is mostly a Mandarin translation or a repetition loop; 110 of the 583 English clips came out as English text on dataset 0.2.0."
 
 [provenance]
 source_url = "https://huggingface.co/MediaTek-Research/Breeze-ASR-26"
@@ -58,7 +58,7 @@ weight_files = ["model-*.safetensors"]
 hub_created = "2025-11-28T04:01:35Z"
 hub_created_source = "https://huggingface.co/api/models/MediaTek-Research/Breeze-ASR-26"
 paper_url = "https://arxiv.org/abs/2603.19259"
-note = "MediaTek's MR Breeze 3 announcement of 2026-02-26 (https://www.mediatek.com/zh-tw/tek-talk-blogs/mediatek-research-breeze-3) says Breeze ASR 26 will be open-sourced, and the paper was submitted the same day; no dated statement says when the weights went public. The earliest Hub discussion is dated 2026-04-20."
+note = "No dated statement says when the weights went public, so released is unknown. Checked on 2026-12-26: MediaTek's MR Breeze 3 announcement of 2026-02-26 (https://www.mediatek.com/zh-tw/tek-talk-blogs/mediatek-research-breeze-3) says Breeze ASR 26 will be open-sourced, a future plan rather than a release, and the paper (arXiv 2603.19259 v1) was submitted the same day at 16:35 UTC. The Hub repo was created on 2025-11-28, three months before that announcement; a repo is often created private and opened later, so its creation does not date the release. The Hub API record carries no release date and the model card states none. The earliest Hub discussion is dated 2026-04-20."
 
 [contamination]
 flag = "unknown"
@@ -96,3 +96,53 @@ clips = 5
 nonempty = 5
 script = "Hant"
 verdict = "garbage"
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "7b992682e7f5ceedd0a41ebec240f01ba469d19e"
+status = "preview"
+complete = true
+clips = 2179
+passes = 1
+summary_sha256 = "0a7c1a07f044ebd8ef64acdb2587b2803a4fab3caa20f0edfc8b2f420050d0c4"
+predictions_sha256 = "d922410117782619ae65c0c264266326aacb71c91b42fcde51fd0f1d63f8d98b"
+note = "Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.3.0 without rerunning the model: the 82 clips of the videos whose caption timing 0.3.0 corrects come from the timing-trial run of the same recipe and the same checkout, the other 2097 from the preview run of 2026-12-26. References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy."
+
+[results.languages.zh-TW]
+sent = "zh"
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 10.22
+ci95 = [8.57, 12.18]
+utterances = 712
+script_fidelity = 0.9989
+
+[results.languages.nan-TW]
+sent = "zh"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 26.11
+ci95 = [23.17, 29.42]
+utterances = 308
+chrf = 0.5327
+script_fidelity = 0.9998
+
+[results.languages.hak-TW]
+sent = "zh"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 78.10
+ci95 = [69.85, 87.33]
+utterances = 321
+chrf = 0.177
+script_fidelity = 0.9999
+
+[results.languages.en]
+sent = "en"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 97.21
+ci95 = [80.06, 118.03]
+utterances = 476

@@ -12,9 +12,9 @@ max_audio_s = 30
 long_form = "None: a clip longer than 30 s gets an error instead of a transcript."
 no_hint_language = ""
 caveats = [
-    "Experiment, not the reference recipe. The owner asked whether the language token changes this model's English result. The fine-tune tagged every training example zh: unforced, the model picks zh for English clips too (579 of 583). This entry sends English clips that token.",
+    "Experiment, not the reference recipe. The owner asked whether the language token changes this model's English result. The fine-tune tagged every training example zh: unforced, the model picks zh for English clips too (579 of 583 on dataset 0.2.0). This entry sends English clips that token.",
     "Only difference from breeze-asr-26: English clips are sent zh instead of en. Mandarin, Taigi and Hakka clips get zh, as in the reference, and decoding is greedy, so only the English cell can differ, and only English was run.",
-    "English is not a claimed language. Sent zh, the model wrote no English: of 583 English clips, 568 came out as a Mandarin translation, 13 as a repetition loop and 2 mixed. WER 100.5% against 97.6% for the reference; the paired interval (-13.0 to +18.8 points) holds no measurable difference.",
+    "English is not a claimed language. Sent zh, the model wrote no English: of the 583 English clips on dataset 0.2.0, 568 came out as a Mandarin translation, 13 as a repetition loop and 2 mixed. WER 100.5% against 97.6% for the reference; the paired interval (-13.0 to +18.8 points) holds no measurable difference. The dataset 0.3.0 rate of these same predictions is in the [[results]] record.",
     "Taigi audio comes out as a Mandarin rendering in Han characters, not Taigi orthography; the card says so.",
     "The model card gives no inference code, so decoding is the plain Transformers default: greedy, one 30 s window, no timestamps, no prompt.",
     "Weights are stored in float32 and run in float16.",
@@ -54,8 +54,30 @@ weight_files = ["model-*.safetensors"]
 hub_created = "2025-11-28T04:01:35Z"
 hub_created_source = "https://huggingface.co/api/models/MediaTek-Research/Breeze-ASR-26"
 paper_url = "https://arxiv.org/abs/2603.19259"
-note = "MediaTek's MR Breeze 3 announcement of 2026-02-26 (https://www.mediatek.com/zh-tw/tek-talk-blogs/mediatek-research-breeze-3) says Breeze ASR 26 will be open-sourced, and the paper was submitted the same day; no dated statement says when the weights went public. The earliest Hub discussion is dated 2026-04-20."
+note = "No dated statement says when the weights went public, so released is unknown. Checked on 2026-12-26: MediaTek's MR Breeze 3 announcement of 2026-02-26 (https://www.mediatek.com/zh-tw/tek-talk-blogs/mediatek-research-breeze-3) says Breeze ASR 26 will be open-sourced, a future plan rather than a release, and the paper (arXiv 2603.19259 v1) was submitted the same day at 16:35 UTC. The Hub repo was created on 2025-11-28, three months before that announcement; a repo is often created private and opened later, so its creation does not date the release. The Hub API record carries no release date and the model card states none. The earliest Hub discussion is dated 2026-04-20."
 
 [contamination]
 flag = "unknown"
 basis = "About 10,000 h of synthetic Taigi speech; the text source and the TTS training data are not disclosed. The large-v2 base was trained on undisclosed web audio."
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "7b992682e7f5ceedd0a41ebec240f01ba469d19e"
+status = "preview"
+complete = true
+clips = 583
+passes = 1
+summary_sha256 = "41bb970988b7d42cbde052c31027ab079c2201a77126ee63bf51db4b0dc94074"
+predictions_sha256 = "c32613bf337f4b145e890d4d5a10b41149156662b3e7549587df45f625f9f607"
+note = "Experiment, not the reference recipe: read it beside the reference entry it extends, never as the model's own result. English only: the run covers the 583 English clips, and zh-TW, nan-TW and hak-TW were not run for this entry. Predictions copied unchanged from the dataset 0.2.0 run; the English audio is identical in both versions, so no clip comes from the timing trial. Preview, not an official result: the official runs follow once the dataset is final. References are broadcaster captions with no human verification."
+not_run = ["zh-TW", "nan-TW", "hak-TW"]
+
+[results.languages.en]
+sent = "zh"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 100.59
+ci95 = [99.66, 101.52]
+utterances = 476

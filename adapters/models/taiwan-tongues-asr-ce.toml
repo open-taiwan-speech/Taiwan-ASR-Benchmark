@@ -15,10 +15,10 @@ no_hint_language = ""
 caveats = [
     "Reference recipe. Decoding follows the vendor's evaluate_asr.py, the batch transcription and evaluation tool its README documents for inference (beam 5, VAD, condition on previous text, empty initial prompt, float16). Experiments with the same weights run beside it: taiwan-tongues-asr-ce-autodetect-nan-hak, taiwan-tongues-asr-ce-api and taiwan-tongues-asr-ce-notimestamps.",
     "Whisper large-v2 fine-tune in CTranslate2 format, by Taiwan's Ministry of Digital Affairs and Taiwan Mobile.",
-    "evaluate_asr.py's post-processing (phrase replacement, OpenCC s2tw, cn2an, punctuation removal, lower-casing) is not applied. Applied to the 2026-12-26 preview output it raised every error rate, English WER by 3.3 points because it deletes apostrophes.",
+    "evaluate_asr.py's post-processing (phrase replacement, OpenCC s2tw, cn2an, punctuation removal, lower-casing) is not applied. Applied to its output on dataset 0.2.0 it raised every error rate, English WER by 3.3 points because it deletes apostrophes.",
     "The empty initial prompt is not a no-op in faster-whisper: it becomes a one-space previous-text prompt, as in every vendor script that passes it.",
     "There is no Taigi or Hakka language token: the vocabulary holds the 99 stock Whisper languages, and faster-whisper and transformers both reject nan and hak with an error. The nan and hak on the model card and in the README are example values of the training script's --language option, which fails on them too.",
-    "Language detection has collapsed onto Mandarin: sent no language, the model picked zh for all 732 Mandarin, all 371 Taigi, 496 of 497 Hakka and 579 of 583 English clips of the 2026-12-26 preview.",
+    "Language detection has collapsed onto Mandarin: sent no language, the model picked zh for all 732 Mandarin, all 371 Taigi, 496 of 497 Hakka and 579 of 583 English clips of dataset 0.2.0.",
     "Taigi and Hakka audio comes out as a Mandarin rendering in Traditional Han characters, not as Taigi or Hakka orthography (smoke run).",
     "Raw output has almost no punctuation and English is mostly lower-case: the fine-tune's training text appears normalised.",
     "Temperature fallback is faster-whisper's default; CTranslate2 is reseeded before every clip so sampled fallbacks repeat exactly. No smoke clip needed a fallback.",
@@ -58,7 +58,7 @@ note = "There is no hak token. zh is what every vendor inference path sends; sen
 [languages.en]
 support = "supported"
 model_language = "en"
-note = "Deviates from the vendor, whose every inference path sends zh for English too (api/file_asr.py turns en into zh). On the 546 scored English clips of the 2026-12-26 preview, zh gave WER 10.98% against 11.57% with en, a difference within the 95% interval (-0.47 to +1.65 points). Switch to zh at the next full rerun."
+note = "Deviates from the vendor, whose every inference path sends zh for English too (api/file_asr.py turns en into zh). On the 546 scored English clips of dataset 0.2.0, zh gave WER 10.98% against 11.57% with en, a difference within the 95% interval (-0.47 to +1.65 points); that comparison has no dataset 0.3.0 run, and this entry's own English rate on 0.3.0 is in the [[results]] record. Switch to zh at the next full rerun."
 
 [provenance]
 source_url = "https://huggingface.co/adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0"
@@ -113,3 +113,53 @@ clips = 5
 nonempty = 5
 script = "Latn"
 verdict = "sensible"
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "377a5ad846a925b37caea7e4f3973181b76671d0"
+status = "preview"
+complete = true
+clips = 2179
+passes = 1
+summary_sha256 = "8a302fd9d2cbd173257c0500299e7f60cc6e39c0bc8ec5f22926936971ac3e9e"
+predictions_sha256 = "3a2a0a8f4593ad622e20650127df0b8d20843f2a0cdeda36c1914016549e10fb"
+note = "Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.3.0 without rerunning the model: the 82 clips of the videos whose caption timing 0.3.0 corrects come from the timing-trial run of the same recipe and the same checkout, the other 2097 from the preview run of 2026-12-26. References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy."
+
+[results.languages.zh-TW]
+sent = "zh"
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 20.60
+ci95 = [17.86, 23.76]
+utterances = 712
+script_fidelity = 0.9997
+
+[results.languages.nan-TW]
+sent = "zh"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 59.39
+ci95 = [54.42, 64.82]
+utterances = 308
+chrf = 0.2559
+script_fidelity = 1.0
+
+[results.languages.hak-TW]
+sent = "zh"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 65.23
+ci95 = [62.45, 68.14]
+utterances = 321
+chrf = 0.2604
+script_fidelity = 1.0
+
+[results.languages.en]
+sent = "en"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 9.03
+ci95 = [6.91, 11.80]
+utterances = 476

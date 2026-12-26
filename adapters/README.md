@@ -9,7 +9,7 @@ adapters/
   envs/<env>.sh        builds one environment; <env>.in and <env>.txt pin its packages
   api/                 the commercial API adapters and their HTTP client, standard library only
   registry.py          reads and validates the registry
-  __main__.py          python -m adapters list | run | smoke
+  __main__.py          python -m adapters list | run | smoke | record-result
 ```
 
 ## Quick start
@@ -72,6 +72,7 @@ Everything on that command line comes from the registry file, so `run.json` reco
 | `[[components]]` | Anything else the model needs, pinned: another Hub repo or a vendor code repository. |
 | `[api]` | For an `api` entry only: `vendor`, `endpoint`, `key_env` (the environment variable holding the key), `[api.price]` (`usd_per_audio_hour`, token prices where the vendor bills tokens, `basis`, `source`), `[api.data]` (`training`, `retention`, `opt_out`, quoted from the vendor, and their `sources`), and one `[[api.runs]]` per full run over the benchmark, because an API result is a dated snapshot: `date`, `dataset`, `clips`, `passes`, `served_model` (what the vendor said it served), `failed_clips`, `s_per_clip`, `cost_usd` (all passes), `usd_per_audio_hour`, and, for more than one pass, `identical_share` (clips with the same text in every pass) and `max_range_points` (the largest spread of a language's error rate across passes). |
 | `[smoke]` | Measurements from a smoke run on one machine. Not a benchmark result. An API entry has no `hardware`, `peak_gpu_mem_mib` or `load_s`, and may give `cost_usd`. |
+| `[[results]]` | One record per scored run over the benchmark, oldest first, written by `record-result`: `date`, `dataset`, `normaliser`, `model_revision` (the entry's pinned revision, or for a hosted model with none the date of the run), `status` (`preview` or `official`), `clips` (the clips the run was scored over), `complete` (every one of them answered), `passes` and, beyond one pass, `recorded_pass`, the `summary_sha256` and `predictions_sha256` that tie the record to the file it was made from, a `note`, and `not_run` naming the benchmark languages the run did not score. Per language a `[results.languages.<code>]` table: `sent` (the code the adapter passed, `""` where the model chose), `reference_type`, `metric`, `error_rate` and `ci95` as percentages, `utterances`, `chrf` and `script_fidelity` as shares where the summary has them, `error_rate_range` across the passes, and `missing_predictions` or `failed_predictions` where a clip went unanswered. |
 
 **Release dates.** `released` is what a reader means by released, and it can trail the weights by months: a repo is often created private and opened later. `revision_date` is what bounds the training data. A clip uploaded after it cannot be in those weights' training data, so the report counts, per language, the episodes uploaded after it. The count uses YouTube upload dates, and a programme can air on television first, so it is an upper bound. An experiment carries its reference entry's `[provenance]` unchanged, and a test fails if the two differ. `uv run python scripts/check_provenance.py` reads the Hub dates of every open-weight entry again and fails on any difference (a gated repo needs `HF_TOKEN`).
 
@@ -79,7 +80,7 @@ Everything on that command line comes from the registry file, so `run.json` reco
 
 What every model is sent, and what changed when we varied it, is recorded in [`docs/language-codes.md`](../docs/language-codes.md).
 
-**Leaving the language open is not neutral for a Whisper fine-tune.** Transformers picks the language from the step after `<|startoftranscript|>`, and a fine-tune trained with one fixed language token may no longer use that step. Breeze-ASR-26 puts on average more than 98% of its probability there on a second `<|startoftranscript|>`, and less than 1% on all 99 language tokens together, so detection picks from the remainder: on 60 Mandarin clips it chose `zh` 31 times and an unrelated language for the rest. Before an entry sends `""`, run `scripts/probe_whisper_language.py` on a few clips of each language: it prints the token detection picks, the probability language tokens hold at that step, the prefix the model chooses unforced, and the prompt the adapter actually sends.
+**Leaving the language open is not neutral for a Whisper fine-tune.** Transformers picks the language from the step after `<|startoftranscript|>`, and a fine-tune trained with one fixed language token may no longer use that step. Breeze-ASR-26 puts on average more than 98% of its probability there on a second `<|startoftranscript|>`, and less than 1% on all 99 language tokens together, so detection picks from the remainder: on 60 Mandarin clips of dataset 0.2.0 it chose `zh` 31 times and an unrelated language for the rest. Before an entry sends `""`, run `scripts/probe_whisper_language.py` on a few clips of each language: it prints the token detection picks, the probability language tokens hold at that step, the prefix the model chooses unforced, and the prompt the adapter actually sends.
 
 **Decoding policy.** Each model runs with its vendor's documented default recipe, the same for all four languages, with no prompt unless the vendor's recipe has one, one clip per call, deterministic where the model allows it. Adapters return the model's raw text: no script conversion and no normalisation, which belong to `twasr score`.
 
@@ -88,6 +89,23 @@ What every model is sent, and what changed when we varied it, is recorded in [`d
 **Experiments.** An entry whose name extends another's, such as `taiwan-tongues-asr-ce-api`, runs the same weights another way, to answer a question about the reference entry's recipe. Its first caveat starts with "Experiment, not the reference recipe" and says why it exists, and its runs say so in their notes.
 
 **Smoke verdicts** say whether the setup works, not how accurate the model is. Each comes from five clips, compared with broadcaster captions that no human has verified: `sensible` when the median clip's error rate is at most 0.6, `poor` up to 0.9, `garbage` beyond that (unrelated text, repetition loops or the wrong language), and `empty` when nothing came out. For Taigi and Hakka the references are Mandarin renderings, so even a good model sits well above zero. A smoke run is not a benchmark result.
+
+## Recording a result
+
+A score says nothing without the dataset version, the normaliser version and the model revision it was measured with, so each scored run over the benchmark goes into the entry as a dated `[[results]]` record that carries all three, beside the language codes and the revision it belongs to. `record-result` writes the record from the run's `summary.public.json`, which holds scores and counts and no text:
+
+```bash
+uv run python -m adapters record-result breeze-asr-26 runs-scored/breeze-asr-26 --note "..."
+uv run python -m adapters record-result gpt-transcribe runs-scored/gpt-transcribe-run2 \
+	--range-from runs-scored/gpt-transcribe-run1 --range-from runs-scored/gpt-transcribe-run3 \
+	--pass 2 --note "..."
+```
+
+No record is typed by hand. The command reads the summary and the entry and nothing else: no predictions, no alignments, no reference text. It refuses a summary of another model, another revision or other decoding settings, one scored over a manifest rather than the whole dataset, and one scored with the clips dataset review leaves out. It restores the file if the record it built would not pass validation. Running it again over the same summary changes nothing, because each record names the sha256 of the summary it came from. The other passes of a repeated run go in with `--range-from`, one each, which gives every language the lowest and highest rate across the passes. [docs/api-baselines.md](../docs/api-baselines.md) decides which pass an API publishes.
+
+An experiment that answers a question about one language is scored over a manifest of that language's clips, and its record covers that language and names the other three under `not_run`. A run of all four languages over a manifest is a partial run, not a result of the benchmark, and `record-result` refuses it.
+
+**Every record is a preview** until the dataset is final. `status = "preview"` says so, the official reruns follow then and `--official` marks them, and the `note` says what a reader of that run needs to know. The references behind every rate are broadcaster captions that no person has checked, and the Taigi and Hakka references are Mandarin renderings, so those rates are not plain transcription accuracy. These records are the registry's own copy of what was measured. Results are published on the leaderboard, in `leaderboard/results/`, once that branch merges. CI generates that folder from submitted predictions and nobody edits it by hand.
 
 ## Environments
 

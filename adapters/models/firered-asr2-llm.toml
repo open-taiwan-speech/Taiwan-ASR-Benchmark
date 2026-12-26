@@ -85,3 +85,53 @@ languages.zh-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "sensibl
 languages.nan-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "sensible" }
 languages.hak-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "poor" }
 languages.en = { clips = 5, nonempty = 5, script = "Latn", verdict = "sensible" }
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "2c5e0f415b9afb8f67cb8b00ea4c54959f70e824"
+status = "preview"
+complete = true
+clips = 2179
+passes = 1
+summary_sha256 = "200128f6e9ac7b1360ccaf77f030a587aa0f3c7ef8f3a03d8016c5856e977d95"
+predictions_sha256 = "bc1c9e9d830bc0e35ce204995bd89b326a8aad076b754987b8ad4fd26faada02"
+note = "Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.3.0 without rerunning the model: the 82 clips of the videos whose caption timing 0.3.0 corrects come from the timing-trial run of the same recipe and the same checkout, the other 2097 from the preview run of 2026-12-26. References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy."
+
+[results.languages.zh-TW]
+sent = ""
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 11.14
+ci95 = [9.19, 13.51]
+utterances = 712
+script_fidelity = 0.0
+
+[results.languages.nan-TW]
+sent = ""
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 50.46
+ci95 = [47.18, 53.98]
+utterances = 308
+chrf = 0.2874
+script_fidelity = 0.0003
+
+[results.languages.hak-TW]
+sent = ""
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 69.98
+ci95 = [66.98, 73.11]
+utterances = 321
+chrf = 0.2078
+script_fidelity = 0.0
+
+[results.languages.en]
+sent = ""
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 6.30
+ci95 = [4.01, 9.92]
+utterances = 476

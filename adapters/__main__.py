@@ -1,4 +1,4 @@
-"""Run the reference models: `python -m adapters {list,run,smoke}`.
+"""Run the reference models: `python -m adapters {list,run,smoke,record-result}`.
 
 This command runs in the repository's own environment. It starts `twasr run` inside the model's
 environment, or in this one for a hosted model, with the model's registry file selected, so nothing
@@ -13,7 +13,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from adapters import registry, smoke
+from adapters import record, registry, smoke
 from adapters.api import client
 from adapters.registry import Model, RegistryError
 
@@ -126,6 +126,26 @@ def _smoke(args: argparse.Namespace) -> int:
     return 1 if status or valid else 0
 
 
+def _record_result(args: argparse.Namespace) -> int:
+    model = registry.load(args.model)
+    summary, digest = record.read_summary(args.summary)
+    others = [record.read_summary(path)[0] for path in args.range_from]
+    if others and args.pass_number is None:
+        raise RegistryError([f"{model.name}: say which pass the summary is with --pass, since others are given"])
+    result = record.build(
+        model,
+        summary,
+        digest,
+        args.note,
+        others,
+        status="official" if args.official else "preview",
+        recorded_pass=args.pass_number or 1,
+    )
+    print(record.render(result), end="")
+    print(record.write(model.name, result))
+    return 0
+
+
 def _hardware() -> str | None:
     query = ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"]
     try:
@@ -158,6 +178,19 @@ def _parser() -> argparse.ArgumentParser:
     smoke_test.add_argument("manifest", type=Path)
     smoke_test.add_argument("-o", "--out", type=Path, required=True, help="new run directory to write")
     smoke_test.set_defaults(handler=_smoke)
+
+    result = commands.add_parser(
+        "record-result",
+        help="record a scored run in the model's registry file, from its summary.public.json",
+        epilog="The scores of the other passes of the same run go in with --range-from, one each.",
+    )
+    result.add_argument("model", help="registry name, such as breeze-asr-26")
+    result.add_argument("summary", type=Path, help="summary.public.json, or the directory holding it")
+    result.add_argument("--note", required=True, help="what a reader of this record needs to know about the run")
+    result.add_argument("--range-from", type=Path, action="append", default=[], metavar="SUMMARY")
+    result.add_argument("--pass", dest="pass_number", type=int, help="which pass the summary is, with --range-from")
+    result.add_argument("--official", action="store_true", help="a rerun against the final dataset, not a preview")
+    result.set_defaults(handler=_record_result)
     return parser
 
 

@@ -94,3 +94,53 @@ kind = "git"
 source = "https://github.com/XiaomiMiMo/MiMo-V2.5-ASR"
 revision = "4032c95f1d9c33873f8eb29c38422ce2df5bd605"
 purpose = "Vendor inference code: model classes, prompt format, audio tokenizer, generation loop."
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "cb2325e0a1fc8c2f61f315246bd0057fdc63bbd3"
+status = "preview"
+complete = true
+clips = 2179
+passes = 1
+summary_sha256 = "156511566a5102634786923cf17e1af73396b69c2a92c2aef33c8df938bb22ee"
+predictions_sha256 = "f048f8dbcd4f4709648a3700d2bff80f4a8aec9423725cdbc6636960c0be3836"
+note = "Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.3.0 without rerunning the model: the 82 clips of the videos whose caption timing 0.3.0 corrects come from the timing-trial run of the same recipe and the same checkout, the other 2097 from the preview run of 2026-12-26. References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy."
+
+[results.languages.zh-TW]
+sent = "<chinese>"
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 10.26
+ci95 = [8.28, 12.72]
+utterances = 712
+script_fidelity = 0.0
+
+[results.languages.nan-TW]
+sent = "<chinese>"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 48.04
+ci95 = [44.94, 51.34]
+utterances = 308
+chrf = 0.3056
+script_fidelity = 0.0
+
+[results.languages.hak-TW]
+sent = "<chinese>"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 71.19
+ci95 = [68.84, 73.61]
+utterances = 321
+chrf = 0.1995
+script_fidelity = 0.0
+
+[results.languages.en]
+sent = "<english>"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 5.69
+ci95 = [3.29, 9.83]
+utterances = 476

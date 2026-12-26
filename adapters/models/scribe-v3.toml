@@ -12,11 +12,11 @@ no_hint_language = ""
 caveats = [
     "Results are a snapshot of a service that can change under the same name. ElevenLabs' terms count \"every iteration within its version family\" as the same model, so the run date is the revision.",
     "Taigi and Hakka are sent with the Mandarin code, and the leaderboard must show them as unsupported. The API also accepts nan (Min Nan), which its documentation does not list; that setting is untested.",
-    "Mandarin comes back in Simplified script: the API has no Traditional or Taiwan code. Over the preview set the Traditional share of script-specific characters was 0.002 on zh-TW.",
-    "Audio-event tags in square brackets are removed by dropping the words of type audio_event; the rest of the text is the vendor's. Over the preview set about 300 clips a pass carried tags, and no bracket was left in the text.",
-    "Verbatim by default: fillers and repetitions that the captions leave out count as insertions. Insertions are 3,362 of its 4,808 Mandarin errors in the designated preview pass, against 1,830 of 4,067 for whisper-large-v3.",
-    "Not deterministic at temperature 0. Over 3 passes of the preview set, 38% of the clips came back identical (Taigi 6%, Hakka 11%). The error rate moved by 0.12 points on zh-TW and 0.02 on en, but by 3.8 on nan-TW and 2.2 on hak-TW, where a few clips run away in one pass and not in another: five clips made 3.3 of the 3.8 points. Run it three times and publish the median pass with the range; on nan-TW the range is as wide as the gap to the models next to it.",
-    "Uploads from accounts below Enterprise are used for training unless the account opts out, and this key cannot read the account's setting. The 20 smoke clips were sent on 2026-12-25, and all 2,183 benchmark clips three times on 2026-12-26, on the owner's instruction without the opt-out confirmed.",
+    "Mandarin comes back in Simplified script: the API has no Traditional or Taiwan code. Over dataset 0.2.0 the Traditional share of script-specific characters was 0.002 on zh-TW; the dataset 0.3.0 share is in the [[results]] record.",
+    "Audio-event tags in square brackets are removed by dropping the words of type audio_event; the rest of the text is the vendor's. Over dataset 0.2.0 about 300 clips a pass carried tags, and no bracket was left in the text.",
+    "Verbatim by default: fillers and repetitions that the captions leave out count as insertions. Insertions are 3,362 of its 4,808 Mandarin errors in the designated pass on dataset 0.2.0, against 1,830 of 4,067 for whisper-large-v3.",
+    "Not deterministic at temperature 0. Over 3 passes of dataset 0.2.0, 38% of the clips came back identical (Taigi 6%, Hakka 11%). The error rate moved by 0.12 points on zh-TW and 0.02 on en, but by 3.8 on nan-TW and 2.2 on hak-TW, where a few clips run away in one pass and not in another: five clips made 3.3 of the 3.8 points. Run it three times and publish the median pass with the range; on nan-TW the range is as wide as the gap to the models next to it. The spread of each language over dataset 0.3.0 is in the [[results]] record.",
+    "Uploads from accounts below Enterprise are used for training unless the account opts out, and this key cannot read the account's setting. The 20 smoke clips were sent on 2026-12-25, and all 2,183 benchmark clips of dataset 0.2.0 three times on 2026-12-26, on the owner's instruction without the opt-out confirmed.",
 ]
 
 [decoding]
@@ -82,7 +82,7 @@ cost_usd = 6.29
 usd_per_audio_hour = 0.199
 identical_share = 0.38
 max_range_points = 3.8
-note = "Preview dataset, every clip including the 296 left out of scoring. No call failed or needed a retry. The reply names no model version. The cost is the vendor's own fiat-cost-before-overages header, USD 2.098 a pass."
+note = "Preview dataset 0.2.0, every clip including the 296 left out of scoring. No call failed or needed a retry. The reply names no model version. The cost is the vendor's own fiat-cost-before-overages header, USD 2.098 a pass."
 
 [smoke]
 date = "2026-12-25"
@@ -114,3 +114,58 @@ clips = 5
 nonempty = 5
 script = "Latn"
 verdict = "sensible"
+
+[[results]]
+date = "2026-12-26"
+dataset = "0.3.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "2026-12-26"
+status = "preview"
+complete = true
+clips = 2179
+passes = 3
+summary_sha256 = "ab755cb040b881679244f7488890a7a3d9fe2943ae50918af17742de0d568eb1"
+predictions_sha256 = "d6aaa32e33199f6b22b08c87b962438750f2b1097e943511b357235c37abd67d"
+note = "Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.3.0 without rerunning the model: the 82 clips of the videos whose caption timing 0.3.0 corrects come from the timing-trial run of the same recipe and the same checkout, the other 2097 from the preview run of 2026-12-26. References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy. Three passes of the service on one day; this is the median pass by mean error rate over the four languages, the pass docs/api-baselines.md publishes, and every language carries the lowest and highest rate of the three. The passes spread much further on nan-TW and hak-TW than on the other two languages, as error_rate_range shows, so three passes cannot place this model against its neighbours on those two.The service reports no model version, so the run date is the only identity of this result."
+recorded_pass = 3
+
+[results.languages.zh-TW]
+sent = "zho"
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 10.89
+ci95 = [8.75, 13.57]
+utterances = 712
+error_rate_range = [10.77, 10.89]
+script_fidelity = 0.0017
+
+[results.languages.nan-TW]
+sent = "zho"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 50.32
+ci95 = [48.38, 52.34]
+utterances = 308
+error_rate_range = [50.08, 53.49]
+chrf = 0.3131
+script_fidelity = 0.0149
+
+[results.languages.hak-TW]
+sent = "zho"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 74.37
+ci95 = [68.53, 80.70]
+utterances = 321
+error_rate_range = [71.91, 77.14]
+chrf = 0.1864
+script_fidelity = 0.0415
+
+[results.languages.en]
+sent = "eng"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 5.85
+ci95 = [3.43, 10.00]
+utterances = 476
+error_rate_range = [5.84, 5.85]
