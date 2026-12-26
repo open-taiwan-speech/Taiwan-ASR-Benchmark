@@ -1,0 +1,241 @@
+{
+  "seed": "twasr-0.4.0",
+  "languages": {
+    "en": {
+      "existing": {
+        "Cover to Cover": 2,
+        "The Chain Maker": 3,
+        "T-Flash": 2
+      },
+      "chosen_new": [
+        "Taiwan Unfiltered",
+        "Taiwan Talks"
+      ],
+      "eligible_new": {
+        "Generation Why": 16,
+        "Taiwan Unfiltered": 10,
+        "Order Up": 8,
+        "The Bikeman in Taiwan": 7,
+        "Namaste Taiwan": 3,
+        "Straight to the Source": 3,
+        "TaiwanPlus News": 191,
+        "Taiwan Talks": 248,
+        "CONNECTED Money Talks": 0
+      },
+      "survey_tracked_of_probed": {
+        "Cover to Cover": [
+          2,
+          2
+        ],
+        "The Chain Maker": [
+          11,
+          14
+        ],
+        "T-Flash": [
+          24,
+          24
+        ],
+        "Generation Why": [
+          0,
+          0
+        ],
+        "Taiwan Unfiltered": [
+          0,
+          0
+        ],
+        "Order Up": [
+          8,
+          8
+        ],
+        "The Bikeman in Taiwan": [
+          7,
+          7
+        ],
+        "Namaste Taiwan": [
+          3,
+          4
+        ],
+        "Straight to the Source": [
+          0,
+          0
+        ],
+        "TaiwanPlus News": [
+          0,
+          0
+        ],
+        "Taiwan Talks": [
+          0,
+          0
+        ],
+        "CONNECTED Money Talks": [
+          0,
+          23
+        ]
+      },
+      "quota": {
+        "Taiwan Talks": 4,
+        "Taiwan Unfiltered": 4,
+        "Cover to Cover": 2,
+        "T-Flash": 2,
+        "The Chain Maker": 1
+      },
+      "target": 20,
+      "final_quota": {
+        "Cover to Cover": 1,
+        "T-Flash": 3,
+        "The Chain Maker": 1,
+        "Order Up": 4,
+        "The Bikeman in Taiwan": 4
+      },
+      "dropped": [
+        "Taiwan Talks",
+        "Taiwan Unfiltered",
+        "Generation Why",
+        "TaiwanPlus News"
+      ]
+    },
+    "hak-TW": {
+      "existing": {
+        "客家新聞雜誌": 4,
+        "誰來作客": 1
+      },
+      "chosen_new": [
+        "福氣來了",
+        "新聞做麼个"
+      ],
+      "eligible_new": {
+        "新聞做麼个": 20,
+        "村民大會": 25,
+        "客派觀點": 5,
+        "福氣來了": 87
+      },
+      "survey_tracked_of_probed": {
+        "客家新聞雜誌": [
+          39,
+          47
+        ],
+        "誰來作客": [
+          45,
+          50
+        ],
+        "新聞做麼个": [
+          0,
+          0
+        ],
+        "村民大會": [
+          0,
+          0
+        ],
+        "客派觀點": [
+          0,
+          0
+        ],
+        "福氣來了": [
+          0,
+          0
+        ]
+      },
+      "quota": {
+        "新聞做麼个": 5,
+        "福氣來了": 5,
+        "誰來作客": 4,
+        "客家新聞雜誌": 1
+      },
+      "target": 20
+    },
+    "nan-TW": {
+      "existing": {
+        "台灣記事簿": 10
+      },
+      "chosen_new": [
+        "半點鐘.講人生",
+        "少年！恁的夢"
+      ],
+      "eligible_new": {
+        "台灣新眼界": 0,
+        "青春！咱的夢": 0,
+        "少年！恁的夢": 12,
+        "幸福好厝邊": 41,
+        "半點鐘.講人生": 23,
+        "文化相放伴": 0,
+        "新聞看南方": 50
+      },
+      "survey_tracked_of_probed": {
+        "台灣記事簿": [
+          42,
+          54
+        ],
+        "台灣新眼界": [
+          0,
+          16
+        ],
+        "青春！咱的夢": [
+          0,
+          13
+        ],
+        "少年！恁的夢": [
+          5,
+          5
+        ],
+        "幸福好厝邊": [
+          0,
+          0
+        ],
+        "半點鐘.講人生": [
+          0,
+          1
+        ],
+        "文化相放伴": [
+          0,
+          6
+        ],
+        "新聞看南方": [
+          0,
+          1
+        ]
+      },
+      "quota": {
+        "半點鐘.講人生": 5,
+        "少年！恁的夢": 5
+      },
+      "target": 20
+    },
+    "zh-TW": {
+      "existing": {
+        "我們的島": 9
+      },
+      "chosen_new": [
+        "獨立特派員",
+        "在地旅行"
+      ],
+      "eligible_new": {
+        "獨立特派員": 149,
+        "公視P#新聞實驗室": 40,
+        "在地旅行": 21
+      },
+      "survey_tracked_of_probed": {
+        "我們的島": [
+          32,
+          67
+        ],
+        "獨立特派員": [
+          0,
+          0
+        ],
+        "公視P#新聞實驗室": [
+          0,
+          0
+        ],
+        "在地旅行": [
+          0,
+          0
+        ]
+      },
+      "quota": {
+        "獨立特派員": 6,
+        "在地旅行": 5
+      },
+      "target": 20
+    }
+  }
+}

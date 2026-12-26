@@ -2,7 +2,17 @@ import datetime as dt
 import re
 
 from dataset.captions import CleanCue
-from dataset.select import WINDOW_MS, Programme, caption_problem, choose, episode_key, window
+from dataset.select import (
+    MIN_IN_LANGUAGE,
+    WINDOW_MS,
+    Programme,
+    caption_problem,
+    choose,
+    episode_key,
+    in_language,
+    load_rejected,
+    window,
+)
 
 
 def programme(name="P", genre="talk", episode=None):
@@ -52,3 +62,21 @@ def test_caption_problem_rejects_captions_written_in_taigi_characters():
     assert caption_problem("nan-TW", taigi) == "captions_in_dialect_characters"
     assert caption_problem("en", [cue(0, 5, "Hello and welcome to the programme")]) is None
     assert caption_problem("en", mandarin) == "captions_not_english"
+
+
+def test_in_language_counts_a_clip_as_another_language_only_while_its_mismatch_flag_stands():
+    def clip(video, flag=None, review=None):
+        return {"source_video_id": video, "flag": flag, "review": review}
+
+    rows = [clip("a"), clip("a", "language_mismatch", "auto"), clip("a", "repeated_cue", "auto")]
+    rows += [clip("b", "language_mismatch", "auto")] * 3 + [clip("b", "language_mismatch", "cleared"), clip("b")]
+    rows += [clip("c", "language_mismatch", "manual")]
+    shares = in_language(rows)
+    assert shares == {"a": (2, 3), "b": (2, 5), "c": (0, 1)}
+    assert [v for v, (i, n) in shares.items() if i / n < MIN_IN_LANGUAGE] == ["b", "c"]
+
+
+def test_the_walk_reads_each_replaced_video_with_its_reason(tmp_path):
+    path = tmp_path / "replacements.tsv"
+    path.write_text("video_id\treason\treplaced_by\nA\tcaption_timing_correction_proposed\tB\nC\tr2\t\n")
+    assert load_rejected(path) == {"A": "caption_timing_correction_proposed", "C": "r2"}

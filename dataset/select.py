@@ -29,6 +29,13 @@ Rules, in the order they apply:
   in the episode's window. It accepts each programme's quota and RESERVES more.
 - A video whose captions span more than WINDOW_MS is cut to a window of that length at a seeded offset,
   written into its record as two exclude spans with the reason episode_cap.
+- After the build, a drawn video is replaced when dataset.timing proposes a correction for its captions;
+  when at least 5 of its timing windows are measured and every one is 250 ms or more off, with no single
+  timing (the case no correction fixes); or when fewer than half (MIN_IN_LANGUAGE) of its window's clips are
+  in the programme's language, that is, not flagged language_mismatch by dataset.flag. These checks run on
+  the built segments, so the walk cannot apply them. selection/<version>/replacements.tsv lists these videos
+  and why; the walk, given that file with --rejected, logs each with its reason and takes the next video in
+  draw order. `python -m dataset.select language --data D` lists the videos under the language rule.
 """
 
 import argparse
@@ -43,6 +50,7 @@ import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -64,6 +72,7 @@ WINDOW_MS = 12 * 60_000
 YIELD_AFTER, YIELD_MIN = 10, 3  # a new programme with fewer acceptances among its first fetches is replaced
 MIN_CAPTIONED_MS = 5 * 60_000
 DIALECT_SHARE = 0.01  # dialect characters per Han character above which captions are not a Mandarin rendering
+MIN_IN_LANGUAGE = 0.5  # share of a video's clips that must be in the programme's language after flagging
 LANGUAGE_ORDER = ("en", "hak-TW", "nan-TW", "zh-TW")  # the owner's priority
 EXCLUDED_TITLE = re.compile(
     r"精華|預告|搶先看|花絮|合輯|懶人包|(?i:#shorts|\bshorts?\b|highlights?|trailer|teaser|compilation|recap)"
@@ -479,6 +488,8 @@ def walk(args) -> int:
     EARLIEST are used only when no programme of the language can fill from later ones."""
     plan = json.loads((args.out / "plan.json").read_text(encoding="utf-8"))
     seed = plan["seed"]
+    reserves = args.reserves
+    rejected = load_rejected(args.rejected) if args.rejected else {}
     programmes = {p.name: p for p in load_programmes(args.programmes)}
     rows = list(csv.DictReader((args.out / "draw.tsv").open(encoding="utf-8"), delimiter="\t"))
     registry = load_registry(args.registry)
@@ -508,6 +519,10 @@ def walk(args) -> int:
                 return "low_yield"
             vid = r["video_id"]
             if any(x[2] == vid for x in log):
+                continue
+            if vid in rejected:  # fetched and accepted once, then replaced after the build
+                tried[name] += 1
+                log.append((language, name, vid, rejected[vid]))
                 continue
             if not (cache / vid / "info.json").exists():
                 wait_for_survey(p)
@@ -543,10 +558,10 @@ def walk(args) -> int:
             got, tried = Counter(), Counter()
             exhausted, dropped = set(), []
             while True:
-                pending = [n for n in quota if n not in exhausted and got[n] < quota[n] + RESERVES]
+                pending = [n for n in quota if n not in exhausted and got[n] < quota[n] + reserves]
                 if pending:
                     name = pending[0]
-                    result = take(language, name, "pool", quota[name] + RESERVES, got, tried)
+                    result = take(language, name, "pool", quota[name] + reserves, got, tried)
                     if result == "exhausted":
                         exhausted.add(name)
                     elif result == "low_yield":
@@ -590,6 +605,34 @@ def walk(args) -> int:
         return 3
     _finish(args, plan, accepted, log)
     return 0
+
+
+def load_rejected(path: Path) -> dict[str, str]:
+    """replacements.tsv: video_id -> the reason it was replaced after the build."""
+    return {r["video_id"]: r["reason"] for r in csv.DictReader(path.open(encoding="utf-8"), delimiter="\t")}
+
+
+def in_language(metadata: Iterable[dict]) -> dict[str, tuple[int, int]]:
+    """Per video, (clips in the programme's language, clips). A clip is in another language when dataset.flag or
+    the owner marked it language_mismatch and the owner has not cleared it."""
+    counts = defaultdict(lambda: [0, 0])
+    for r in metadata:
+        c = counts[r["source_video_id"]]
+        c[0] += not (r.get("flag") == "language_mismatch" and r.get("review") in ("auto", "manual"))
+        c[1] += 1
+    return {video: (inside, total) for video, (inside, total) in counts.items()}
+
+
+def language(args) -> int:
+    """Print the videos under MIN_IN_LANGUAGE; exit 1 if one of them is not in --old-registry."""
+    rows = [json.loads(x) for p in sorted(args.data.glob("*/metadata.jsonl")) for x in p.read_text().splitlines()]
+    old = {s.video_id for s in load_registry(args.old_registry).sources} if args.old_registry else set()
+    under = sorted((i / n, v) for v, (i, n) in in_language(rows).items() if i / n < MIN_IN_LANGUAGE)
+    for share, video in under:
+        i, n = in_language(r for r in rows if r["source_video_id"] == video)[video]
+        print(f"{video}\t{i}/{n}\t{share:.2f}\t{'kept: in the old version' if video in old else 'replace'}")
+    print(f"{len(under)} videos under {MIN_IN_LANGUAGE:.0%} in the programme's language", file=sys.stderr)
+    return 1 if any(v not in old for _, v in under) else 0
 
 
 def _finish(args, plan, accepted, log) -> None:
@@ -733,6 +776,7 @@ def records(args) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m dataset.select", description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("language")
     for name in ("draw", "walk", "records"):
         p = sub.add_parser(name)
         p.add_argument("--out", type=Path, required=True)
@@ -745,10 +789,14 @@ def main(argv: list[str] | None = None) -> int:
     sub.choices["walk"].add_argument("--survey", type=Path, help="live survey dir: wait while it probes a channel")
     sub.choices["walk"].add_argument("--languages", nargs="*", default=list(LANGUAGE_ORDER))
     sub.choices["walk"].add_argument("--pause", type=float, default=4.0, help="seconds between requests")
+    sub.choices["walk"].add_argument("--reserves", type=int, default=RESERVES, help="videos kept beyond each quota")
+    sub.choices["walk"].add_argument("--rejected", type=Path, help="replacements.tsv: videos replaced after the build")
     sub.choices["records"].add_argument("--with-reserves", action="store_true")
     sub.choices["records"].add_argument("--skip", nargs="*", help="video ids to leave out")
+    sub.choices["language"].add_argument("--data", type=Path, required=True, help="a built, flagged data dir")
+    sub.choices["language"].add_argument("--old-registry", type=Path, help="videos kept from the previous version")
     args = parser.parse_args(argv)
-    return {"draw": draw, "walk": walk, "records": records}[args.cmd](args)
+    return {"draw": draw, "walk": walk, "records": records, "language": language}[args.cmd](args)
 
 
 if __name__ == "__main__":
