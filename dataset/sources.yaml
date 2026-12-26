@@ -10,12 +10,14 @@
 #   reference_type      mandarin_rendering (Taigi and Hakka captions are Mandarin
 #                       renderings, not verbatim) or verbatim
 #   subtitle_track      the manual (uploader) caption track to use; auto captions never
-#   channel, programme  as published; episode is the programme's episode number
+#   channel, programme  as published; episode is the programme's episode number, or
+#                       the broadcast date where the programme numbers none
 #   genre               news, documentary or talk
 #   publish_date        YouTube upload date
 #   rights_holder       required; rights_note and terms_url when known
 #   exclude             optional spans to drop that no caption marker identifies,
-#                       e.g. an unmarked sung lyric
+#                       e.g. an unmarked sung lyric; reason episode_cap marks the part
+#                       of a long episode outside its 12-minute window (dataset/select.py)
 #   caption_timing      optional {offset_ms, drift_ms_per_min}: where the track's times
 #                       fall in the audio (speech = caption + offset + drift per minute).
 #                       Copy it from `python -m dataset.timing`; see dataset/README.md

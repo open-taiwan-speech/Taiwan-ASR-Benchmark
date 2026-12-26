@@ -1,0 +1,75 @@
+# Programmes the 0.4.0 draw may take episodes from (dataset/select.py). No rights information here:
+# a new record copies its rights fields from the sources.yaml record named in rights_from.
+#
+#   status     existing: in 0.3.0, keeps its episodes and may get more; new: may be chosen by the draw;
+#              closed: never drawn from (Sustainable Footprints, excluded whole as rewritten captions)
+#   genre      news, documentary or talk, as the registry allows; judged from the programme's own titles
+#   channels   YouTube channel ids whose uploads listing holds the programme
+#   playlists  playlist ids that list the programme's episodes (used instead of the title)
+#   title      regular expression a title must match, where a channel carries several programmes
+#   episode    regular expression whose first group is the episode number; otherwise a date in the
+#              title, otherwise the upload date, names the broadcast
+#   prefix     the manual caption track's language: zh for the Han configs, en for English
+
+en:
+  - {name: Cover to Cover, status: existing, genre: talk, prefix: en, rights_from: wN3ZJPyOJdA,
+     playlists: [PLuWDtoKIa7WIbPXDzsOCyav-lrp1EG8rR]}
+  - {name: The Chain Maker, status: existing, genre: talk, prefix: en, rights_from: iLLkF_TAgPE,
+     channels: [UC1oUAE7Bj5o6zEGm0Hq4BdA], title: "(?i)chain maker"}
+  - {name: T-Flash, status: existing, genre: news, prefix: en, rights_from: KLg6i7_dcK4,
+     channels: [UC1oUAE7Bj5o6zEGm0Hq4BdA], title: "(?i)t-flash", episode: "(?i)t-flash\\s*ep\\.?\\s*(\\d+)"}
+  - {name: Sustainable Footprints, status: closed, genre: talk, prefix: en, rights_from: E_cGvcUsyaI}
+  - {name: Generation Why, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
+     channels: [UComl1gAjeqAAiRR6s3ae73w], title: "(?i)generation why"}
+  - {name: Taiwan Unfiltered, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
+     channels: [UComl1gAjeqAAiRR6s3ae73w], title: "(?i)taiwan unfiltered"}
+  - {name: Between Us, status: new, genre: documentary, prefix: en, rights_from: wN3ZJPyOJdA,
+     channels: [UCVQwt4e11g_U_307IPSWR6Q], title: "(?i)between us"}
+  - {name: TaiwanPlus News, status: new, genre: news, prefix: en, rights_from: wN3ZJPyOJdA,
+     channels: [UCCJBSLNtozkO-NqjpPZujiQ], title: "(?i)taiwanplus news"}
+  - {name: Taiwan Talks, status: new, genre: talk, prefix: en, rights_from: wN3ZJPyOJdA,
+     channels: [UCSyJ1WvirdmrMY8rpnT41LA], episode: "(?i)\\bEP\\s*(\\d+)"}
+  - {name: CONNECTED Money Talks, status: new, genre: talk, prefix: en, rights_from: iLLkF_TAgPE,
+     channels: [UC1oUAE7Bj5o6zEGm0Hq4BdA], title: "(?i)money talks"}
+
+hak-TW:
+  - {name: 客家新聞雜誌, status: existing, genre: news, prefix: zh, rights_from: nn7WZCnIeNg,
+     playlists: [PL96kIIcXJpMuvwmRV7YvsW9dMOyC4xa5d], episode: "第\\s*(\\d+)\\s*集"}
+  - {name: 誰來作客, status: existing, genre: talk, prefix: zh, rights_from: pX48VUVOTD4,
+     playlists: [PLzgAweye8Ud6rvvoxqcQ6Dq7FIWfXOk6i], episode: "(?i)EP\\s*(\\d+)"}
+  - {name: 新聞做麼个, status: new, genre: talk, prefix: zh, rights_from: nn7WZCnIeNg,
+     channels: [UCv-xeIaa6hSw8BuEyCzIg7Q], title: "(?i)新聞做麼个|news what's up", episode: "(?i)EP\\s*(\\d+)"}
+  - {name: 村民大會, status: new, genre: talk, prefix: zh, rights_from: nn7WZCnIeNg,
+     channels: [UCv-xeIaa6hSw8BuEyCzIg7Q], title: "村民大會"}
+  - {name: 客派觀點, status: new, genre: talk, prefix: zh, rights_from: nn7WZCnIeNg,
+     channels: [UCv-xeIaa6hSw8BuEyCzIg7Q], title: "客派觀點"}
+  - {name: 福氣來了, status: new, genre: documentary, prefix: zh, rights_from: nn7WZCnIeNg,
+     channels: [UCyGUGDvCeXapYlu8FYZHFag], title: "(?i)福氣來了|vibrant south", episode: "(?i)(?:EP|Episode)\\s*(\\d+)"}
+
+nan-TW:
+  - {name: 台灣記事簿, status: existing, genre: news, prefix: zh, rights_from: KRKnBpB00UU,
+     channels: [UCXNBqPWxUGRqyNt3nIu7QRg], title: "台灣記事簿", episode: "第\\s*(\\d+)\\s*集"}
+  - {name: 台灣新眼界, status: new, genre: talk, prefix: zh, rights_from: KRKnBpB00UU,
+     channels: [UCmwjiULW4rWbhbsGxlOEVEg], title: "【台灣新眼界】"}
+  - {name: 青春！咱的夢, status: new, genre: talk, prefix: zh, rights_from: KRKnBpB00UU,
+     channels: [UCmXeBW-dp-vp8dX519Iv56Q], title: "青春！咱的夢", episode: "(?i)EP\\.?\\s*(\\d+)"}
+  - {name: 少年！恁的夢, status: new, genre: documentary, prefix: zh, rights_from: KRKnBpB00UU,
+     channels: [UCmXeBW-dp-vp8dX519Iv56Q], title: "少年！恁的夢", episode: "(?i)EP\\.?\\s*(\\d+)"}
+  - {name: 幸福好厝邊, status: new, genre: talk, prefix: zh, rights_from: KRKnBpB00UU,
+     channels: [UCxxF5rU0BSQXMjRB_sca5Cw], title: "(?i)^(【幸福好厝邊】\\s*)?EP\\s*\\d+", episode: "(?i)EP\\s*(\\d+)"}
+  - {name: 半點鐘.講人生, status: new, genre: talk, prefix: zh, rights_from: KRKnBpB00UU,
+     channels: [UCGbstUKZXfhj9truEza1gIg], title: "半點鐘"}
+  - {name: 文化相放伴, status: new, genre: documentary, prefix: zh, rights_from: KRKnBpB00UU,
+     channels: [UCGbstUKZXfhj9truEza1gIg], title: "文化相放伴", episode: "(?i)EP\\s*(\\d+)"}
+  - {name: 新聞看南方, status: new, genre: news, prefix: zh, rights_from: KRKnBpB00UU,
+     channels: [UCGbstUKZXfhj9truEza1gIg], title: "新聞看南方"}
+
+zh-TW:
+  - {name: 我們的島, status: existing, genre: documentary, prefix: zh, rights_from: vA7BJAxuSbc,
+     channels: [UCiNrmbGfxRnzVVqg4a9banQ], title: "我們的島", episode: "第\\s*(\\d+)\\s*集"}
+  - {name: 獨立特派員, status: new, genre: news, prefix: zh, rights_from: vA7BJAxuSbc,
+     channels: [UC0UN_9ETd4_M_ZlkIncA18g]}
+  - {name: 公視P#新聞實驗室, status: new, genre: news, prefix: zh, rights_from: vA7BJAxuSbc,
+     channels: [UCMDcOT4z7GS1SRGG2g7z43g]}
+  - {name: 在地旅行, status: new, genre: documentary, prefix: zh, rights_from: vA7BJAxuSbc,
+     channels: [UC65T6hhHSCBZplxgiTEJSmw]}
