@@ -754,12 +754,15 @@ def _alignment(row: UtteranceScore, reference: str | None = None, output: str | 
     whose two sides are shown in different characters (ref, hyp), "S" substitution (ref, hyp), "D"
     deletion (ref), "I" insertion (hyp). The ops are the scorer's. For Han text the tokens are shown
     as `display_tokens` gives them: the caption's own characters on the reference side, and the
-    output's in Traditional on the hypothesis side, never the folded form the scorer compared.
+    output's in Taiwan Traditional (`taiwan_text`) on the hypothesis side, never the folded form the
+    scorer compared. Han in an English clip's output is shown in Taiwan Traditional too.
     """
     refs = [token.ref for token in row.alignment if token.ref is not None]
     hyps = [token.hyp for token in row.alignment if token.hyp is not None]
     if row.language != "en":
-        refs, hyps = display_tokens(reference, refs), display_tokens(output, hyps, traditional=True)
+        refs, hyps = display_tokens(reference, refs), display_tokens(output, hyps, taiwan=True)
+    elif output:
+        hyps = [taiwan_text(token) if HAN_CHAR.search(token) else token for token in hyps]
     shown_refs, shown_hyps = iter(refs), iter(hyps)
     ops, tokens = [], []
     for token in row.alignment:
@@ -784,11 +787,24 @@ _TO_TRADITIONAL = OpenCC("s2t")
 _TO_SIMPLIFIED = OpenCC("t2s")
 
 
-def display_tokens(original: str | None, tokens: list[str], *, traditional: bool = False) -> list[str]:
+def taiwan_text(text: str | None) -> str | None:
+    """`text` in the characters a reader in Taiwan expects. Text written in Traditional (more Traditional-only
+    than Simplified-only characters) keeps its own characters and has only its Simplified-only ones converted;
+    any other text is converted whole with OpenCC s2tw, in context, so a character both scripts use, such as
+    后 or 里, becomes the one Taiwan writes there."""
+    if not text:
+        return text
+    counts = script_counts(text)
+    if counts.traditional > counts.simplified:
+        return "".join(_TO_TAIWAN.convert(char) if _simplified(char) else char for char in text)
+    return _TO_TAIWAN.convert(text)
+
+
+def display_tokens(original: str | None, tokens: list[str], *, taiwan: bool = False) -> list[str]:
     """Han tokens as scored (folded to Simplified by the normaliser), in the characters a reader in Taiwan
-    expects: each one the scorer took from a character of `original` is shown as that character, and every
-    other one, such as a number the normaliser spelt out, is converted with OpenCC s2tw. With `traditional`,
-    a Simplified character of `original` is converted too. Only glyphs change: one token stays one token,
+    expects: each one the scorer took from a character of `original` is shown as that character, or with
+    `taiwan` as the character in its place in `taiwan_text(original)`, and every other one, such as a number
+    the normaliser spelt out, is converted with OpenCC s2tw. Only glyphs change: one token stays one token,
     and other tokens stay as they are."""
     shown = list(tokens)
     han = [k for k, token in enumerate(tokens) if HAN_CHAR.fullmatch(token)]
@@ -806,17 +822,22 @@ def display_tokens(original: str | None, tokens: list[str], *, traditional: bool
         candidates = (char, _TO_TAIWAN.convert(tokens[k]), _TO_TRADITIONAL.convert(tokens[k]))
         shown[k] = next((c for c in candidates if len(c) == 1 and _fold(c) == tokens[k]), tokens[k])
     if original:
+        # Lined up on the original's own characters, since the normaliser may fold a converted one elsewhere
+        # (么 folds to 幺, but 麼, its Taiwan form, to 么).
         chars = HAN_CHAR.findall(original)
+        display = HAN_CHAR.findall(taiwan_text(original)) if taiwan else chars
+        if len(display) != len(chars):
+            display = [next(iter(HAN_CHAR.findall(taiwan_text(char))), char) for char in chars]
         matcher = SequenceMatcher(None, [_fold(char) for char in chars], list(folded), autojunk=False)
         for tag, a0, a1, b0, b1 in matcher.get_opcodes():
             if tag != "equal" and (tag != "replace" or a1 - a0 != b1 - b0):
                 continue
-            for char, b in zip(chars[a0:a1], range(b0, b1), strict=True):
+            for a, b in zip(range(a0, a1), range(b0, b1), strict=True):
                 # A pair the matcher lines up only by position must still be the same character in another
                 # script: 乾 folds to 干 alone but stays 乾 in 乾隆.
-                same = tag == "equal" or _TO_SIMPLIFIED.convert(char) == _TO_SIMPLIFIED.convert(folded[b])
-                if same and not (traditional and _simplified(char)):
-                    shown[han[b]] = char
+                same = tag == "equal" or _TO_SIMPLIFIED.convert(chars[a]) == _TO_SIMPLIFIED.convert(folded[b])
+                if same:
+                    shown[han[b]] = display[a]
     return shown
 
 

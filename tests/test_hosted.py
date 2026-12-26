@@ -14,6 +14,7 @@ import pytest
 from dataset.registry import parse_registry
 from hosted.__main__ import upload_source, withdrawn_site
 from hosted.build import HEADERS, PLACEHOLDER, build, load_config, sample_clips, withdraw_sources
+from hosted.public import check, fields_of, sides, unlisted
 from twasr.contract import ContractError
 from twasr.report import REGISTRY, read_registry, read_segments
 from twasr.report.findings import render_findings
@@ -93,7 +94,8 @@ def world(tmp_path):
     public.write_text(
         f'project = "q"\nlabel = "test"\ndataset = "{data}"\nruns = ["{runs}"]\nout = "{tmp_path / "pub"}"\n'
         'contact = "owner@example.org"\npublic = true\naudio = false\nresults = "https://results.example.org/"\n'
-        'repository = "https://repo.example.org/"\ndataset_url = "https://data.example.org/"\n',
+        'repository = "https://repo.example.org/"\ndataset_url = "https://data.example.org/"\n'
+        'publisher = "A Publisher"\nsample_per_language = 2\n',
         encoding="utf-8",
     )
     return {
@@ -131,8 +133,15 @@ text = "{clips breeze-asr-26 en only_han} of {clips breeze-asr-26 en} Han; share
 """
 
 
-def built(world, config="config"):
-    return build(world[config], sources_path=world["sources"], review_path=world["review"])
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """The public build reads the results report's card image from its page; tests never reach the network."""
+    monkeypatch.setattr("hosted.public.read_card", lambda url: None)
+
+
+def built(world, config="config", sample=None):
+    sample = world[config].sample_per_language if sample is None else sample
+    return build(world[config], sources_path=world["sources"], review_path=world["review"], sample=sample)
 
 
 def test_the_site_keeps_every_text_out_of_the_page_and_the_index(world):
@@ -306,37 +315,58 @@ def test_a_run_counts_as_claiming_a_language_only_where_it_scored_it(world):
     assert index["findings"][0]["numbers"][1]["value"]["en"] == "4.2% to 8.3%"  # the range of the two zh runs
 
 
-def test_a_public_site_has_no_gate_no_audio_and_says_whose_text_it_shows(world):
+def test_a_public_site_has_no_gate_no_audio_and_holds_only_listed_fields(world):
     report = built(world, "public")
     config = world["public"]
     public = config.out / "public"
     assert report["public"] is True and report["audio"] is False
-    assert not (config.out / "gate").exists() and not (public / "audio").exists()
-    assert not list(public.rglob("*.flac"))
-    page = (public / "index.html").read_text(encoding="utf-8")
-    assert 'data-mode="public"' in page and "Research and evaluation use" in page
+    assert not (config.out / "gate").exists() and not (public / "audio").exists() and not list(public.rglob("*.flac"))
+    assert (public / "hosted.js").read_text() == "'use strict';\n"  # replaces the earlier site's script in Pages' cache
     index = json.loads((public / "data" / "index.json").read_text(encoding="utf-8"))
-    assert index["mode"] == "public" and index["audio"] is False and index["findings"] == []
-    assert index["access"]["links"] == {
-        "results": "https://results.example.org/",
-        "repository": "https://repo.example.org/",
-        "dataset_url": "https://data.example.org/",
-    }
-    assert index["access"]["rights_holders"] == ["Broadcaster (B)"]
-    assert index["access"]["channels"] == {"Broadcaster (B)": ["Channel"]}
+    assert set(index) == {
+        "format", "label", "generated", "normaliser_version", "publisher", "contact", "links", "sample",
+        "languages", "runs", "sources",
+    }  # fmt: skip
+    assert index["publisher"] == "A Publisher" and index["contact"] == "owner@example.org"
+    assert index["links"] == {"results": "https://results.example.org/", "repository": "https://repo.example.org/"}
+    assert set(index["runs"][0]) == {"name", "engine", "experiment", "same_as", "support", "rates"}
+    assert set(next(iter(index["sources"].values()))) == {"url", "channel", "programme", "episode", "published"}
+    for path in sorted(public.rglob("*.json")):
+        name = str(path.relative_to(public))
+        assert not unlisted(json.loads(path.read_text(encoding="utf-8")), fields_of(name)), name
     headers = (public / "_headers").read_text()
     assert "X-Robots-Tag: noindex, nofollow" in headers and "! Access-Control-Allow-Origin" in headers
+    assert "frame-src https://www.youtube-nocookie.com" in headers and "frame-ancestors 'none'" in headers
     assert (public / "robots.txt").read_text() == "User-agent: *\nDisallow: /\n"
-    assert (public / "data" / "text" / ENGLISH / "e0.json").exists()
     icons = Path(__file__).parents[1] / "assets" / "icon"
     assert (public / "icon.svg").read_bytes() == (icons / "icon-navy.svg").read_bytes()
     assert (public / "apple-touch-icon.png").read_bytes() == (icons / "icon-navy-180.png").read_bytes()
-    for name in ("icon.svg", "icon-32.png", "apple-touch-icon.png"):
-        assert f'href="{name}"' in page and (public / name).exists()
-    # each clip plays from the broadcaster's own YouTube video, so the policy lets only that player in a frame
-    assert (
-        "frame-src https://www.youtube-nocookie.com" in headers and "frame-src https://www.youtube-nocookie.com" in page
-    )
+
+
+def test_a_field_off_the_list_is_refused():
+    index = {"format": "x", "runs": [{"name": "a", "notes": "from /mnt/disk"}], "access": {"rights_holders": []}}
+    assert unlisted(index, fields_of("data/index.json")) == [".runs[0].notes: not in FIELDS", ".access: not in FIELDS"]
+    assert unlisted({"id": "c", "a": [{"x": 1}]}, fields_of("data/text/v/c.json")) == [
+        ".a: an object where FIELDS lists a value"
+    ]
+
+
+def test_the_page_head_names_the_site_in_chinese_and_follows_the_index_switch(world, monkeypatch):
+    built(world, "public")
+    public = world["public"].out / "public"
+    page = (public / "index.html").read_text(encoding="utf-8")
+    assert '<html lang="zh-Hant-TW">' in page and "<title>逐句比較" in page
+    assert '<meta property="og:locale" content="zh_TW">' in page and 'name="description"' in page
+    assert '<meta name="robots" content="noindex' in page and "og:image" not in page
+    text = world["tmp"] / "indexed.toml"
+    text.write_text((world["tmp"] / "public.toml").read_text(encoding="utf-8") + "index = true\n", encoding="utf-8")
+    world["indexed"] = load_config(text)
+    monkeypatch.setattr("hosted.public.read_card", lambda url: url + "card-20261226.png")
+    built(world, "indexed")
+    page = (public / "index.html").read_text(encoding="utf-8")
+    assert 'name="robots"' not in page and "X-Robots-Tag" not in (public / "_headers").read_text()
+    assert (public / "robots.txt").read_text() == "User-agent: *\nAllow: /\n"
+    assert '<meta property="og:image" content="https://results.example.org/card-20261226.png">' in page
 
 
 def test_a_public_site_goes_up_without_any_code_that_pages_runs(world):
@@ -364,27 +394,72 @@ def test_a_withdrawn_site_holds_no_data_and_covers_every_path_of_the_site(world)
     assert world["public"].contact in page and "<script" not in page
 
 
-def test_no_file_of_a_public_site_speaks_of_removal_or_ships_gated_code(world):
+# Owner decision of 2026-12-26: no served file of the public site speaks of removal, permission, licence or terms,
+# carries the private or gated report's wording, or names a path, a hash or an access key. The clip text files are
+# the exception: they hold captions and model output.
+UNSAID = re.compile(
+    r"下架|移除|takedown|removal|permission|授權|使用條款|licen[cs]e|access key|勿|local path|sha256|/mnt/|/home/", re.I
+)
+
+
+def test_no_served_file_speaks_of_removal_or_permission_or_ships_gated_code(world):
     built(world, "public")
     public = world["public"].out / "public"
-    words = re.compile(r"下架|takedown|removal|移除", re.I)
     for path in public.rglob("*"):
-        if path.is_file() and path.suffix != ".png":
-            assert not words.search(path.read_text(encoding="utf-8")), path.relative_to(public)
-    hosted = (public / "hosted.js").read_text(encoding="utf-8")
-    assert ".flac" not in hosted and "__signin" not in hosted and "gated-only" not in hosted
-    sources = json.loads((public / "data" / "index.json").read_text(encoding="utf-8"))["sources"]
-    assert sources and not any({"license", "terms_url"} & set(record) for record in sources.values())
+        served = path.name != "_headers"  # Pages reads _headers and serves it to no one
+        if served and path.is_file() and path.suffix != ".png" and "text" not in path.relative_to(public).parts:
+            assert not UNSAID.search(path.read_text(encoding="utf-8")), path.relative_to(public)
+    script = (public / "app.js").read_text(encoding="utf-8")
+    assert "__signin" not in script and ".flac" not in script and "rights" not in script
     node = shutil.which("node")
-    for name in ("app.js", "hosted.js") if node else ():
-        subprocess.run([node, "--check", str(public / name)], check=True)
+    if node:
+        subprocess.run([node, "--check", str(public / "app.js")], check=True)
     built(world)  # the gated site keeps all of it
     gated = world["config"].out / "public"
     assert "rights_contact" in (gated / "app.js").read_text(encoding="utf-8")
-    assert ".flac" in (gated / "hosted.js").read_text(encoding="utf-8")
     assert all(
         "license" in record for record in json.loads((gated / "data" / "index.json").read_text())["sources"].values()
     )
+
+
+def test_the_build_check_refuses_forbidden_wording_a_clip_outside_the_sample_and_wrong_marks(world):
+    built(world, "public")
+    public = world["public"].out / "public"
+    files = {str(path.relative_to(public)): path.read_bytes() for path in public.rglob("*") if path.is_file()}
+    clips = json.loads(files["data/clips.json"])
+    assert check(files, {"z5"} - set(clips["clips"]["id"]) or {"nothere"}) == []
+    shown = clips["clips"]["id"][0]
+    script = files["app.js"].decode() + "\nconst X = '請勿轉傳';"
+    counts = json.loads(files["data/clips.json"])
+    counts["runs"][0]["s"][0] += 1
+    problems = check({**files, "app.js": script.encode(), "data/clips.json": json.dumps(counts).encode()}, {shown})
+    assert "app.js: says '勿'" in problems
+    assert f"clip {shown} is outside the sample but named in the site" in problems
+    assert any(problem.startswith(f"{shown} run 0: ") and "S marks" in problem for problem in problems)
+
+
+def test_a_simplified_output_is_shown_in_taiwan_traditional_and_its_raw_text_as_written(world):
+    simplified = "然后他们在里面"
+    for n in range(6):
+        write_run(world["tmp"] / "runs" / f"s{n}", "qwen3-asr-1-7b", {**{f"z{k}": ZH for k in range(6)}, "e0": EN})
+    shutil.rmtree(world["tmp"] / "runs" / "s1")
+    for n in range(2, 6):
+        shutil.rmtree(world["tmp"] / "runs" / f"s{n}")
+    run = world["tmp"] / "runs" / "s0"
+    write_run(run.with_name("s9"), "qwen3-asr-1-7b", {**{f"z{k}": simplified for k in range(6)}, "e0": EN, "e1": EN})
+    shutil.rmtree(run)
+    built(world, "public")
+    public = world["public"].out / "public"
+    clips = json.loads((public / "data" / "clips.json").read_text(encoding="utf-8"))
+    names = [run["name"] for run in json.loads((public / "data" / "index.json").read_text())["runs"]]
+    k = clips["clips"]["language"].index("zh-TW")
+    text = json.loads(
+        (public / "data" / "text" / clips["clips"]["block"][k] / f"{clips['clips']['id'][k]}.json").read_text()
+    )
+    r = names.index("qwen3-asr-1-7b")
+    assert text["raw"][r] == simplified and clips["runs"][r]["simplified"][k] == 1
+    hyps = [token for token in sides(text["a"][r])[2] if token]
+    assert "".join(hyps) == "然後他們在裡面"
 
 
 def test_a_public_site_needs_its_links(world):
@@ -398,13 +473,16 @@ def test_a_public_site_needs_its_links(world):
         load_config(text)
 
 
-def test_no_served_file_names_a_path_on_this_machine(world):
+def test_no_served_file_names_a_path_on_this_machine_and_run_notes_stay_out(world):
     run = world["tmp"] / "runs" / "a" / "run.json"
     info = json.loads(run.read_text(encoding="utf-8"))
     run.write_text(json.dumps({**info, "notes": "merged from /mnt/disk/runs/a, see notes"}), encoding="utf-8")
     built(world, "public")
     index = (world["public"].out / "public" / "data" / "index.json").read_text(encoding="utf-8")
-    assert "/mnt/disk" not in index and "merged from [local path], see notes" in index
+    assert "/mnt/disk" not in index and "merged from" not in index
+    built(world)
+    gated = (world["config"].out / "public" / "data" / "index.json").read_text(encoding="utf-8")
+    assert "merged from [local path], see notes" in gated
     (world["tmp"] / "runs" / "b" / "predictions.jsonl").write_text(
         "".join(json.dumps({"id": i, "text": f"saved in {world['data']}"}) + "\n" for i in ["e0", "e1"]),
         encoding="utf-8",
@@ -457,9 +535,12 @@ def test_a_sample_never_looks_at_how_a_model_did():
 
 
 def test_a_sampled_site_holds_the_text_of_the_sample_only_and_the_scores_of_every_clip(world):
-    full = built(world, "public")
-    scores = json.loads((world["public"].out / "public" / "data" / "index.json").read_text(encoding="utf-8"))["runs"]
-    report = build(world["public"], sources_path=world["sources"], review_path=world["review"], sample=2)
+    full = built(world)
+    rates = {
+        run["name"]: {row["language"]: row["error_rate"] for row in run["languages"]}
+        for run in json.loads((world["config"].out / "public" / "data" / "index.json").read_text())["runs"]
+    }
+    report = built(world, "public")
     public = world["public"].out / "public"
     counts = json.loads((public / "data" / "clips.json").read_text(encoding="utf-8"))
     index = json.loads((public / "data" / "index.json").read_text(encoding="utf-8"))
@@ -468,39 +549,6 @@ def test_a_sampled_site_holds_the_text_of_the_sample_only_and_the_scores_of_ever
     assert all(len(run["s"]) == 3 for run in counts["runs"])
     texts = sorted(path.stem for path in (public / "data" / "text").rglob("*.json"))
     assert texts == sorted(counts["clips"]["id"])
-    assert index["sample"]["per_language"] == 2 and index["runs"] == scores  # scores count every clip
-
-
-# What a public page may say about rights: the source credit, that programme content belongs to the
-# broadcasters, research and evaluation use, and a contact. Nothing about removal or permission.
-PUBLIC_WORDS = ("strip_public", "notice", "notice_clip", "public_rights", "public_rights_text", "public_contact")
-PUBLIC_WORDS += ("public_footer", "yt_note", "yt_play", "sample_note", "sources_link")
-FORBIDDEN = (
-    "下架",
-    "移除",
-    "撤",
-    "授權",
-    "授予",
-    "主張",
-    "許可",
-    "申請",
-    "takedown",
-    "remov",
-    "permission",
-    "grant",
-    "claim",
-)
-
-
-def test_public_pages_say_nothing_about_removal_or_permission(world):
-    script = (Path(__file__).parents[1] / "src" / "twasr" / "report" / "report.js").read_text(encoding="utf-8")
-    shown = []
-    for key in PUBLIC_WORDS:
-        found = re.findall(rf"^    {key}: (\[.*?\]|'.*?'),?$", script, re.M | re.S)
-        assert len(found) == 2, key  # one in Chinese, one in English
-        shown += found
-    built(world, "public")
-    shown.append((world["public"].out / "public" / "index.html").read_text(encoding="utf-8"))
-    for text in shown:
-        assert not [word for word in FORBIDDEN if word in text.lower()], text
-    assert all("2026-12-26" not in text for text in shown)
+    assert {run["name"]: run["rates"] for run in index["runs"]} == rates  # scores count every clip
+    with pytest.raises(ContractError, match="a public site shows a sample"):
+        build(world["public"], sources_path=world["sources"], review_path=world["review"], sample=None)

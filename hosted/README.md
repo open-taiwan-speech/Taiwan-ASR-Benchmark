@@ -4,7 +4,7 @@ The full report shows every clip of the benchmark: the audio, the reference capt
 
 It holds the broadcasters' audio and captions and the models' near-verbatim transcripts. So the site is built from files on disk into a folder outside the repository and uploaded straight to Cloudflare Pages. None of it enters git (`AGENTS.md`). Only the owner can open it (D11 in `docs/plan.md`).
 
-The same code builds the public results viewer, a second site with no gate and no audio. See [Public results viewer](#public-results-viewer).
+The same build also makes the public results viewer, a second site with no gate and no audio and a viewer of its own. See [Public results viewer](#public-results-viewer).
 
 ## Commands
 
@@ -20,7 +20,7 @@ Run from the repository root. `--config` defaults to `hosted/preview.toml`.
 | `uv run python -m hosted takedown VIDEO_ID ...` | Marks the videos' records `withdrawn` with today's date in `dataset/sources.yaml` and bumps its version, then rebuilds and redeploys without them, and checks by request that no hostname serves a file of theirs. Then follow the rest of the takedown procedure in `dataset/README.md`. Until the runs are redone on the new dataset version, the aggregate scores still count the removed clips. |
 | `uv run python -m hosted withdraw` | Replaces the whole site with a page that has no content and deletes every other deployment. `publish` brings it back. |
 
-`deploy`, `publish`, `takedown` and `withdraw` take `--branch NAME` to work on a preview branch (`NAME.<project>.pages.dev`) instead of production, for drills. `build` and `publish` take `--sample-per-language N`, which overrides the config's sample; 0 puts every clip on the site.
+`deploy`, `publish`, `takedown` and `withdraw` take `--branch NAME` to work on a preview branch (`NAME.<project>.pages.dev`) instead of production, for drills. `build` and `publish` take `--sample-per-language N`, which overrides the config's sample; 0 puts every clip on a gated site. A public site always shows a sample.
 
 Deploying needs `wrangler login` or `CLOUDFLARE_API_TOKEN`. No token or key is written to disk by these commands or printed, except the sign-in link from `deploy` (first time) and `key`.
 
@@ -103,17 +103,27 @@ By owner decision of 2026-12-26 the clip view is public, at `twasr-results.pages
 uv run python -m hosted publish --config hosted/public.toml
 ```
 
-**What is public.** For a random sample of 100 scored clips per language: the reference caption, each run's output aligned against it, its per-clip error rate, and its source (programme, broadcaster, date, a YouTube link that starts at the clip). The scores count every clip, but the site names no clip outside the sample. Runs that do not claim a language show their output too, marked "not claimed".
+**What is public.** For a random sample of 100 scored clips per language: the reference caption, each run's output aligned against it, its per-clip error rate, and a source credit (channel, programme, a YouTube link that starts at the clip). The scores count every clip, but the site names no clip outside the sample. Runs that do not list a language show their output too, marked as such.
 
-**What is not.** Audio: a public config with `audio = true` is refused. Each clip plays instead in a YouTube player from `youtube-nocookie.com` that loads only when the reader clicks, with a plain link as fallback, and the page says the sound comes from the broadcaster's own channel. The text of clips outside the sample, the dataset review evidence, the findings, local paths (the build fails if any served file names one) and any token. Run notes have local paths replaced by `[local path]`.
+**What is not.** Audio: a public config with `audio = true` is refused. Each clip plays instead in a YouTube player from `youtube-nocookie.com` that loads only when the reader clicks, with a plain link as fallback. Also not public: the text of clips outside the sample, the dataset review evidence, the findings, run notes, model provenance and contamination, the Overview, Pairs and Error-sources views, local paths and any token.
+
+**The viewer.** `hosted/viewer/` holds the page, script and styles of the public site; `hosted/public.py` writes its data. It is not the report's page: none of the private or gated report's code or wording is in it. `python -m hosted build` fails, and writes nothing, unless every check in `hosted.public.check` passes:
+
+- Every field of `data/index.json`, `data/clips.json` and each `data/text/<video>/<clip>.json` is on the written list, `FIELDS` in `hosted/public.py`. A new field has to be added there on purpose.
+- No served file says anything about removal, permission, licences or terms, and none carries the private or gated report's wording, a path, a hash name, a token or the build account's name. Captions and model outputs (`TEXT_FIELDS`) are exempt, since they are the broadcast's and the model's text.
+- No file names a clip outside the sample.
+- For all clips times all runs, the S, D and I marks the page draws equal the scorer's counts, and the caption words shown equal the caption's length.
+- On the output side of every comparison, no character is Simplified-only by the project's script tables (`twasr/normalize/script_chars.json`), and an output not written in Traditional shows only characters from its own OpenCC s2tw conversion. The raw output is shown as the model wrote it, with a chip when it is in Simplified.
+
+Config keys of a public site, beside those above: `publisher` (the name the page shows), `index` (default false: `noindex` in the page, the headers and `robots.txt`; true lets search engines in), and `results`, the results report's address. "Back to results report" goes there, and the build reads the report page's `og:image` to use as the viewer's link-preview image. If the report is not published yet, the viewer has no preview image until the next build.
 
 **The sample.** `sample_per_language = 100` in the config. Each language's 100 clips are spread over its episodes in proportion to their scored clips, at least one per episode, by largest remainder. Within an episode the clips come in the order of `sha256("twasr-public-sample-1:<clip id>")`. Nothing about any run is read, so no result can shape the sample, and the same dataset always gives the same 400 clips. The seed is `SEED` in `hosted/build.py`. The page says the clips are a sample and that the scores count every clip.
 
-**Pages.** `index.json` (scores, about 100 KB gzipped) loads first. The clip list, `clips.json`, follows, and each clip's text is a file of its own, `data/text/<video>/<clip>.json`, fetched when the clip opens.
+**Pages.** `data/index.json` and `data/clips.json` (together about 45 KB gzipped) load first. Each clip's text is a file of its own, `data/text/<video>/<clip>.json`, fetched when the clip opens. `hosted.js`, which the earlier public site served, is now a script that does nothing (`RETIRED` in `hosted/public.py`), so Pages' cache stops serving the old one; see "Why removed paths serve `{}`" under [Removing a video or the site](#removing-a-video-or-the-site).
 
-**Deep links.** `#clips/<language>` opens the list filtered to a language, with every model. `#clips/<language>/<model>` also shows and sorts by that model's error rate. `#clips/all/<model>` does the same over every language. `#clip/<clip id>` opens one clip with every model. `#clip/<clip id>/<model>,<model>` opens it with those models first. A model is named as on the page or by its engine. A language is `zh-TW`, `nan-TW`, `hak-TW` or `en`.
+**Deep links.** `#clips/<language>` opens the list filtered to a language. `#clips/<language>/<model>` also shows and sorts by that model's figure. `#clips/all/<model>` does the same over every language. `#clip/<clip id>` opens one clip. `#clip/<clip id>/<model>,<model>` opens it with those models first and the rest behind a button. A model is named as on the page or by its engine, a language as `zh-TW`, `nan-TW`, `hak-TW` or `en`, both in any case. A link that names a clip, model or language the site does not hold shows a message saying so, in Chinese and English.
 
-**Crawling.** `robots.txt` disallows everything and every response carries `X-Robots-Tag: noindex, nofollow, noarchive`. These ask search engines and polite crawlers to stay away. They do not stop anyone who wants to copy the site.
+**Crawling.** While `index` is false, `robots.txt` disallows everything, the page carries a robots meta tag, and every response carries `X-Robots-Tag: noindex, nofollow, noarchive`. These ask search engines and polite crawlers to stay away. They do not stop anyone who wants to copy the site. `verify` checks whichever the config asks for.
 
 **Cost.** The public site has no Functions, no `_worker.js` and no bindings. `deploy` refuses to upload one that does, and checks that the deployment reports `uses_functions: false`. Requests that invoke no Function are static. Cloudflare's docs say static requests are "free and unlimited" on both Free and Paid plans ([Pages Functions pricing](https://developers.cloudflare.com/pages/functions/pricing/#static-asset-requests)). Limits: 20,000 files a deployment and 25 MiB a file on Free ([Pages limits](https://developers.cloudflare.com/pages/platform/limits/)). The sample site is about 410 files and 9 MB. Pages adds `Access-Control-Allow-Origin: *` to static files ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/#headers)); `_headers` detaches it ([Headers](https://developers.cloudflare.com/pages/configuration/headers/)).
 

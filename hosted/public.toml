@@ -37,6 +37,8 @@ runs = [
 ]
 out = "/mnt/HDD1/twasr-hosted/results-0.3.0"
 contact = "miblue119@gmail.com"
-results = "https://redesign.twasr-preview.pages.dev/"  # the public results page; not final
+publisher = "Welly Lan"
+results = "https://taiwan-asr-benchmark.pages.dev/"  # the results report: "back to results report", and its card image
+index = false  # true lets search engines index the viewer; false sends noindex everywhere
 repository = "https://github.com/open-taiwan-speech/Taiwan-ASR-Benchmark"
 dataset_url = "https://huggingface.co/datasets/open-taiwan-speech/taiwan-asr-benchmark"

@@ -344,7 +344,7 @@ def test_the_registry_marks_its_experiments():
 
 def test_aligned_han_text_shows_the_captions_characters_and_traditional_output():
     from twasr.normalize.han import normalize_han, script_counts, tokenize_han
-    from twasr.report import _alignment, display_tokens
+    from twasr.report import _alignment, display_tokens, taiwan_text
     from twasr.score import Utterance, _score_utterance
 
     reference = "臺灣的著作，乾隆年間，2026年有3個人；妳們說頭髮。"
@@ -354,11 +354,18 @@ def test_aligned_han_text_shows_the_captions_characters_and_traditional_output()
     assert "".join(shown) == "臺灣的著作乾隆年間二零二六年有三個人妳們說頭髮"  # the caption's own characters
     assert tokenize_han(normalize_han("".join(shown))) == folded  # folding the display gives back what was scored
     hyp = tokenize_han(normalize_han(output))
-    hyp_shown = display_tokens(output, hyp, traditional=True)
-    assert script_counts("".join(hyp_shown)).simplified == 0 and "".join(hyp_shown).startswith("台灣")
+    hyp_shown = display_tokens(output, hyp, taiwan=True)
+    assert script_counts("".join(hyp_shown)).simplified == 0 and "".join(hyp_shown).startswith("臺灣")
     assert tokenize_han(normalize_han("".join(hyp_shown))) == hyp
     # s2tw writes 链 as 鍊, which folds to 炼; the display keeps a glyph that folds back to what was scored
-    assert [normalize_han(char) for char in display_tokens("链", ["链"], traditional=True)] == ["链"]
+    assert [normalize_han(char) for char in display_tokens("链", ["链"], taiwan=True)] == ["链"]
+    # characters both scripts use are shown as Taiwan writes them when the output is in Simplified, so an
+    # output that says what the caption says shows as plain matches; a Traditional output keeps its own
+    same = _score_utterance(Utterance("s", "zh-TW", "然後他們在裡面", "然后他们在里面", "v", "verbatim"))
+    assert _alignment(same, "然後他們在裡面", "然后他们在里面") == ["=======", list("然後他們在裡面")]
+    assert taiwan_text("皇后在這裡吃面") == "皇后在這裡吃面" and taiwan_text("皇后在这里吃面") == "皇后在這裡吃麵"
+    # the normaliser folds 么 to 幺 and 麼 to 么; the output's 么 is still shown as Taiwan writes it
+    assert display_tokens("冇么", [normalize_han(char) for char in "冇么"], taiwan=True) == ["冇", "麼"]
 
     row = _score_utterance(Utterance("c", "zh-TW", reference, output, "v", "verbatim"))
     ops, tokens = _alignment(row, reference, output)

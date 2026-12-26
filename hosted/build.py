@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from dataset.registry import RegistryError, load_registry, parse_registry
+from hosted import public as viewer
 from twasr.contract import ContractError, read_predictions
 from twasr.drivers.runner import PREDICTIONS, RUN
 from twasr.report import (
@@ -66,6 +67,7 @@ HEADERS = {
 # the data. Fetching it directly still works: this is not access control.
 DETACHED = ("Access-Control-Allow-Origin",)
 ROBOTS = "User-agent: *\nDisallow: /\n"
+ALLOW_ROBOTS = "User-agent: *\nAllow: /\n"  # a public site whose config turns `index` on
 # What the path of a removed file serves. Pages keeps serving a file a later deployment no longer has from
 # the cache of every data center that served it, for up to a week; a file at the path replaces it at once
 # (hosted/README.md, Takedown).
@@ -92,6 +94,8 @@ class Config:
     audio: bool  # serve each clip's audio; when false the page has no player and points to the gated dataset
     links: dict[str, str]  # results, repository, dataset: where the page sends readers
     sample_per_language: int | None  # the text of only this many clips per language; None for every clip
+    publisher: str | None = None  # the name a public site shows as its publisher
+    index: bool = False  # a public site lets search engines index it; off: noindex everywhere and robots.txt says no
 
 
 def load_config(path: Path) -> Config:
@@ -114,11 +118,17 @@ def load_config(path: Path) -> Config:
         audio=raw.get("audio", not raw.get("public", False)),
         links={key: raw[key] for key in LINKS if raw.get(key)},
         sample_per_language=raw.get("sample_per_language"),
+        publisher=raw.get("publisher"),
+        index=raw.get("index", False),
     )
+    if config.index and not config.public:
+        raise ContractError([f"{path}: only a public site can be indexed"])
     if config.public and config.audio:
         raise ContractError([f"{path}: a public site never serves audio (owner decision of 2026-12-26)"])
     if config.public and set(LINKS) - set(config.links):
         raise ContractError([f"{path}: a public site needs {', '.join(LINKS)}"])
+    if config.public and not config.publisher:
+        raise ContractError([f"{path}: a public site needs publisher, the name it shows"])
     if config.out.resolve().is_relative_to(REPO.resolve()):
         raise ContractError(
             [f"{path}: out {config.out} is inside the repository; the site holds audio and transcripts"]
@@ -252,7 +262,6 @@ def read_evidence(path: Path = REVIEW) -> dict[str, tuple[str, str]]:
 
 
 SEED = "twasr-public-sample-1"
-GATED_SOURCE_FIELDS = ("license", "terms_url")
 
 
 def sample_clips(clips: dict[str, list[Any]], per_language: int, seed: str = SEED) -> list[int]:
@@ -332,15 +341,15 @@ def build(
         render_findings(config.findings, runs, texts, models, segments, withheld) if config.findings else ([], [])
     )
     shown = {video: record for video, record in sources.items() if video not in withheld}
-    if config.public:  # licence and terms stay in dataset/sources.yaml, their home; the page credits the source
-        shown = {
-            video: {k: v for k, v in record.items() if k not in GATED_SOURCE_FIELDS} for video, record in shown.items()
-        }
-    channels: dict[str, list[str]] = {}
-    for record in shown.values():
-        channels.setdefault(record["rights_holder"], [])
-        if record["channel"] not in channels[record["rights_holder"]]:
-            channels[record["rights_holder"]].append(record["channel"])
+    extra = None
+    if not config.public:
+        channels: dict[str, list[str]] = {}
+        for record in shown.values():
+            channels.setdefault(record["rights_holder"], [])
+            if record["channel"] not in channels[record["rights_holder"]]:
+                channels[record["rights_holder"]].append(record["channel"])
+        access = {"contact": config.contact, "rights_holders": sorted(channels), "channels": channels}
+        extra = {"sources": shown, "findings": findings, "access": {**access, "links": config.links}}
     payload = build_payload(
         runs,
         segments,
@@ -351,16 +360,7 @@ def build(
         mode="public" if config.public else "hosted",
         evidence=evidence,
         withheld=withheld,
-        extra={
-            "sources": shown,
-            "findings": findings,
-            "access": {
-                "contact": config.contact,
-                "rights_holders": sorted(channels),
-                "channels": channels,
-                "links": config.links,
-            },
-        },
+        extra=extra,
     )
     for run in payload["runs"]:
         if run["notes"]:
@@ -369,6 +369,16 @@ def build(
         total = len(payload["clips"]["id"])
         keep_clips(payload, sample_clips(payload["clips"], sample))
         payload["sample"] = {"per_language": sample, "clips": len(payload["clips"]["id"]), "of": total, "seed": SEED}
+    files = None
+    if config.public:
+        if sample is None:
+            raise ContractError(["a public site shows a sample of clips; set sample_per_language"])
+        experiments = [run["experiment"] for run in payload["runs"]]
+        files = viewer.site_files(payload, shown, config, repeats(runs, texts, experiments))
+        outside = set(segments) - set(payload["clips"]["id"])
+        problems = viewer.check(files, outside, {Path.home().name})
+        if problems:
+            raise ContractError(["the public site fails its checks; nothing was written:", *problems[:20]])
     marker = config.out / "build.json"
     if config.out.exists():
         if not marker.exists():
@@ -376,8 +386,8 @@ def build(
         shutil.rmtree(config.out / "public", ignore_errors=True)
         shutil.rmtree(config.out / "gate", ignore_errors=True)
     public = config.out / "public"
-    written = write_site(payload, segments, public, audio=config.audio)
-    (public / "robots.txt").write_text(ROBOTS, encoding="utf-8")
+    written = write_files(public, files) if files else write_site(payload, segments, public, audio=config.audio)
+    (public / "robots.txt").write_text(ALLOW_ROBOTS if config.index else ROBOTS, encoding="utf-8")
     (public / "404.html").write_text(NOT_FOUND, encoding="utf-8")
     for name, source in ICONS.items():
         shutil.copyfile(ICON / source, public / name)
@@ -390,6 +400,10 @@ def build(
     headers = dict(HEADERS)
     if not config.audio:
         headers["Content-Security-Policy"] += f"; {YOUTUBE_FRAMES}"
+    if config.public:
+        headers["Content-Security-Policy"] = viewer.CSP + "; frame-ancestors 'none'"
+    if config.index:
+        del headers["X-Robots-Tag"]
     rules = "".join(f"  {name}: {value}\n" for name, value in headers.items())
     rules += "".join(f"  ! {name}\n" for name in DETACHED)
     (public / "_headers").write_text(f"/*\n{rules}  Cache-Control: no-cache\n", encoding="utf-8")
@@ -428,6 +442,27 @@ def build(
     }
     marker.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
+
+
+def repeats(runs: list[Run], texts: dict[str, dict[str, str]], experiments: list[bool]) -> dict[str, str]:
+    """For each experiment, the first run that is not one and wrote the same output on every clip of the benchmark,
+    so the page can say the two are the same."""
+    found = {}
+    for run, experiment in zip(runs, experiments, strict=True):
+        output = texts[run.scores.summary["predictions_sha256"]]
+        for other, other_experiment in zip(runs, experiments, strict=True):
+            same = texts[other.scores.summary["predictions_sha256"]] == output
+            if experiment and not other_experiment and same:
+                found[run.name] = other.name
+                break
+    return found
+
+
+def write_files(site: Path, files: dict[str, bytes]) -> dict[str, int]:
+    for name, content in files.items():
+        (site / name).parent.mkdir(parents=True, exist_ok=True)
+        (site / name).write_bytes(content)
+    return {"files": len(files), "bytes": sum(map(len, files.values()))}
 
 
 def local_paths(site: Path, config: Config) -> list[str]:

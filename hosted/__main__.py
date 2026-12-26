@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
                 type=int,
                 metavar="N",
                 help="the text of N clips per language, a seeded random sample stratified over episodes;"
-                " overrides the config's sample_per_language; 0 puts every clip on the site",
+                " overrides the config's sample_per_language; 0 puts every clip on a gated site",
             )
         if name == "takedown":
             command.add_argument("videos", nargs="+", metavar="VIDEO_ID", help="YouTube ids of the source videos")
@@ -337,7 +337,8 @@ def _verify(config: Config, state: dict) -> None:
     host = state["host"]
     clips = json.loads((config.out / "public" / "data" / "clips.json").read_text(encoding="utf-8"))["clips"]
     clip, video = clips["id"][0], clips["block"][0]
-    served = ["/", "/index.html", "/app.js", "/hosted.js", "/data/index.json", "/data/clips.json"]
+    served = ["/", "/index.html", "/app.js", "/data/index.json", "/data/clips.json"]
+    served += [] if state["public"] else ["/hosted.js"]
     served.append(f"/data/text/{video}/{clip}.json")
     audio = [f"/audio/{video}/{clip}.flac"]
     never = ["/audio/", "/data/", "/_headers", "/build.json", "/deployed.json", "/functions/_middleware.js"]
@@ -351,6 +352,7 @@ def _verify(config: Config, state: dict) -> None:
     else:
         expect = {path: {302} if path in ("/", "/index.html") else {401} for path in [*served, *audio, *never]}
     expect["/robots.txt"] = {200}
+    indexed = config.index and not state.get("withdrawn")  # search engines may index it: no noindex anywhere
     names = _hostnames(state)
     stray = f"{PRODUCTION}.{host}"  # a branch alias Pages does not create for production; it must serve nothing
     failures, unserved = [], []
@@ -368,10 +370,11 @@ def _verify(config: Config, state: dict) -> None:
                 continue
             if PLACEHOLDER in statuses and status == 200 and body == PLACEHOLDER:
                 status = PLACEHOLDER
-            if status not in statuses or "noindex" not in headers.get("x-robots-tag", ""):
+            noindex = "noindex" in headers.get("x-robots-tag", "")
+            if status not in statuses or noindex == indexed:
                 failures.append(f"https://{name}{path}: HTTP {status}, X-Robots-Tag {headers.get('x-robots-tag')}")
-            if path == "/robots.txt" and status == 200 and b"Disallow: /" not in body:
-                failures.append(f"https://{name}/robots.txt does not disallow everything")
+            if path == "/robots.txt" and status == 200 and (b"Disallow: /" in body) == indexed:
+                failures.append(f"https://{name}/robots.txt does not say what the config's index asks")
             if state["public"] and "access-control-allow-origin" in headers:
                 failures.append(f"https://{name}{path}: sends Access-Control-Allow-Origin")
     if failures:
@@ -383,7 +386,8 @@ def _verify(config: Config, state: dict) -> None:
         if state["public"]
         else "every page redirected to sign-in, every other path refused"
     )
-    print(f"Checked {', '.join(names)} x {len(expect)} paths with no cookie: {what}; robots.txt; noindex.")
+    indexing = "indexing allowed" if indexed else "noindex"
+    print(f"Checked {', '.join(names)} x {len(expect)} paths with no cookie: {what}; robots.txt; {indexing}.")
     for name in sorted({url.split("/")[2] for url in unserved}):
         print(f"  {name}: no TLS certificate yet, so it serves nothing; run python -m hosted verify again later")
 
