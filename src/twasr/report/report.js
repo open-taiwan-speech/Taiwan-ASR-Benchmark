@@ -1,6 +1,7 @@
 'use strict';
-// twasr report viewer. Data comes only from the inlined block; nothing is fetched. Text from the
-// data is inserted as text nodes, never as HTML.
+// twasr report viewer. A single-file report reads its data from the inlined block and makes no
+// request. A hosted or public page reads it through window.TWASR_HOSTED (hosted.js), which holds every
+// network call: the index first, each clip's counts next, and a clip's text when it is opened. Text from the data is inserted as text nodes or attribute values, never as HTML.
 
 const LANGS = ['zh-TW', 'nan-TW', 'hak-TW', 'en'];
 const PAGE = 50;
@@ -10,8 +11,32 @@ const STR = {
     title: 'Taiwan ASR Benchmark 評測報告',
     strip_private: ['私人報告', '內含參考字幕與模型輸出全文，屬公視、客家電視與 TaiwanPlus 的著作。勿提交到 git、勿上傳、勿分享；要分享請用 twasr report --shareable。'],
     strip_shareable: ['可分享版', '只含分數與圖表：沒有參考字幕或模型輸出文字，沒有片段編號，也沒有音檔連結。'],
+    strip_hosted: ['限定存取的完整報告', '內含節目音檔、參考字幕與模型輸出全文，屬各電視台所有。勿轉傳連結或存取金鑰。'],
+    strip_public: '逐句辨識結果，公開版',
+    notice: [
+      '參考答案是電視台的字幕，沒有經過人工校對。',
+      '台語、客語的參考答案是華語譯寫，不是逐字稿：標成「錯」的字，常常只是另一種正確的說法。',
+      '來源：{0}，每一句附來源影片連結（{2}）。節目內容版權屬各電視台所有。僅供研究與評測使用。聯絡：{1}',
+    ],
+    sources_link: '來源影片清單',
+    notice_clip: '來源：{0}（{1}）。節目內容版權屬各電視台所有。僅供研究與評測使用。聯絡：{2}',
+    source_video: 'YouTube',
+    sample_note: '逐句檢視只放每個語言隨機抽出的 {0} 句，共 {1} 句：依各集句數比例分層、每集至少一句，只從計分的句子抽，固定亂數種子 {2}，與任何模型的表現無關。報告上的分數用全部句子計算，用這些樣本算出的數字會不同。',
+    to_results: '返回結果報告',
+    repository: 'GitHub 原始碼',
+    yt_play: '▶ 在電視台的 YouTube 頻道播放這一句（{0}–{1}）',
+    yt_note: '聲音從電視台自己的 YouTube 頻道播放，本網站不存放音檔。',
+    yt_title: '電視台 YouTube 頻道上的原始影片，從這一句的開頭播到結尾',
+    compare: '比較模型',
+    compare_all: '全部 {0} 個模型',
+    compare_some: '已選 {0} / {1} 個模型',
+    compare_hint: '勾選要並排比較的模型，連結會記住選擇。',
+    compare_clear: '全部顯示',
+    by_rate: '依這句的錯誤率排序',
+    loading_clips: '正在載入逐句資料…',
     generated: '產生於 {0} · twasr {1} · 正規化 {2}',
-    nav: { overview: '總覽', pairs: '成對比較', errors: '錯誤來源', clips: '逐句檢視' },
+    nav: { findings: '發現', overview: '總覽', pairs: '成對比較', errors: '錯誤來源', clips: '逐句檢視', about: '關於資料' },
+    sign_out: '登出',
     theme: { light: '亮', dark: '暗' },
     caveats: [
       ['參考答案未經人工校對', '參考答案是電視台的字幕，沒有人逐句核對過。字幕與語音不一致的地方，會算成模型的錯誤。'],
@@ -55,6 +80,8 @@ const STR = {
     failed: '{0} 句失敗',
     trad: '繁 {0}',
     support: { supported: '支援', experimental: '實驗性', unsupported: '未宣稱支援', none: '未登記' },
+    experiment: '實驗',
+    experiment_note: '實驗執行：參考執行的變體，不是參考作法。',
     contam: { high: '高', possible: '可能', low: '低', clean: '無', unknown: '不明' },
     reftype: { verbatim: '逐字稿', mandarin_rendering: '華語轉寫' },
     rendering_note: '華語轉寫：分數不是單純的轉寫正確率。',
@@ -100,7 +127,7 @@ const STR = {
     runaway_ins: '占全部插入錯誤',
     view: '檢視',
     clips: '逐句檢視',
-    clips_lede: '小方格依序是每個模型在該句的錯誤率（顏色越深越高，框線是選定的模型）。分歧 = 最高減最低，最低 = 表現最好的模型，兩者都不計未宣稱支援該語言的模型。點一列看對齊結果與音檔，按 j / k 換句。',
+    clips_lede: '小方格依序是每個模型在該句的錯誤率（顏色越深越高，框線是選定的模型）。分歧 = 最高減最低，最低 = 表現最好的模型，兩者都不計未宣稱支援該語言的模型。點一列看參考字幕與各模型的對齊結果，按 j / k 換句。',
     f: { language: '語言', episode: '集', flag: '資料集標記', run: '模型', min: '錯誤率至少', preset: '檢視', all: '全部', none: '無標記', any: '有標記', reset: '重設' },
     presets: { all: '全部', disagree: '模型分歧最大', allwrong: '所有模型都錯（皆 ≥ 50%）', runaway: '失控輸出' },
     matching: '{0} 句符合',
@@ -119,6 +146,8 @@ const STR = {
     others: '其他模型',
     output: '計分用的模型輸出：正規化後與參考對齊。漢字正規化會轉成簡體、去掉標點並統一數字寫法，所以簡繁不影響分數；原始寫法見「原始輸出」。',
     raw: '原始輸出',
+    raw_simplified: '原始輸出為簡體',
+    script_note: '比對時不分繁簡：計分前兩邊都轉成同一種字形，簡體輸出不會被扣分；這裡為了閱讀以繁體顯示。',
     no_raw: '原始輸出未附：產生報告時用 --raw 傳入執行資料夾即可顯示。',
     status_missing: '沒有預測：以空白計分', status_failed: '引擎回報錯誤：以空白計分',
     not_in_run: '此執行沒有評這句',
@@ -127,14 +156,98 @@ const STR = {
     unit: { cer: '字', wer: '詞' },
     runaway_badge: '失控輸出',
     no_clips_shareable: '可分享版不含逐句資料。',
+    findings: '發現',
+    findings_lede: '從這份資料讀出的結論。數字是產生網站時從資料填入的，每一項也在當時用資料檢查過；檢查沒通過的會標出來。所有分數的參考答案都是電視台字幕，沒有經過人工校對。',
+    finding_link: '這項發現的連結',
+    finding_numbers: '數字',
+    finding_caveat: '但書',
+    finding_examples: '例子',
+    finding_checks: '產生時的檢查',
+    finding_broken: '這項發現在這份資料上不成立。沒有通過的檢查：',
+    check_ok: '通過', check_failed: '未通過',
+    example_absent: '這個片段不在本報告中',
+    no_finding: '找不到發現「{0}」。',
+    no_clip: '本報告沒有片段「{0}」。',
+    copy_link: '複製連結', copied: '已複製',
+    src: { programme: '節目', episode: '集數', channel: '頻道', broadcaster: '權利人', published: '播出日期' },
+    youtube_at: '在 YouTube 從 {0} 播放',
+    review_head: '資料集標記',
+    review: { auto: '自動檢查標記', manual: '擁有者手動標記', cleared: '擁有者已解除標記，照常計分' },
+    flag_meaning: {
+      markup: '參考字幕裡有沒人說出的東西：字幕時間碼、標籤、HTML 實體、控制字元或私用區字元。',
+      repeated_cue: '這句字幕和前一句一字不差：講者可能真的說了兩次，也可能字幕把同一句話放了兩次。',
+      language_mismatch: '說的不是節目的語言；「聽到的語言」是檢查判斷的語言。',
+      reference_mismatch: '字幕和語音對不上：檢查用的模型幾乎聽不到字幕寫的話，或在逐字字幕的節目裡，兩個模型的輸出都和字幕差很遠。',
+    },
+    spoken: '聽到的語言',
+    evidence: '檢查讀到的數字',
+    status_excluded: '不計分', status_scored: '計分',
+    ref_caveat: '參考答案是電視台字幕，沒有經過人工校對。',
+    ref_caveat_rendering: '這是華語轉寫，不是{0}逐字稿：分數衡量的是語音轉成華語文字，標成錯的字常常是另一種正確的說法。',
+    loading_text: '正在載入這一句的參考字幕與模型輸出…',
+    text_error: '無法載入這一句的文字：{0}',
+    retry: '重試',
+    loading_audio: '正在載入音檔…',
+    audio_failed: '無法載入音檔：{0}',
+    in_finding: '引用於發現',
+    about: '關於資料',
+    sources: '來源影片',
+    sources_lede: '每一列是一支來源影片。片段數是本報告裡來自該影片的片段，含被資料集標記、不計分的片段；點片段數可看該集的逐句結果。',
+    col_src: { episode: '集數', published: '播出日期', clips: '片段', video: '影片' },
+    codes: '各模型收到的語言設定',
+    codes_lede: '每格是模型在該語言實際收到的語言代碼（來自模型登記表與 run.json），以及登記表記載的支援程度。',
+    code_none: '未指定，由模型判斷',
+    code_unknown: '不明（自訂轉接器）',
+    dedicated: '專屬模式',
+    dedicated_note: '只有 {0} 在台語或客語收到專屬的語言代碼；其他模型在這兩個語言收到的是華語或英語的代碼。',
+    no_dedicated: '沒有模型在台語或客語收到專屬的語言代碼。',
+    about_caveats: '讀分數之前',
+    flags_head: '資料集標記',
+    flags_lede: '檢查認為可疑的片段留在資料集裡、帶著標記，預設不計分。沒有人逐句聽過這些片段，所以標記可能有錯。',
+    col_flag: { flag: '標記', meaning: '意思', clips: '片段' },
+    // gated-only {
+    rights: '權利與移除',
+    rights_text: '本網站的音檔與字幕屬於 {0}。它們只為評估語音辨識模型而在限定存取下提供，並未公開發布。',
+    rights_contact: '權利人若要移除內容，請寫信到 {0}。移除要求優先於其他所有工作，於 7 天內處理：整個節目會從資料集與本網站移除。',
+    terms: '使用條款',
+    footer: '音檔與字幕屬於 {0}。如需移除，請聯絡 {1}。',
+    // } gated-only
+    public_rights: '來源與版權',
+    public_rights_text: '來源：{0}。節目內容版權屬各電視台所有。僅供研究與評測使用。',
+    public_contact: '聯絡：{0}',
+    public_footer: '節目內容版權屬各電視台所有。僅供研究與評測使用。聯絡：{1}',
     na: '–',
   },
   en: {
     title: 'Taiwan ASR Benchmark report',
     strip_private: ['Private report', 'Holds caption text and model outputs owned by PTS, Hakka TV and TaiwanPlus. Never commit, upload or share it. To share, use --shareable.'],
     strip_shareable: ['Shareable', 'Scores and charts only: no reference or model text, no clip ids and no audio links.'],
+    strip_hosted: ['Access-restricted full report', 'Holds broadcast audio, caption references and model outputs owned by the broadcasters. Do not pass on the link or the access key.'],
+    strip_public: 'Recognition results by clip, public',
+    notice: [
+      'References are broadcaster captions; no person has checked them.',
+      'Taigi and Hakka references are Mandarin renderings, not verbatim transcripts: a character marked wrong is often a different but valid wording.',
+      'Source: {0}; each clip links to its source video ({2}). Programme content © the respective broadcasters. Research and evaluation use. Contact: {1}',
+    ],
+    sources_link: 'list of source videos',
+    notice_clip: 'Source: {0} ({1}). Programme content © the respective broadcasters. Research and evaluation use. Contact: {2}',
+    source_video: 'YouTube',
+    sample_note: 'The clip view holds a random sample of {0} clips per language ({1} in all): stratified over episodes in proportion, at least one per episode, drawn from scored clips only with the fixed seed {2}, and never chosen by how any model did. The scores in this report come from every clip, so numbers computed from the sample will differ.',
+    to_results: 'Back to results report',
+    repository: 'Source on GitHub',
+    yt_play: '▶ Play this clip on the broadcaster\u2019s YouTube channel ({0}–{1})',
+    yt_note: 'The sound plays from the broadcaster\u2019s own YouTube channel; it is not hosted here.',
+    yt_title: 'The original video on the broadcaster\u2019s YouTube channel, from the start of this clip to its end',
+    compare: 'Compare models',
+    compare_all: 'All {0} models',
+    compare_some: '{0} of {1} models',
+    compare_hint: 'Tick the models to compare side by side; the link keeps the choice.',
+    compare_clear: 'Show all',
+    by_rate: 'Sort by error on this clip',
+    loading_clips: 'Loading the clips…',
     generated: 'Generated {0} · twasr {1} · normaliser {2}',
-    nav: { overview: 'Overview', pairs: 'Pairs', errors: 'Error sources', clips: 'Clips' },
+    nav: { findings: 'Findings', overview: 'Overview', pairs: 'Pairs', errors: 'Error sources', clips: 'Clips', about: 'About this data' },
+    sign_out: 'Sign out',
     theme: { light: 'Light', dark: 'Dark' },
     caveats: [
       ['References are unchecked captions', 'The references are broadcaster captions that no person has checked. Where a caption departs from the speech, the model is charged with the difference.'],
@@ -178,6 +291,8 @@ const STR = {
     failed: '{0} failed',
     trad: 'Trad. {0}',
     support: { supported: 'supported', experimental: 'experimental', unsupported: 'not claimed', none: 'not in registry' },
+    experiment: 'experiment',
+    experiment_note: 'An experiment: a variant of a reference run, not the reference recipe.',
     contam: { high: 'high', possible: 'possible', low: 'low', clean: 'none', unknown: 'unknown' },
     reftype: { verbatim: 'verbatim', mandarin_rendering: 'Mandarin rendering' },
     rendering_note: 'Mandarin rendering: not plain transcription accuracy.',
@@ -223,7 +338,7 @@ const STR = {
     runaway_ins: 'Share of all insertions',
     view: 'View',
     clips: 'Clips',
-    clips_lede: 'The small squares are each model\u2019s error rate on the clip, in run order (darker is higher; the outlined one is the chosen model). Spread is highest minus lowest and Lowest is the best model\u2019s rate, both leaving out models that do not claim the language. Click a row for the alignment and the audio; j and k move between clips.',
+    clips_lede: 'The small squares are each model\u2019s error rate on the clip, in run order (darker is higher; the outlined one is the chosen model). Spread is highest minus lowest and Lowest is the best model\u2019s rate, both leaving out models that do not claim the language. Click a row for the reference and each model\u2019s alignment; j and k move between clips.',
     f: { language: 'Language', episode: 'Episode', flag: 'Dataset flag', run: 'Model', min: 'Error rate at least', preset: 'View', all: 'All', none: 'No flag', any: 'Any flag', reset: 'Reset' },
     presets: { all: 'All', disagree: 'Models disagree most', allwrong: 'Every model wrong (all ≥ 50%)', runaway: 'Runaway output' },
     matching: '{0} clips match',
@@ -242,6 +357,8 @@ const STR = {
     others: 'Other models',
     output: 'Model output as scored: normalised and aligned against the reference. Han normalisation converts to Simplified script, drops punctuation and unifies numbers, so script never changes the score; see Raw output for what the model wrote.',
     raw: 'Raw output',
+    raw_simplified: 'raw output in Simplified',
+    script_note: 'Matching ignores Traditional versus Simplified: both sides are folded to one script before scoring, so Simplified output loses nothing. It is shown here in Traditional for reading.',
     no_raw: 'Raw output not included: pass the run folders with --raw when building the report.',
     status_missing: 'No prediction: scored as empty', status_failed: 'The engine reported an error: scored as empty',
     not_in_run: 'This run did not score this clip',
@@ -250,37 +367,126 @@ const STR = {
     unit: { cer: 'characters', wer: 'words' },
     runaway_badge: 'runaway output',
     no_clips_shareable: 'The shareable report holds no clip data.',
+    findings: 'Findings',
+    findings_lede: 'Conclusions read from this data. Their numbers were filled in from the data when the site was built, and each was checked against it then; a finding whose checks failed is marked. The references behind every score are broadcaster captions that no person has checked.',
+    finding_link: 'Link to this finding',
+    finding_numbers: 'Numbers',
+    finding_caveat: 'Caveat',
+    finding_examples: 'Examples',
+    finding_checks: 'Checks at build time',
+    finding_broken: 'This finding does not hold on this data. Failed checks:',
+    check_ok: 'holds', check_failed: 'fails',
+    example_absent: 'This clip is not in this report',
+    no_finding: 'No finding "{0}".',
+    no_clip: 'No clip "{0}" in this report.',
+    copy_link: 'Copy link', copied: 'Copied',
+    src: { programme: 'Programme', episode: 'Episode', channel: 'Channel', broadcaster: 'Rights holder', published: 'Published' },
+    youtube_at: 'Open on YouTube at {0}',
+    review_head: 'Dataset flag',
+    review: { auto: 'set by an automatic check', manual: 'set by the owner', cleared: 'cleared by the owner, so scored as usual' },
+    flag_meaning: {
+      markup: 'The caption holds text nobody said: caption timing, tags, HTML entities, control or private-use characters.',
+      repeated_cue: 'The caption repeats the one before it word for word: the speaker may have said it twice, or the captions show one utterance twice.',
+      language_mismatch: 'The speech is not in the programme\u2019s language; Language heard is the one the check found.',
+      reference_mismatch: 'The caption does not follow the speech: the check models hear almost none of its words, or, in programmes captioned verbatim, both models\u2019 transcripts are far from it.',
+    },
+    spoken: 'Language heard',
+    evidence: 'What the check measured',
+    status_excluded: 'not scored', status_scored: 'scored',
+    ref_caveat: 'The reference is the broadcaster\u2019s caption; no person has checked it.',
+    ref_caveat_rendering: 'It is a Mandarin rendering, not a {0} transcript: the score measures speech to Mandarin text, and a character marked wrong is often a different but valid wording.',
+    loading_text: 'Loading this clip\u2019s caption and model outputs…',
+    text_error: 'Could not load this clip\u2019s text: {0}',
+    retry: 'Retry',
+    loading_audio: 'Loading audio…',
+    audio_failed: 'Could not load the audio: {0}',
+    in_finding: 'Cited in finding',
+    about: 'About this data',
+    sources: 'Source videos',
+    sources_lede: 'One row per source video. Clips counts this report\u2019s clips from the video, flagged ones that are not scored included; click a count to see that episode clip by clip.',
+    col_src: { episode: 'Episode', published: 'Published', clips: 'Clips', video: 'Video' },
+    codes: 'Language setting each model received',
+    codes_lede: 'Each cell is the language code the model actually received for that language, from the model registry and run.json, with the support the registry records.',
+    code_none: 'none given: the model detects it',
+    code_unknown: 'unknown (custom adapter)',
+    dedicated: 'dedicated mode',
+    dedicated_note: 'Only {0} received a dedicated code for Taigi or Hakka; every other model got its Mandarin or English code for those languages.',
+    no_dedicated: 'No model received a dedicated code for Taigi or Hakka.',
+    about_caveats: 'Before reading a score',
+    flags_head: 'Dataset flags',
+    flags_lede: 'A segment the checks find doubtful stays in the dataset with its flag and is left out of scoring by default. Nobody listens to the clips, so a flag can be wrong.',
+    col_flag: { flag: 'Flag', meaning: 'Meaning', clips: 'Clips' },
+    // gated-only {
+    rights: 'Rights and removal',
+    rights_text: 'The audio and captions on this site belong to {0}. They are shown here, behind access control, only to evaluate speech recognition models, and are not published.',
+    rights_contact: 'A rights holder who wants material removed can write to {0}. A removal request comes before all other work and is handled within 7 days: the whole programme is taken out of the dataset and this site.',
+    terms: 'Terms',
+    footer: 'The audio and captions belong to {0}. To have material removed, contact {1}.',
+    // } gated-only
+    public_rights: 'Sources and copyright',
+    public_rights_text: 'Source: {0}. Programme content © the respective broadcasters. Research and evaluation use.',
+    public_contact: 'Contact: {0}',
+    public_footer: 'Programme content © the respective broadcasters. Research and evaluation use. Contact: {1}',
     na: '–',
   },
 };
 const LANG_NAMES = {
-  zh: { 'zh-TW': '華語', 'nan-TW': '台語', 'hak-TW': '客語', en: '英語' },
-  en: { 'zh-TW': 'Taiwan Mandarin', 'nan-TW': 'Taiwanese Hokkien', 'hak-TW': 'Hakka', en: 'English' },
+  zh: { 'zh-TW': '華語', 'nan-TW': '台語', 'hak-TW': '客語', en: '英語', ja: '日語', ko: '韓語', und: '無法判定' },
+  en: { 'zh-TW': 'Taiwan Mandarin', 'nan-TW': 'Taiwanese Hokkien', 'hak-TW': 'Hakka', en: 'English', ja: 'Japanese', ko: 'Korean', und: 'undetermined' },
 };
 
 const state = {
   ui: 'zh',
   theme: 'light',
   view: 'overview',
+  hash: '', // the address the page shows; a hashchange to any other one is a navigation to follow
+  finding: null, // the finding #finding/<id> points at
+  missing: null, // a clip or finding id the address named that this report does not hold
   matrixSort: null,
   pairA: 0,
   pairB: 1,
   group: 0,
   focus: 0,
   clips: null,
+  compare: null, // run indices the clip view shows, from #clip/<id>/<models>; null shows every run
+  byRate: false, // order a clip's model outputs by their error on it
 };
 let D = null;
 
 // ---------- small helpers ----------
 
+function lookup(path) {
+  const value = path.split('.').reduce((node, key) => (node == null ? node : node[key]), STR[state.ui]);
+  return value != null ? value : path.split('.').reduce((node, key) => (node == null ? node : node[key]), STR.zh);
+}
 function t(path, ...args) {
-  let value = path.split('.').reduce((node, key) => (node == null ? node : node[key]), STR[state.ui]);
-  if (value == null) value = path.split('.').reduce((node, key) => (node == null ? node : node[key]), STR.zh);
+  const value = lookup(path);
   if (typeof value !== 'string') return value;
   return value.replace(/\{(\d)\}/g, (_, i) => String(args[Number(i)]));
 }
+// Like t, but each {n} becomes args[n] as given, so an argument can be an element such as a link.
+function tNodes(path, ...args) {
+  return lookup(path)
+    .split(/(\{\d\})/)
+    .map((part) => (/^\{\d\}$/.test(part) ? args[Number(part[1])] : part));
+}
+// A {en, zh} pair from the data, in the reader's language.
+function loc(pair) {
+  return pair == null ? null : pair[state.ui] ?? pair.en ?? pair.zh;
+}
 function langName(code) {
   return LANG_NAMES[state.ui][code] || code;
+}
+// Only https: links from the data become links; anything else stays text.
+function safeUrl(url) {
+  try {
+    return new URL(url).protocol === 'https:' ? url : null;
+  } catch (_) {
+    return null;
+  }
+}
+function outLink(url, ...kids) {
+  return h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, ...kids);
 }
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -386,7 +592,12 @@ function keySwatch(cls) {
 
 // ---------- data ----------
 
+const MODE = document.documentElement.dataset.mode;
+const HOSTED = MODE === 'hosted' || MODE === 'public'; // a site of files fetched on demand
+const PUBLIC = MODE === 'public';
+
 async function loadData() {
+  if (HOSTED) return window.TWASR_HOSTED.index();
   const text = document.getElementById('twasr-data').textContent.trim();
   const binary = atob(text);
   const bytes = new Uint8Array(binary.length);
@@ -403,7 +614,27 @@ function prepare(data) {
   for (const group of data.groups) for (const e of group.episodes) data.episodeInfo.set(e.id, e);
   data.anyPreview = data.runs.some((run) => run.preview);
   data.normaliserOff = data.runs.filter((run) => run.normaliser_version !== data.normaliser_version);
-  if (!data.clips) return data;
+  data.cited = new Map(); // clip id -> the findings that use it as an example
+  for (const finding of data.findings || []) {
+    for (const example of finding.examples) {
+      if (!data.cited.has(example.clip)) data.cited.set(example.clip, []);
+      data.cited.get(example.clip).push({ finding, note: example.note });
+    }
+  }
+  return data.clips ? prepareClips(data) : data;
+}
+
+// A site's index holds no clip; data/clips.json brings each clip's columns and each run's counts.
+function mergeClips(data, file) {
+  if (file.runs.length !== data.runs.length) throw new Error(`data/clips.json has ${file.runs.length} runs, the index ${data.runs.length}`);
+  data.clips = file.clips;
+  data.runs.forEach((run, r) => {
+    run.clips = file.runs[r];
+  });
+  return prepareClips(data);
+}
+
+function prepareClips(data) {
   const c = data.clips;
   const n = c.id.length;
   c.index = new Map(c.id.map((id, i) => [id, i]));
@@ -449,22 +680,120 @@ function prepare(data) {
     c.spread[i] = count > 1 ? hi - lo : null;
   }
   c.hasFlagged = c.flag.some((flag) => flag);
+  // A site leaves out references, alignments and raw outputs; mergeText fills these columns one clip
+  // at a time. `loaded` holds the clips whose text is in.
+  c.loaded = new Set(HOSTED ? [] : c.id);
+  if (HOSTED) {
+    c.reference = new Array(n).fill(null);
+    for (const run of data.runs) run.clips.a = new Array(n).fill(null);
+  }
   return data;
+}
+
+function mergeText(file) {
+  const c = D.clips;
+  if (file.a.length !== D.runs.length || file.raw.length !== D.runs.length) {
+    throw new Error(`the text of ${file.ids.join(', ')} does not match the index: ${file.a.length} runs, not ${D.runs.length}`);
+  }
+  file.ids.forEach((id, k) => {
+    const i = c.index.get(id);
+    if (i == null) return;
+    c.reference[i] = file.reference[k];
+    D.runs.forEach((run, r) => {
+      run.clips.a[i] = file.a[r][k];
+      if (file.raw[r]) (run.clips.raw ||= new Array(c.id.length).fill(null))[i] = file.raw[r][k];
+    });
+    c.loaded.add(id);
+  });
+}
+
+const textJobs = new Map(); // clip id -> the promise of its text, merged into D
+function loadText(i) {
+  const id = D.clips.id[i];
+  if (!textJobs.has(id)) {
+    const job = window.TWASR_HOSTED.text(D.clips.block[i], id).then(mergeText);
+    job.catch(() => textJobs.delete(id)); // a failed load is tried again on the next open
+    textJobs.set(id, job);
+  }
+  return textJobs.get(id);
+}
+
+// A hosted page plays one clip at a time from a blob: URL. Opening another clip aborts the pending
+// download and revokes the previous URL, so stepping through clips never queues downloads.
+const sound = { id: null, url: null, abort: null, error: null };
+function loadSound(i) {
+  const c = D.clips;
+  const id = c.id[i];
+  if (sound.id === id && !sound.error) return; // after a failure, the next draw of the clip tries again
+  if (sound.abort) sound.abort.abort();
+  if (sound.url) URL.revokeObjectURL(sound.url);
+  const abort = new AbortController();
+  Object.assign(sound, { id, url: null, abort, error: null });
+  window.TWASR_HOSTED.audio(c.block[i], id, abort.signal).then(
+    (url) => {
+      if (sound.abort !== abort) return URL.revokeObjectURL(url);
+      Object.assign(sound, { url, abort: null });
+      paintSound();
+    },
+    (error) => {
+      if (sound.abort !== abort) return;
+      Object.assign(sound, { error: error.message || String(error), abort: null });
+      paintSound();
+    },
+  );
+}
+function paintSound(audio = document.getElementById('clipaudio'), status = document.getElementById('audiostate')) {
+  if (!audio || audio.dataset.clip !== sound.id) return;
+  if (sound.url && audio.getAttribute('src') !== sound.url) audio.src = sound.url;
+  status.hidden = Boolean(sound.url);
+  status.className = sound.error ? 'audioerr' : 'small muted';
+  status.textContent = sound.error ? t('audio_failed', sound.error) : t('loading_audio');
 }
 
 // ---------- shell ----------
 
 function renderStrip() {
-  const [bold, rest] = D.mode === 'private' ? t('strip_private') : t('strip_shareable');
-  document.getElementById('strip').replaceChildren(h('b', null, bold), rest);
+  const strip = document.getElementById('strip');
+  if (PUBLIC) {
+    const sources = h('a', { href: '#about' }, t('sources_link'));
+    const sample = D.sample ? h('li', null, t('sample_note', D.sample.per_language, D.sample.clips, D.sample.seed)) : null;
+    strip.replaceChildren(h('b', null, t('strip_public')), h('ul', null, t('notice').map((_, k) => h('li', null, tNodes(`notice.${k}`, holders(true), contact(), sources))), sample));
+    return;
+  }
+  const [bold, rest] = t({ private: 'strip_private', hosted: 'strip_hosted' }[D.mode] || 'strip_shareable');
+  strip.replaceChildren(h('b', null, bold), rest);
+}
+
+// Where a public page sends readers: the results page and the repository, from the build's config.
+function siteLinks() {
+  const links = (D.access && D.access.links) || {};
+  return [
+    safeUrl(links.results) ? h('a', { class: 'btn', href: links.results, rel: 'noopener' }, t('to_results')) : null,
+    safeUrl(links.repository) ? h('a', { class: 'btn', href: links.repository, rel: 'noopener' }, t('repository')) : null,
+  ];
+}
+
+// Views exist only for the data the page holds: findings, clips and sources are not in every report.
+function views() {
+  return [
+    D.findings && D.findings.length ? 'findings' : null,
+    'overview',
+    'pairs',
+    'errors',
+    D.clips || clipsComing() ? 'clips' : null,
+    D.sources ? 'about' : null,
+  ].filter(Boolean);
+}
+// A site's clips arrive after the first view is drawn; until then the clips view says so.
+function clipsComing() {
+  return HOSTED && !D.clips;
 }
 
 function render() {
   document.documentElement.lang = state.ui === 'zh' ? 'zh-Hant-TW' : 'en';
   document.documentElement.dataset.theme = state.theme;
   renderStrip();
-  const views = D.clips ? ['overview', 'pairs', 'errors', 'clips'] : ['overview', 'pairs', 'errors'];
-  if (!views.includes(state.view)) state.view = 'overview';
+  if (!views().includes(state.view)) state.view = views()[0];
   const label = [D.label, D.anyPreview && !D.label ? t('preview') : null].filter(Boolean);
   const header = h(
     'header',
@@ -500,12 +829,14 @@ function render() {
           ),
         ),
       ),
+      HOSTED && !PUBLIC ? h('a', { class: 'btn', href: window.TWASR_HOSTED.signOut }, t('sign_out')) : null,
     ),
+    PUBLIC ? h('div', { class: 'links' }, siteLinks()) : null,
   );
   const nav = h(
     'nav',
     { class: 'views', 'aria-label': 'Views' },
-    views.map((view) =>
+    views().map((view) =>
       h(
         'button',
         { 'aria-current': state.view === view ? 'page' : null, onclick: () => go(view) },
@@ -514,8 +845,27 @@ function render() {
     ),
   );
   const main = h('main', { id: 'main' });
-  ({ overview: renderOverview, pairs: renderPairs, errors: renderErrors, clips: renderClips })[state.view](main);
-  document.getElementById('app').replaceChildren(h('div', { class: 'shell' }, header, nav, main));
+  ({ findings: renderFindings, overview: renderOverview, pairs: renderPairs, errors: renderErrors, clips: renderClips, about: renderAbout })[state.view](main);
+  document.getElementById('app').replaceChildren(h('div', { class: 'shell' }, header, nav, main, footer()));
+  const active = nav.querySelector('[aria-current]');
+  if (active && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+}
+
+function footer() {
+  if (!D.access) return null;
+  return h('footer', { class: 'site' }, tNodes(PUBLIC ? 'public_footer' : 'footer', holders(), contact()), PUBLIC ? h('div', { class: 'links' }, siteLinks()) : null);
+}
+// The rights holders as dataset/sources.yaml names them, each with its channels when `channels` is set.
+function holders(channels = false) {
+  const list = D.access.rights_holders.map((holder) => {
+    const own = channels && D.access.channels ? D.access.channels[holder] : null;
+    if (!own || !own.length) return holder;
+    return state.ui === 'zh' ? `${holder}（頻道：${own.join('、')}）` : `${holder} (channels: ${own.join(', ')})`;
+  });
+  return list.join(state.ui === 'zh' ? '、' : '; ');
+}
+function contact() {
+  return h('a', { href: `mailto:${D.access.contact}` }, D.access.contact);
 }
 
 function update(changes) {
@@ -527,12 +877,192 @@ function update(changes) {
   }
   render();
 }
+
+// ---------- addresses ----------
+// #<view>, #finding/<id> and #clip/<id>. The page's own moves set the address with setHash; a
+// hashchange or popstate to any other address (a link, back and forward, an edited URL) is routed.
+
+function setHash(hash, replace = false) {
+  state.hash = hash;
+  if (location.hash === hash) return;
+  history[replace ? 'replaceState' : 'pushState'](null, '', hash);
+}
+function clipHash(i) {
+  const chosen = state.compare && state.compare.length ? `/${state.compare.map((r) => encodeURIComponent(D.runs[r].name)).join(',')}` : '';
+  return `#clip/${encodeURIComponent(D.clips.id[i])}${chosen}`;
+}
+// A run named in an address: its name on the page, or its engine.
+function runIndex(name) {
+  const i = D.runs.findIndex((run) => run.name === name);
+  return i >= 0 ? i : D.runs.findIndex((run) => run.engine === name);
+}
+function viewHash(view) {
+  if (view === 'clips' && state.clips && state.clips.open != null) return clipHash(state.clips.open);
+  return `#${view}`;
+}
+// #clips/<language> opens the clip list filtered to a language; #clips/<language>/<model> also sorts it by
+// that model, and #clips/all/<model> (or #clips//<model>) does so over every language;
+// #clip/<id>/<model>,<model> opens a clip with only those models' outputs.
+function route() {
+  const [head, ...rest] = location.hash.slice(1).split('/');
+  const name = decodeURIComponent(rest.join('/'));
+  const from = state.view;
+  state.hash = location.hash;
+  state.finding = null;
+  state.missing = null;
+  if (head === 'clip' && clipsComing()) {
+    state.view = 'clips';
+  } else if (head === 'clip' && D.clips) {
+    state.view = 'clips';
+    const id = decodeURIComponent(rest[0] || '');
+    const chosen = rest[1] ? decodeURIComponent(rest[1]).split(',').map(runIndex).filter((r) => r >= 0) : [];
+    state.compare = chosen.length ? [...new Set(chosen)] : null;
+    const i = D.clips.index.get(id);
+    if (i == null) state.missing = id;
+    else showClip(i, from !== 'clips');
+  } else if (head === 'clips' && rest.length) {
+    state.view = 'clips';
+    state.clips = null;
+    const language = decodeURIComponent(rest[0]);
+    const run = rest[1] ? runIndex(decodeURIComponent(rest[1])) : -1;
+    Object.assign(clipState(), { language: LANGS.includes(language) ? language : '' }, run >= 0 ? { run, sort: `r${run}`, dir: -1 } : null);
+  } else if (head === 'finding' && views().includes('findings')) {
+    state.view = 'findings';
+    if (D.findings.some((finding) => finding.id === name)) state.finding = name;
+    else state.missing = name;
+  } else {
+    state.view = views().includes(head) ? head : views()[0];
+    if (state.view === 'clips') clipState().open = null;
+  }
+}
+function onAddress() {
+  if (location.hash === state.hash) return;
+  route();
+  render();
+  arrive();
+}
+// Brings what the address names into view once it is drawn.
+function arrive() {
+  const target = state.finding ? document.getElementById(`finding/${state.finding}`) : null;
+  if (target) target.scrollIntoView({ block: 'start' });
+  else if (state.view === 'clips' && clipState().open != null && window.matchMedia('(max-width: 1180px)').matches)
+    document.getElementById('detail').scrollIntoView({ block: 'start' });
+  else window.scrollTo(0, 0);
+}
+
 function go(view, clipChanges) {
-  state.view = view;
   if (clipChanges) Object.assign(clipState(), clipChanges);
-  if (location.hash !== `#${view}`) history.replaceState(null, '', `#${view}`);
+  state.view = view;
+  state.finding = null;
+  state.missing = null;
+  setHash(viewHash(view));
   render();
   window.scrollTo(0, 0);
+}
+
+// ---------- findings ----------
+
+function renderFindings(main) {
+  main.append(
+    h(
+      'section',
+      { class: 'panel' },
+      h('h2', null, t('findings')),
+      h('p', { class: 'lede' }, t('findings_lede')),
+      state.missing ? h('p', { class: 'notice' }, t('no_finding', state.missing)) : null,
+      h(
+        'ol',
+        { class: 'toc' },
+        D.findings.map((finding) =>
+          h(
+            'li',
+            null,
+            h('a', { href: `#finding/${encodeURIComponent(finding.id)}` }, loc(finding.title)),
+            finding.holds ? null : [' ', h('span', { class: 'chip bad' }, t('check_failed'))],
+          ),
+        ),
+      ),
+    ),
+  );
+  for (const finding of D.findings) main.append(findingPanel(finding));
+}
+
+function findingPanel(finding) {
+  const failed = finding.checks.filter((check) => !check.holds);
+  return h(
+    'section',
+    { class: `panel finding${state.finding === finding.id ? ' target' : ''}`, id: `finding/${finding.id}` },
+    h(
+      'div',
+      { class: 'panel-head' },
+      h('h2', null, loc(finding.title)),
+      h('a', { class: 'permalink', href: `#finding/${encodeURIComponent(finding.id)}`, title: t('finding_link'), 'aria-label': t('finding_link') }, '#'),
+    ),
+    finding.holds
+      ? null
+      : h(
+          'div',
+          { class: 'notice bad', role: 'alert' },
+          h('b', null, t('finding_broken')),
+          h('ul', null, failed.map((check) => h('li', null, h('span', { class: 'mono' }, check.check), ' ', check.detail))),
+        ),
+    h('p', { class: 'finding-text' }, loc(finding.text)),
+    h(
+      'div',
+      { class: 'finding-grid' },
+      finding.numbers.length
+        ? h(
+            'div',
+            null,
+            h('h3', null, t('finding_numbers')),
+            h('table', { class: 'small' }, h('tbody', null, finding.numbers.map((number) => h('tr', null, h('td', null, loc(number.label)), h('td', { class: 'num' }, h('b', null, loc(number.value))))))),
+          )
+        : null,
+      finding.examples.length
+        ? h('div', null, h('h3', null, t('finding_examples')), h('ul', { class: 'examples' }, finding.examples.map(exampleItem)))
+        : null,
+    ),
+    finding.caveat ? h('p', { class: 'note' }, h('b', null, t('finding_caveat')), ' ', loc(finding.caveat)) : null,
+    finding.checks.length
+      ? h(
+          'details',
+          { class: 'checks' },
+          h('summary', null, `${t('finding_checks')} (${finding.checks.length - failed.length} / ${finding.checks.length})`),
+          h(
+            'ul',
+            null,
+            finding.checks.map((check) =>
+              h('li', null, h('span', { class: `chip${check.holds ? '' : ' bad'}` }, t(check.holds ? 'check_ok' : 'check_failed')), ' ', h('span', { class: 'mono' }, check.check), ' ', check.detail),
+            ),
+          ),
+        )
+      : null,
+  );
+}
+
+function exampleItem(example) {
+  const i = D.clips ? D.clips.index.get(example.clip) : undefined;
+  const note = loc(example.note);
+  if (i == null || !example.present) {
+    return h('li', null, h('span', { class: 'mono faint' }, example.clip), ' ', h('span', { class: 'muted' }, t('example_absent')), note ? h('div', { class: 'small muted' }, note) : null);
+  }
+  return h(
+    'li',
+    null,
+    h('a', { href: clipHash(i) }, clipLabel(i)),
+    ' ',
+    h('span', { class: 'chip' }, langName(D.clips.language[i])),
+    note ? h('div', { class: 'small muted' }, note) : null,
+  );
+}
+
+function clipLabel(i) {
+  const c = D.clips;
+  return `${episodeLabel(D.episodeInfo.get(c.block[i]) || sourceInfo(c.block[i]))} · ${clock(c.start[i])}`;
+}
+function sourceInfo(video) {
+  const source = D.sources && D.sources[video];
+  return source ? { programme: source.programme, episode: source.episode, published: source.published } : { programme: video };
 }
 
 // ---------- overview ----------
@@ -1286,11 +1816,199 @@ function runaway(group, runs) {
   );
 }
 
+// ---------- about this data ----------
+
+function renderAbout(main) {
+  main.append(
+    h('h2', { class: 'section-title' }, t('about_caveats')),
+    h(
+      'ul',
+      { class: 'caveats' },
+      t('caveats').map(([head, body]) => h('li', null, h('b', null, head), body.replace('{0}', D.min_ci_blocks))),
+      D.anyPreview ? h('li', null, h('b', null, t('preview')), t('preview_note')) : null,
+    ),
+    sourcesPanel(),
+    codesPanel(),
+    D.clips && D.clips.hasFlagged ? flagsPanel() : null,
+    rightsPanel(),
+  );
+}
+
+function sourcesPanel() {
+  const counts = new Map();
+  if (D.clips) for (const video of D.clips.block) counts.set(video, (counts.get(video) || 0) + 1);
+  const videos = Object.keys(D.sources).sort((a, b) => {
+    const p = D.sources[a];
+    const q = D.sources[b];
+    return LANGS.indexOf(p.language) - LANGS.indexOf(q.language) || (p.programme || '').localeCompare(q.programme || '') || (p.published || '').localeCompare(q.published || '') || a.localeCompare(b);
+  });
+  const sections = [];
+  for (const language of LANGS) {
+    const mine = videos.filter((video) => D.sources[video].language === language);
+    if (!mine.length) continue;
+    const rows = [];
+    for (const programme of [...new Set(mine.map((video) => D.sources[video].programme))]) {
+      const episodes = mine.filter((video) => D.sources[video].programme === programme);
+      const distinct = (key) => [...new Set(episodes.map((video) => D.sources[video][key]).filter(Boolean))].join(' / ');
+      rows.push(
+        h(
+          'tr',
+          { class: 'grouprow' },
+          h('td', { colspan: 4 }, h('b', null, programme), h('div', { class: 'small muted' }, `${t('src.channel')}: ${distinct('channel')} · ${t('src.broadcaster')}: ${distinct('rights_holder')}`)),
+        ),
+      );
+      for (const video of episodes) {
+        const source = D.sources[video];
+        const url = safeUrl(source.url);
+        const n = counts.get(video) || 0;
+        rows.push(
+          h(
+            'tr',
+            null,
+            h('td', null, source.episode ? `#${source.episode}` : t('na')),
+            h('td', { class: 'num' }, source.published || t('na')),
+            h('td', { class: 'num' }, n ? h('button', { class: 'linkish', onclick: () => go('clips', { language, episode: video, flag: '', min: 0, preset: 'all', sort: null, page: 0, open: null }) }, String(n)) : '0'),
+            h('td', null, url ? outLink(url, h('span', { class: 'mono' }, video)) : h('span', { class: 'mono' }, video)),
+          ),
+        );
+      }
+    }
+    const c = t('col_src');
+    sections.push(
+      h('h3', null, `${langName(language)} `, h('span', { class: 'faint' }, `${language} · ${mine.length}`)),
+      h(
+        'div',
+        { class: 'scroll-x' },
+        h('table', { class: 'small sources' }, h('thead', null, h('tr', null, h('th', null, c.episode), h('th', { class: 'num' }, c.published), h('th', { class: 'num' }, c.clips), h('th', null, c.video))), h('tbody', null, rows)),
+      ),
+    );
+  }
+  return h('section', { class: 'panel' }, h('h2', null, t('sources')), h('p', { class: 'lede' }, t('sources_lede')), sections);
+}
+
+function codesPanel() {
+  // A Taigi or Hakka code is dedicated when no run received it for Mandarin or English.
+  const general = new Set(D.runs.flatMap((run) => (run.codes ? [run.codes['zh-TW'], run.codes.en] : [])));
+  const dedicated = (run, language) => {
+    const code = run.codes && run.codes[language];
+    return (language === 'nan-TW' || language === 'hak-TW') && Boolean(code) && !general.has(code);
+  };
+  const special = D.runs.filter((run) => dedicated(run, 'nan-TW') || dedicated(run, 'hak-TW')).map((run) => run.name);
+  const cell = (run, language) => {
+    const code = run.codes ? run.codes[language] : null;
+    const shown = code == null ? h('span', { class: 'faint' }, t('code_unknown')) : code === '' ? h('span', { class: 'muted' }, t('code_none')) : h('b', { class: 'mono' }, code);
+    return h(
+      'td',
+      null,
+      shown,
+      ' ',
+      h('span', { class: 'chips' }, supportChip(run, language, true), dedicated(run, language) ? h('span', { class: 'chip ink' }, t('dedicated')) : null),
+    );
+  };
+  return h(
+    'section',
+    { class: 'panel' },
+    h('h2', null, t('codes')),
+    h('p', { class: 'lede' }, t('codes_lede')),
+    h('p', { class: 'notice' }, special.length ? t('dedicated_note', special.join(', ')) : t('no_dedicated')),
+    h(
+      'div',
+      { class: 'scroll-x' },
+      h(
+        'table',
+        { class: 'codes' },
+        h('thead', null, h('tr', null, h('th', null, t('col.model')), LANGS.map((language) => h('th', null, langName(language), ' ', h('span', { class: 'faint' }, language))))),
+        h('tbody', null, D.runs.map((run) => h('tr', null, h('td', null, h('span', { class: 'runname' }, run.name)), LANGS.map((language) => cell(run, language))))),
+      ),
+    ),
+  );
+}
+
+function flagsPanel() {
+  const counts = new Map();
+  for (const flag of D.clips.flag) if (flag) counts.set(flag, (counts.get(flag) || 0) + 1);
+  const c = t('col_flag');
+  return h(
+    'section',
+    { class: 'panel' },
+    h('h2', null, t('flags_head')),
+    h('p', { class: 'lede' }, t('flags_lede')),
+    h(
+      'div',
+      { class: 'scroll-x' },
+      h(
+        'table',
+        { class: 'small' },
+        h('thead', null, h('tr', null, h('th', null, c.flag), h('th', null, c.meaning), h('th', { class: 'num' }, c.clips))),
+        h(
+          'tbody',
+          null,
+          [...counts].sort((p, q) => q[1] - p[1]).map(([flag, n]) =>
+            h(
+              'tr',
+              null,
+              h('td', null, h('span', { class: 'chip warn' }, t(`flags.${flag}`) || flag), h('div', { class: 'mono faint' }, flag)),
+              h('td', null, t(`flag_meaning.${flag}`) || t('na')),
+              h('td', { class: 'num' }, h('button', { class: 'linkish', onclick: () => go('clips', { language: '', episode: '', flag, min: 0, preset: 'all', sort: null, page: 0, open: null }) }, String(n))),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+// A public page names each source on its clip and in the sources list, and says whose the programmes are;
+// it shows no licence or terms (they stay in dataset/sources.yaml) and none of the gated site's wording.
+function rightsPanel() {
+  if (PUBLIC) {
+    return h(
+      'section',
+      { class: 'panel' },
+      h('h2', null, t('public_rights')),
+      D.access ? h('p', null, tNodes('public_rights_text', holders(true))) : null,
+      D.access ? h('p', null, tNodes('public_contact', contact())) : null,
+    );
+  }
+  const terms = new Map();
+  for (const source of Object.values(D.sources)) {
+    if (source.rights_holder && !terms.has(source.rights_holder)) terms.set(source.rights_holder, source);
+  }
+  return h(
+    'section',
+    { class: 'panel' },
+    h('h2', null, t('rights')),
+    D.access ? h('p', null, tNodes('rights_text', holders(true))) : null,
+    h(
+      'ul',
+      { class: 'plain' },
+      [...terms].map(([holder, source]) => {
+        const url = safeUrl(source.terms_url);
+        return h('li', null, h('b', null, holder), ' · ', source.license || t('na'), url ? [' · ', outLink(url, t('terms'))] : null);
+      }),
+    ),
+    D.access ? h('p', null, tNodes('rights_contact', contact())) : null,
+  );
+}
+
 // ---------- clips ----------
 
 function clipState() {
   if (!state.clips) state.clips = { language: '', episode: '', flag: '', run: 0, min: 0, preset: 'all', sort: null, dir: -1, page: 0, open: null };
   return state.clips;
+}
+
+// Opens clip i from an address. Arriving from another view sets the language filter to the clip's
+// language; filters that would hide the clip are reset. The page is the one that holds it.
+function showClip(i, arriving) {
+  const f = clipState();
+  const language = D.clips.language[i];
+  if ((arriving && f.language !== language) || !filteredClips().includes(i)) {
+    state.clips = null;
+    Object.assign(clipState(), { language, run: f.run });
+  }
+  const list = filteredClips();
+  Object.assign(state.clips, { open: i, page: Math.floor(Math.max(0, list.indexOf(i)) / PAGE) });
 }
 
 function filteredClips() {
@@ -1337,6 +2055,10 @@ function sortValue(key) {
 }
 
 function renderClips(main) {
+  if (!D.clips) {
+    main.append(h('section', { class: 'panel' }, h('h2', null, t('clips')), h('p', { class: 'loadstate', role: 'status' }, t('loading_clips'))));
+    return;
+  }
   const f = clipState();
   const c = D.clips;
   const languages = LANGS.filter((code) => c.language.includes(code));
@@ -1362,7 +2084,7 @@ function renderClips(main) {
     select(t('f.run'), f.run, D.runs.map((run, i) => [i, run.name]), (v) => set({ run: Number(v), sort: f.sort && f.sort.startsWith('r') ? `r${v}` : f.sort })),
     select(t('f.min'), f.min, [0, 0.1, 0.2, 0.3, 0.5, 0.75, 1].map((v) => [v, v ? `${Math.round(v * 100)}%` : t('f.all')]), (v) => set({ min: Number(v) })),
     select(t('f.preset'), f.preset, Object.keys(STR.zh.presets).map((key) => [key, t(`presets.${key}`)]), (v) => set({ preset: v, sort: null })),
-    h('button', { class: 'btn', onclick: () => { state.clips = null; render(); } }, t('f.reset')),
+    h('button', { class: 'btn', onclick: () => { state.clips = null; setHash('#clips', true); render(); } }, t('f.reset')),
   );
   const list = filteredClips();
   const pages = Math.max(1, Math.ceil(list.length / PAGE));
@@ -1407,7 +2129,7 @@ function renderClips(main) {
       h(
         'td',
         null,
-        h('div', null, episodeLabel(D.episodeInfo.get(c.block[i]) || { programme: c.block[i] }), ' ', h('span', { class: 'faint' }, clock(c.start[i]))),
+        h('div', null, episodeLabel(D.episodeInfo.get(c.block[i]) || sourceInfo(c.block[i])), ' ', h('span', { class: 'faint' }, clock(c.start[i]))),
         h('div', { class: 'cid' }, `${c.language[i]} · ${c.id[i]}`),
       ),
       c.hasFlagged ? h('td', null, c.flag[i] ? h('span', { class: 'chip warn', title: c.scored[i] ? t('cleared') : t('excluded') }, t(`flags.${c.flag[i]}`) || c.flag[i]) : null) : null,
@@ -1447,7 +2169,9 @@ function renderClips(main) {
       { class: 'panel' },
       h('div', { class: 'panel-head' }, h('h2', null, t('clips')), h('span', { class: 'muted', id: 'matching' }, t('matching', list.length))),
       h('p', { class: 'lede' }, t('clips_lede')),
-      c.hasFlagged ? null : h('p', { class: 'note' }, t('flagged_off')),
+      D.sample ? h('p', { class: 'notice' }, t('sample_note', D.sample.per_language, D.sample.clips, D.sample.seed)) : null,
+      state.missing ? h('p', { class: 'notice' }, t('no_clip', state.missing)) : null,
+      c.hasFlagged || D.sample ? null : h('p', { class: 'note' }, t('flagged_off')),  // a sample holds scored clips only
       filters,
       h(
         'div',
@@ -1465,8 +2189,12 @@ function clock(seconds) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-function openClip(i) {
+// A click on a clip adds a history entry; stepping with j, k or the buttons replaces it, so Back
+// returns to where the reader came from.
+function openClip(i, replace = false) {
   clipState().open = i;
+  state.missing = null;
+  setHash(clipHash(i), replace);
   render();
   const detail = document.getElementById('detail');
   if (detail && window.matchMedia('(max-width: 1180px)').matches) detail.scrollIntoView({ block: 'start' });
@@ -1480,25 +2208,17 @@ function clipDetail(i, list) {
     if (next == null) return;
     const f = clipState();
     f.page = Math.floor((position + delta) / PAGE);
-    openClip(next);
+    openClip(next, true);
   };
-  const audio = h('audio', { controls: true, preload: 'none', src: c.audio[i] });
-  const audioError = h('p', { class: 'audioerr', hidden: true }, t('audio_error', c.audio[i]));
-  audio.addEventListener('error', () => {
-    audioError.hidden = false;
-  });
-  const lang = textLang(c.language[i]);
-  const info = D.episodeInfo.get(c.block[i]);
-  const blocks = D.runs.map((run) => modelBlock(run, i, lang));
-  const anyRaw = D.runs.some((run) => run.clips.raw);
-  const scoredRef = scoredReference(i);
+  const source = D.sources && D.sources[c.block[i]];
+  const youtube = source && safeUrl(source.url);
   return h(
     'div',
     null,
     h(
       'div',
       { class: 'panel-head' },
-      h('h3', null, info ? episodeLabel(info) : c.block[i], ' ', h('span', { class: 'faint' }, clock(c.start[i]))),
+      h('h3', null, episodeLabel(D.episodeInfo.get(c.block[i]) || sourceInfo(c.block[i])), ' ', h('span', { class: 'faint' }, clock(c.start[i]))),
       h('span', { class: 'grow' }),
       h('button', { class: 'btn', disabled: position <= 0 ? true : null, onclick: () => step(-1), title: 'k' }, t('prev_clip')),
       h('button', { class: 'btn', disabled: position < 0 || position >= list.length - 1 ? true : null, onclick: () => step(1), title: 'j' }, t('next_clip')),
@@ -1511,16 +2231,256 @@ function clipDetail(i, list) {
       c.duration[i] != null ? h('span', { class: 'chip' }, `${c.duration[i].toFixed(1)} ${t('seconds')}`) : null,
       c.flag[i] ? h('span', { class: 'chip warn' }, `${t(`flags.${c.flag[i]}`) || c.flag[i]} · ${c.scored[i] ? t('cleared') : t('excluded')}`) : null,
     ),
-    audio,
-    audioError,
+    clipAudio(i),
+    h(
+      'div',
+      { class: 'actions' },
+      youtube && c.start[i] != null
+        ? h('a', { class: 'btn', href: `${youtube}${youtube.includes('?') ? '&' : '?'}t=${Math.floor(c.start[i])}s`, target: '_blank', rel: 'noopener noreferrer' }, t('youtube_at', clock(c.start[i])))
+        : null,
+      copyLink(i),
+    ),
+    source ? sourceBlock(source) : null,
+    reviewBlock(i),
+    (D.cited.get(c.id[i]) || []).map(({ finding, note }) =>
+      h('p', { class: 'note' }, `${t('in_finding')}: `, h('a', { href: `#finding/${encodeURIComponent(finding.id)}` }, loc(finding.title)), note ? ` · ${loc(note)}` : null),
+    ),
+    h('p', { class: 'note' }, t('ref_caveat'), referenceType(i) === 'mandarin_rendering' ? [state.ui === 'zh' ? '' : ' ', t('ref_caveat_rendering', langName(c.language[i]))] : null),
+    PUBLIC ? h('p', { class: 'note' }, tNodes('notice_clip', source ? [source.programme, source.rights_holder].filter(Boolean).join(state.ui === 'zh' ? '，' : ', ') : holders(), youtube ? outLink(youtube, t('source_video')) : c.block[i], contact())) : null,
+    compareControls(i),
+    clipText(i),
+  );
+}
+
+// Which models' outputs the clip shows, and in what order. The chosen models live in the address.
+function compareControls(i) {
+  if (D.runs.length < 3) return null;
+  const chosen = new Set(state.compare || []);
+  const apply = (next) => {
+    state.compare = next.length ? next : null;
+    setHash(clipHash(i), true);
+    const box = document.getElementById('cliptext');
+    if (box) box.replaceWith(clipText(i));
+    document.getElementById('comparecount').textContent = compareCount();
+  };
+  const boxes = D.runs.map((run, r) =>
+    h(
+      'label',
+      { class: 'pick' },
+      h('input', {
+        type: 'checkbox',
+        checked: chosen.has(r) ? true : null,
+        onchange: (e) => {
+          if (e.target.checked) chosen.add(r);
+          else chosen.delete(r);
+          apply([...chosen].sort((a, b) => a - b));
+        },
+      }),
+      ' ',
+      run.name,
+    ),
+  );
+  return h(
+    'div',
+    { class: 'compare' },
+    h(
+      'details',
+      null,
+      h('summary', null, `${t('compare')} · `, h('span', { id: 'comparecount' }, compareCount())),
+      h('p', { class: 'small muted' }, t('compare_hint')),
+      h('div', { class: 'picks' }, boxes),
+      h('button', { class: 'btn', onclick: () => { chosen.clear(); for (const box of boxes) box.querySelector('input').checked = false; apply([]); } }, t('compare_clear')),
+    ),
+    h(
+      'label',
+      { class: 'small' },
+      h('input', { type: 'checkbox', checked: state.byRate ? true : null, onchange: (e) => { state.byRate = e.target.checked; apply(state.compare || []); } }),
+      ' ',
+      t('by_rate'),
+    ),
+  );
+}
+function compareCount() {
+  return state.compare ? t('compare_some', state.compare.length, D.runs.length) : t('compare_all', D.runs.length);
+}
+// The runs whose outputs a clip shows: the chosen ones or all, the list's model first, or by error.
+function shownRuns(i) {
+  const f = clipState();
+  let order = state.compare ? [...state.compare] : D.runs.map((_, r) => r);
+  if (state.byRate) {
+    const rate = (r) => (D.runs[r].clips.rate[i] == null ? Infinity : D.runs[r].clips.rate[i]);
+    order.sort((a, b) => rate(a) - rate(b) || a - b);
+  } else if (order.includes(f.run)) order = [f.run, ...order.filter((r) => r !== f.run)];
+  return order.map((r) => D.runs[r]);
+}
+
+function clipAudio(i) {
+  const c = D.clips;
+  if (HOSTED && D.audio === false) return youtubeClip(i);
+  if (!HOSTED) {
+    const audio = h('audio', { controls: true, preload: 'none', src: c.audio[i] });
+    const audioError = h('p', { class: 'audioerr', hidden: true }, t('audio_error', c.audio[i]));
+    audio.addEventListener('error', () => {
+      audioError.hidden = false;
+    });
+    return [audio, audioError];
+  }
+  loadSound(i);
+  const audio = h('audio', { controls: true, preload: 'auto', id: 'clipaudio', 'data-clip': c.id[i] });
+  const status = h('p', { id: 'audiostate', role: 'status' });
+  audio.addEventListener('error', () => {
+    if (!audio.getAttribute('src')) return;
+    status.hidden = false;
+    status.className = 'audioerr';
+    status.textContent = t('audio_failed', audio.error ? audio.error.message || audio.error.code : '');
+  });
+  paintSound(audio, status);
+  return [audio, status];
+}
+
+// A site with no audio plays the clip from the broadcaster's own YouTube video, from the clip's start to its
+// end. Nothing is requested from YouTube until the reader clicks; the embed then sends YouTube only this
+// site's origin as the referrer, which its player needs, never the clip's address.
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+function youtubeClip(i) {
+  const c = D.clips;
+  const video = c.block[i];
+  const note = h('p', { class: 'note' }, t('yt_note'));
+  if (!VIDEO_ID.test(video) || c.start[i] == null || c.duration[i] == null) return note;
+  const start = Math.floor(c.start[i]);
+  const end = Math.ceil(c.start[i] + c.duration[i]);
+  const box = h('div', { class: 'ytbox' });
+  const play = h('button', { class: 'btn ytplay', type: 'button' }, t('yt_play', clock(start), clock(end)));
+  play.addEventListener('click', () => {
+    const src = `https://www.youtube-nocookie.com/embed/${video}?start=${start}&end=${end}&autoplay=1&rel=0&playsinline=1`;
+    box.replaceChildren(h('iframe', { class: 'yt', src, title: t('yt_title'), allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' }));
+  });
+  box.append(play);
+  return [box, note];
+}
+
+function copyLink(i) {
+  const link = `${location.href.split('#')[0]}${clipHash(i)}`;
+  const button = h('button', { class: 'btn' }, t('copy_link'));
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      button.textContent = t('copied');
+    } catch (_) {
+      // No clipboard (an old browser, or a page the browser does not trust): show the link to copy by hand.
+      const field = h('input', { type: 'text', readonly: true, value: link, class: 'linkfield', 'aria-label': t('copy_link') });
+      button.replaceWith(field);
+      field.select();
+    }
+  });
+  return button;
+}
+
+function sourceBlock(source) {
+  const item = (label, value) => (value ? h('span', { class: 'kv' }, h('span', null, label), h('span', null, value)) : null);
+  return h(
+    'div',
+    { class: 'source' },
+    item(t('src.programme'), source.programme),
+    item(t('src.episode'), source.episode),
+    item(t('src.published'), source.published),
+    item(t('src.channel'), source.channel),
+    item(t('src.broadcaster'), source.rights_holder),
+  );
+}
+
+function reviewBlock(i) {
+  const c = D.clips;
+  const flag = c.flag[i];
+  if (!flag) return null;
+  const review = c.review[i];
+  const evidence = c.evidence[i] ? c.evidence[i].split(/\s+/).filter(Boolean) : [];
+  return h(
+    'div',
+    { class: 'review' },
+    h(
+      'div',
+      null,
+      h('b', null, `${t('review_head')}: ${t(`flags.${flag}`) || flag}`),
+      ' ',
+      h('span', { class: 'chip' }, c.scored[i] ? t('status_scored') : t('status_excluded')),
+      review ? [' ', h('span', { class: 'muted' }, t(`review.${review}`) || review)] : null,
+    ),
+    t(`flag_meaning.${flag}`) ? h('div', { class: 'small muted' }, t(`flag_meaning.${flag}`)) : null,
+    c.spoken[i] ? h('div', { class: 'small' }, `${t('spoken')}: `, h('b', null, langName(c.spoken[i])), ' ', h('span', { class: 'faint' }, c.spoken[i])) : null,
+    evidence.length
+      ? h(
+          'div',
+          { class: 'small' },
+          `${t('evidence')}: `,
+          h(
+            'span',
+            { class: 'evidence' },
+            evidence.map((pair) => {
+              const [name, ...value] = pair.split('=');
+              return h('span', { class: 'chip mono' }, name, value.length ? h('b', null, value.join('=')) : null);
+            }),
+          ),
+        )
+      : null,
+  );
+}
+
+function referenceType(i) {
+  const c = D.clips;
+  const source = D.sources && D.sources[c.block[i]];
+  if (source && source.reference_type) return source.reference_type;
+  const group = D.groups.find((g) => g.language === c.language[i]);
+  return group ? group.reference_type : null;
+}
+
+// The clip's reference and each model's aligned output. A hosted page loads them per source video,
+// so this shows a loading line until that video's text is in, then fills itself if the clip is still open.
+function clipText(i) {
+  const c = D.clips;
+  const id = c.id[i];
+  const box = h('div', { id: 'cliptext', 'data-clip': id });
+  if (c.loaded.has(id)) {
+    append(box, [clipTextParts(i)]);
+    return box;
+  }
+  box.append(h('p', { class: 'loadstate', role: 'status' }, t('loading_text')));
+  const refill = (kids) => {
+    const current = document.getElementById('cliptext');
+    if (!current || current.dataset.clip !== id) return;
+    current.replaceChildren();
+    append(current, [kids]);
+  };
+  loadText(i).then(
+    () => refill(clipTextParts(i)),
+    (error) =>
+      refill(
+        h(
+          'p',
+          { class: 'audioerr' },
+          t('text_error', error.message || error),
+          ' ',
+          h('button', { class: 'btn', onclick: () => document.getElementById('cliptext').replaceWith(clipText(i)) }, t('retry')),
+        ),
+      ),
+  );
+  return box;
+}
+
+function clipTextParts(i) {
+  const c = D.clips;
+  const lang = textLang(c.language[i]);
+  const scoredRef = scoredReference(i);
+  return [
     h('div', { class: 'small muted' }, t('reference')),
     h('p', { class: 'reftext', lang }, c.reference[i]),
     scoredRef ? [h('div', { class: 'small muted', style: 'margin-top:8px' }, t('scored_ref')), h('p', { class: 'reftext', lang }, scoredRef)] : null,
     h('div', { class: 'legend', style: 'margin-top:12px' }, h('span', null, keySwatch('s'), t('sdi.s')), h('span', null, keySwatch('d'), t('sdi.d')), h('span', null, keySwatch('i'), t('sdi.i'))),
     h('div', { class: 'small muted' }, t('output')),
-    anyRaw ? null : h('p', { class: 'note' }, t('no_raw')),
-    blocks,
-  );
+    D.runs.some((run) => run.clips.raw) ? null : h('p', { class: 'note' }, t('no_raw')),
+    c.language[i] === 'en' ? null : h('p', { class: 'small muted' }, t('script_note')),
+    shownRuns(i).map((run) => modelBlock(run, i, lang)),
+  ];
 }
 
 const LATIN = /[\p{Script=Latin}\p{N}'’]/u;
@@ -1540,7 +2500,7 @@ function scoredReference(i) {
     for (const op of ops) {
       let ref = null;
       if (op === '=' || op === 'D') ref = tokens[k++];
-      else if (op === 'S' || op === '~') {
+      else if (op === 'S' || op === '~' || op === ':') {
         ref = tokens[k++];
         k++;
       } else k++;
@@ -1568,7 +2528,7 @@ function renderAlignment(encoded, lang) {
     let ref = null;
     let hyp = null;
     if (op === '=') ref = hyp = tokens[k++];
-    else if (op === 'S' || op === '~') {
+    else if (op === 'S' || op === '~' || op === ':') {
       ref = tokens[k++];
       hyp = tokens[k++];
     } else if (op === 'D') ref = tokens[k++];
@@ -1576,8 +2536,8 @@ function renderAlignment(encoded, lang) {
     const shown = hyp ?? ref;
     const space = needsSpace(previous, shown) ? ' ' : '';
     previous = shown;
-    if (op === '=') {
-      plain += space + hyp;
+    if (op === '=' || op === ':') {
+      plain += space + hyp; // ':' is a match shown in different characters on the two sides
       continue;
     }
     plain += space;
@@ -1593,7 +2553,14 @@ function renderAlignment(encoded, lang) {
 
 function modelBlock(run, i, lang) {
   const r = run.clips;
-  const head = h('div', { class: 'block-head' }, h('span', { class: 'runname' }, run.name), supportChip(run, D.clips.language[i]));
+  const chosen = D.runs.indexOf(run) === clipState().run;
+  const head = h(
+    'div',
+    { class: `block-head${chosen ? ' on' : ''}` },
+    h('span', { class: 'runname' }, run.name),
+    run.experiment ? h('span', { class: 'chip off', title: t('experiment_note') }, t('experiment')) : null,
+    supportChip(run, D.clips.language[i]),
+  );
   if (r.s[i] == null) return h('div', { class: 'block' }, head, h('p', { class: 'small faint' }, t('not_in_run')));
   const rate = r.rate[i];
   append(head, [
@@ -1603,7 +2570,8 @@ function modelBlock(run, i, lang) {
     r.p[i] === 1 ? h('span', { class: 'chip warn' }, t('status_missing')) : null,
     r.p[i] === 2 ? h('span', { class: 'chip warn' }, t('status_failed')) : null,
   ]);
-  const raw = r.raw && r.raw[i] != null ? h('details', { class: 'raw' }, h('summary', null, t('raw')), h('p', { lang }, r.raw[i])) : null;
+  const simplified = r.simplified && r.simplified[i] ? h('span', { class: 'chip off' }, t('raw_simplified')) : null;
+  const raw = r.raw && r.raw[i] != null ? h('details', { class: 'raw' }, h('summary', null, t('raw'), simplified ? ' ' : null, simplified), h('p', { lang }, r.raw[i])) : null;
   return h('div', { class: 'block' }, head, renderAlignment(r.a[i], lang), raw);
 }
 
@@ -1617,8 +2585,10 @@ document.addEventListener('keydown', (e) => {
   const next = list[e.key === 'j' ? position + 1 : Math.max(0, position - 1)];
   if (next == null) return;
   f.page = Math.floor(list.indexOf(next) / PAGE);
-  openClip(next);
+  openClip(next, true);
 });
+window.addEventListener('hashchange', () => D && onAddress());
+window.addEventListener('popstate', () => D && onAddress());
 
 // ---------- start ----------
 
@@ -1630,15 +2600,34 @@ document.addEventListener('keydown', (e) => {
   } catch (_) {
     state.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
-  const view = location.hash.slice(1);
-  if (['overview', 'pairs', 'errors', 'clips'].includes(view)) state.view = view;
   try {
     D = prepare(await loadData());
   } catch (error) {
-    document.getElementById('app').replaceChildren(h('p', { class: 'fallback' }, `This browser could not read the report data: ${error}. Use a current Chrome, Firefox, Edge or Safari.`));
+    const message = HOSTED
+      ? `Could not load the report data: ${error}. 無法載入報告資料。`
+      : `This browser could not read the report data: ${error}. Use a current Chrome, Firefox, Edge or Safari.`;
+    document.getElementById('app').replaceChildren(h('p', { class: 'fallback' }, message));
     return;
   }
   if (D.runs.length > 1) state.pairB = 1;
+  route();
   render();
+  arrive();
   document.documentElement.dataset.ready = String(Math.round(performance.now()));
+  if (!clipsComing()) return;
+  try {
+    mergeClips(D, await window.TWASR_HOSTED.clips());
+  } catch (error) {
+    document.getElementById('app').append(h('p', { class: 'fallback' }, `Could not load the clips: ${error}. 無法載入逐句資料。`));
+    return;
+  }
+  // Views that link into clips are drawn again; an address that named a clip is followed now, as an
+  // arrival from elsewhere, so the list shows the clip's language.
+  if (['clips', 'errors', 'about', 'findings'].includes(state.view)) {
+    state.view = null;
+    route();
+    render();
+    arrive();
+  }
+  document.documentElement.dataset.clips = String(Math.round(performance.now()));
 })();

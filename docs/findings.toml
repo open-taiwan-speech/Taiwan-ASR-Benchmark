@@ -1,0 +1,207 @@
+# What the comparison shows, written by the maintainers and shown first in the hosted report.
+#
+# Edit this file, not code, to change a finding; `python -m hosted publish` puts it online. Every number
+# is a {fact} that the build computes from the scored runs, so none is typed here and none goes stale
+# silently: when a check below stops holding, the page marks the finding. The fact and check vocabulary
+# is in src/twasr/report/findings.py; hosted/README.md shows how to add a finding.
+#
+# This file is in git, so it must never quote a reference or a model output. Name clips by id only.
+
+[[finding]]
+id = "no-single-leader"
+title.en = "No model leads in all four languages"
+title.zh = "沒有一個模型四個語言都領先"
+text.en = """Whisper large-v3 has the lowest Mandarin CER, {rate whisper-large-v3 zh-TW}, but Breeze-ASR-25 \
+({rate breeze-asr-25 zh-TW}) cannot be told apart from it: the difference of {diff breeze-asr-25 whisper-large-v3 zh-TW} \
+points has a 95% interval of {diff_ci breeze-asr-25 whisper-large-v3 zh-TW}, which includes zero. On English the two \
+are level too ({rate whisper-large-v3 en} and {rate breeze-asr-25 en} WER, interval of the difference \
+{diff_ci breeze-asr-25 whisper-large-v3 en}). On Taigi, BlackBear ({rate blackbear-asr nan-TW}) and Breeze-ASR-26 \
+({rate breeze-asr-26 nan-TW}) are far ahead of the third run, {nth_run nan-TW 3} at {nth nan-TW 3}. On Hakka, \
+BlackBear leads at {rate blackbear-asr hak-TW}; the next run, {nth_run hak-TW 2}, is at {nth hak-TW 2}."""
+text.zh = """Whisper large-v3 的華語 CER 最低，{rate whisper-large-v3 zh-TW}；但 Breeze-ASR-25（{rate breeze-asr-25 zh-TW}）\
+與它分不出高下：差距 {diff breeze-asr-25 whisper-large-v3 zh-TW} 個百分點，95% 區間 \
+{diff_ci breeze-asr-25 whisper-large-v3 zh-TW}，包含零。英語也一樣（WER {rate whisper-large-v3 en} 與 {rate breeze-asr-25 en}，\
+差距的區間 {diff_ci breeze-asr-25 whisper-large-v3 en}）。台語是 BlackBear（{rate blackbear-asr nan-TW}）與 \
+Breeze-ASR-26（{rate breeze-asr-26 nan-TW}）遠遠領先第三名 {nth_run nan-TW 3}（{nth nan-TW 3}）。客語由 BlackBear \
+領先，{rate blackbear-asr hak-TW}；第二名 {nth_run hak-TW 2} 是 {nth hak-TW 2}。"""
+caveat.en = """Taigi and Hakka references are Mandarin renderings, so those columns score speech to Mandarin text, not \
+transcription. The registry marks BlackBear's Hakka mode experimental and its training data as possibly drawn from the \
+benchmark's own domain. Intervals are approximate, and these are preview runs."""
+caveat.zh = """台語、客語的參考答案是華語轉寫，這兩欄衡量的是「語音轉成華語文字」，不是轉寫正確率。登記表把 BlackBear 的客語模式列為實驗性，\
+並註記它的訓練資料可能來自與本基準相同的領域。區間是近似值，這些是預覽執行。"""
+numbers = [
+  { label = { en = "Whisper large-v3, Mandarin CER", zh = "Whisper large-v3 華語 CER" }, value = "rate whisper-large-v3 zh-TW" },
+  { label = { en = "Breeze-ASR-25, Mandarin CER", zh = "Breeze-ASR-25 華語 CER" }, value = "rate breeze-asr-25 zh-TW" },
+  { label = { en = "Difference, 95% interval (points)", zh = "差距 95% 區間（百分點）" }, value = "diff_ci breeze-asr-25 whisper-large-v3 zh-TW" },
+  { label = { en = "BlackBear, Taigi CER", zh = "BlackBear 台語 CER" }, value = "rate blackbear-asr nan-TW" },
+  { label = { en = "Breeze-ASR-26, Taigi CER", zh = "Breeze-ASR-26 台語 CER" }, value = "rate breeze-asr-26 nan-TW" },
+  { label = { en = "BlackBear, Hakka CER", zh = "BlackBear 客語 CER" }, value = "rate blackbear-asr hak-TW" },
+]
+checks = [
+  "level breeze-asr-25 whisper-large-v3 zh-TW",
+  "level breeze-asr-25 whisper-large-v3 en",
+  "lowest blackbear-asr nan-TW",
+  "lowest blackbear-asr hak-TW",
+]
+examples = [
+  { clip = "zyQy2cHhrhw_0081081_0091958", note = { en = "Taigi: BlackBear and Breeze-ASR-26 close to the caption, the Mandarin models far from it", zh = "台語：BlackBear 與 Breeze-ASR-26 接近字幕，華語模型差很遠" } },
+  { clip = "qn6eBu5p8zk_0662294_0682248", note = { en = "Hakka: BlackBear well ahead of every other model", zh = "客語：BlackBear 明顯領先其他模型" } },
+]
+
+[[finding]]
+id = "breeze-26-writes-mandarin-for-english"
+title.en = "Breeze-ASR-26 writes Mandarin, not English, for most English speech"
+title.zh = "Breeze-ASR-26 聽英語，大多寫出中文"
+text.en = """Given English speech and the English language setting, Breeze-ASR-26 wrote Han characters in \
+{clips breeze-asr-26 en han} of {clips breeze-asr-26 en} scored English clips. In {clips breeze-asr-26 en mostly_han} \
+the Han characters outnumber the English words, and {clips breeze-asr-26 en only_han} hold no English at all; only \
+{clips breeze-asr-26 en only_latin} are entirely English. Its sibling Breeze-ASR-25 writes entirely English on \
+{clips breeze-asr-25 en only_latin}. So most of Breeze-ASR-26's {rate breeze-asr-26 en} WER is output in the wrong \
+language, which WER cannot score as a translation. It is not the whole story: on the \
+{clips breeze-asr-26 en only_latin} clips where it wrote only English, its WER is still \
+{rate_on breeze-asr-26 en breeze-asr-26 only_latin}, against {rate_on breeze-asr-25 en breeze-asr-26 only_latin} for \
+Breeze-ASR-25 on the same clips, and {clips breeze-asr-26 en only_latin+short} of those outputs are under 30% of the \
+reference's length."""
+text.zh = """給英語語音並指定英語時，Breeze-ASR-26 在 {clips breeze-asr-26 en} 句計分的英語片段中，有 \
+{clips breeze-asr-26 en han} 句寫出漢字；其中 {clips breeze-asr-26 en mostly_han} 句漢字多於英文字，\
+{clips breeze-asr-26 en only_han} 句完全沒有英文；完全是英文的只有 {clips breeze-asr-26 en only_latin} 句。同系列的 \
+Breeze-ASR-25 有 {clips breeze-asr-25 en only_latin} 句完全是英文。所以 Breeze-ASR-26 的英語 WER \
+{rate breeze-asr-26 en} 大半衡量的是輸出語言錯了，WER 無法把翻譯當成正確答案計分。但這不是全部：在它只寫英文的 \
+{clips breeze-asr-26 en only_latin} 句，WER 仍有 {rate_on breeze-asr-26 en breeze-asr-26 only_latin}，同樣這些句子 \
+Breeze-ASR-25 是 {rate_on breeze-asr-25 en breeze-asr-26 only_latin}；其中 {clips breeze-asr-26 en only_latin+short} 句\
+的輸出不到參考長度的 30%。"""
+caveat.en = """Breeze-ASR-26 does not claim English; the registry marks it unsupported, so this is about what its \
+English score means, not a defect. Whether its Mandarin output is a faithful translation is not measured. "Outnumber" \
+compares Han characters with Latin-script words, the units CER and WER count."""
+caveat.zh = """Breeze-ASR-26 並未宣稱支援英語，登記表標為不支援；這裡說的是它的英語分數代表什麼，不是瑕疵。它寫出的中文是否忠實翻譯，\
+沒有衡量。「漢字多於英文字」是拿漢字數與拉丁字母拼的詞數相比，也就是 CER 與 WER 各自計算的單位。"""
+numbers = [
+  { label = { en = "Scored English clips", zh = "計分的英語片段" }, value = "clips breeze-asr-26 en" },
+  { label = { en = "Breeze-ASR-26 outputs with Han characters", zh = "Breeze-ASR-26 含漢字的輸出" }, value = "clips breeze-asr-26 en han" },
+  { label = { en = "… Han characters outnumber English words", zh = "… 漢字多於英文字" }, value = "clips breeze-asr-26 en mostly_han" },
+  { label = { en = "… no English at all", zh = "… 完全沒有英文" }, value = "clips breeze-asr-26 en only_han" },
+  { label = { en = "Breeze-ASR-26 outputs entirely English", zh = "Breeze-ASR-26 全英文輸出" }, value = "clips breeze-asr-26 en only_latin" },
+  { label = { en = "Breeze-ASR-25 outputs entirely English", zh = "Breeze-ASR-25 全英文輸出" }, value = "clips breeze-asr-25 en only_latin" },
+  { label = { en = "Breeze-ASR-26 English WER", zh = "Breeze-ASR-26 英語 WER" }, value = "rate breeze-asr-26 en" },
+  { label = { en = "… on its English-only outputs", zh = "… 只算全英文輸出的句子" }, value = "rate_on breeze-asr-26 en breeze-asr-26 only_latin" },
+]
+checks = ["above breeze-asr-26 en 50%"]
+examples = [
+  { clip = "tbV6UGvVApQ_0756973_0765790", note = { en = "Clear English speech; Breeze-ASR-26 answers in Chinese characters only", zh = "清楚的英語；Breeze-ASR-26 只寫出漢字" } },
+  { clip = "3W2YrUfMxIY_1090160_1098645", note = { en = "Breeze-ASR-26 writes English but stops early", zh = "Breeze-ASR-26 寫英文但提早停住" } },
+]
+
+[[finding]]
+id = "unsupported-languages-measure-runaway"
+title.en = "On a language a model does not claim, its error rate measures runaway output"
+title.zh = "模型不支援的語言，錯誤率量到的是失控輸出"
+text.en = """Whisper large-v3-turbo does not claim Hakka. Its Hakka CER is {rate whisper-large-v3-turbo hak-TW}, above \
+100% because it writes more than was said: insertions alone add {part whisper-large-v3-turbo hak-TW i} points, its \
+output is {length whisper-large-v3-turbo hak-TW} times as long as the references, and \
+{clips whisper-large-v3-turbo hak-TW runaway} of {clips whisper-large-v3-turbo hak-TW} clips are runaway output. \
+Whisper large-v3, which does not claim Hakka either, inserts {part whisper-large-v3 hak-TW i} points. Ranking models \
+on a language they do not claim ranks how far they run away, not how well they recognise it."""
+text.zh = """Whisper large-v3-turbo 並未宣稱支援客語。它的客語 CER 是 {rate whisper-large-v3-turbo hak-TW}，超過 100%，\
+因為它寫的比說的多：光是插入錯誤就占 {part whisper-large-v3-turbo hak-TW i} 個百分點，輸出長度是參考的 \
+{length whisper-large-v3-turbo hak-TW} 倍，{clips whisper-large-v3-turbo hak-TW} 句中有 \
+{clips whisper-large-v3-turbo hak-TW runaway} 句是失控輸出。同樣不支援客語的 Whisper large-v3，插入錯誤是 \
+{part whisper-large-v3 hak-TW i} 個百分點。在模型不支援的語言上排名，排的是失控的程度，不是辨識能力。"""
+caveat.en = """A rate above 100% is possible because insertions count against the reference's length. Runaway means an \
+output at least twice as long as the reference and 10 tokens longer. Hakka references are Mandarin renderings."""
+caveat.zh = """錯誤率可以超過 100%，因為插入錯誤也除以參考長度。失控輸出指長度至少是參考的兩倍、而且多出 10 個字以上。客語參考答案是華語轉寫。"""
+numbers = [
+  { label = { en = "Whisper large-v3-turbo, Hakka CER", zh = "Whisper large-v3-turbo 客語 CER" }, value = "rate whisper-large-v3-turbo hak-TW" },
+  { label = { en = "… from insertions (points)", zh = "… 其中插入（百分點）" }, value = "part whisper-large-v3-turbo hak-TW i" },
+  { label = { en = "… output length / reference length", zh = "… 輸出長度／參考長度" }, value = "length whisper-large-v3-turbo hak-TW" },
+  { label = { en = "… runaway clips", zh = "… 失控片段" }, value = "clips whisper-large-v3-turbo hak-TW runaway" },
+]
+checks = ["above whisper-large-v3-turbo hak-TW 100%"]
+examples = [
+  { clip = "vGs003-AZZ0_0465327_0473702", note = { en = "Whisper large-v3-turbo loops far past the speech", zh = "Whisper large-v3-turbo 輸出重複、遠超過語音內容" } },
+  { clip = "pX48VUVOTD4_1083983_1103936", note = { en = "Another runaway output on Hakka speech", zh = "另一個客語失控輸出" } },
+]
+
+[[finding]]
+id = "taigi-lead-nearly-matched-by-synthetic-training"
+title.en = "Breeze-ASR-26, trained on synthetic speech, nearly matches BlackBear on Taigi"
+title.zh = "以合成語音訓練的 Breeze-ASR-26，台語幾乎追上 BlackBear"
+text.en = """BlackBear leads Taigi at {rate blackbear-asr nan-TW}. Breeze-ASR-26 follows at {rate breeze-asr-26 nan-TW}, \
+{diff breeze-asr-26 blackbear-asr nan-TW} points behind (95% interval {diff_ci breeze-asr-26 blackbear-asr nan-TW}): a \
+real gap, but small beside the {nth nan-TW 3} of the third run. Breeze-ASR-26's card describes about 10,000 hours of \
+synthetic Taigi speech; BlackBear's card implies training on Taigi TV drama subtitles, the benchmark's own source \
+domain. A model trained without these broadcasts coming this close suggests BlackBear's lead does not rest mainly on \
+having seen similar data. It does not settle the question: neither model discloses where its training text comes \
+from."""
+text.zh = """BlackBear 的台語 CER 最低，{rate blackbear-asr nan-TW}。Breeze-ASR-26 緊跟在後，{rate breeze-asr-26 nan-TW}，\
+落後 {diff breeze-asr-26 blackbear-asr nan-TW} 個百分點（95% 區間 {diff_ci breeze-asr-26 blackbear-asr nan-TW}）：差距是真的，\
+但比起第三名的 {nth nan-TW 3} 很小。Breeze-ASR-26 的模型卡說訓練用了約一萬小時的合成台語語音；BlackBear 的模型卡則暗示\
+訓練資料包含台語電視劇字幕，也就是本基準的來源領域。沒看過這些節目的模型能這麼接近，顯示 BlackBear 的領先不主要靠看過\
+相似資料。但這不能定論：兩個模型都沒有公開訓練文字的來源。"""
+caveat.en = """Contamination cannot be measured from scores. Taigi references are Mandarin renderings, so this compares \
+speech-to-Mandarin output. Intervals are approximate."""
+caveat.zh = """訓練資料污染無法從分數量出。台語參考答案是華語轉寫，比較的是「語音轉成華語文字」。區間是近似值。"""
+numbers = [
+  { label = { en = "BlackBear, Taigi CER", zh = "BlackBear 台語 CER" }, value = "rate blackbear-asr nan-TW" },
+  { label = { en = "Breeze-ASR-26, Taigi CER", zh = "Breeze-ASR-26 台語 CER" }, value = "rate breeze-asr-26 nan-TW" },
+  { label = { en = "Gap, 95% interval (points)", zh = "差距 95% 區間（百分點）" }, value = "diff_ci breeze-asr-26 blackbear-asr nan-TW" },
+  { label = { en = "Third run, Taigi CER", zh = "第三名台語 CER" }, value = "nth nan-TW 3" },
+]
+checks = ["better blackbear-asr breeze-asr-26 nan-TW", "lowest blackbear-asr nan-TW"]
+examples = [
+  { clip = "KRKnBpB00UU_0273104_0291789", note = { en = "Both Taigi leaders close to the caption", zh = "兩個台語領先模型都接近字幕" } },
+]
+
+[[finding]]
+id = "mandarin-caption-floor"
+title.en = "Mandarin scores share a floor from captions that leave out spoken fillers"
+title.zh = "華語分數有一個共同的下限：字幕省略了口語贅詞"
+text.en = """On the {clips whisper-large-v3 zh-TW} scored Mandarin clips, {shared_count zh-TW} characters are inserted by \
+every one of the {runs zh-TW} runs that claim Mandarin, at the same place in the reference: {shared zh-TW} points of CER \
+that every model pays. They are {shared_share @claimed zh-TW} of each run's insertions. The characters most often \
+inserted this way, as normalised, are {shared_tokens zh-TW}: the fillers and connectives of spoken Mandarin, which \
+the 我們的島 captions leave out."""
+text.zh = """在 {clips whisper-large-v3 zh-TW} 句計分的華語片段中，有 {shared_count zh-TW} 個字是宣稱支援華語的 \
+{runs zh-TW} 個執行全都在參考的同一位置插入的：每個模型都要付出的 {shared zh-TW} 個百分點 CER，占各執行插入錯誤的 \
+{shared_share @claimed zh-TW}。最常這樣被插入的字（正規化後）是 {shared_tokens zh-TW}，都是口語華語的贅詞與連接詞，\
+《我們的島》字幕省略了它們。"""
+caveat.en = """Counted after normalisation, so the characters show in Simplified script. Nobody has listened to confirm \
+each one was spoken; the reading that they are fillers rests on which characters they are. The floor is the same for \
+every model, so it does not change the ranking, but no model can score below it on these captions."""
+caveat.zh = """在正規化之後計算，所以顯示為簡體字。沒有人逐一聽過確認都有說出口；說它們是贅詞，是根據出現的字判斷。這個下限每個模型都一樣，\
+不改變排名，但在這份字幕上，沒有模型能低於它。"""
+numbers = [
+  { label = { en = "Characters every Mandarin run inserts", zh = "所有華語執行都插入的字數" }, value = "shared_count zh-TW" },
+  { label = { en = "Floor (points of CER)", zh = "下限（CER 百分點）" }, value = "shared zh-TW" },
+  { label = { en = "Share of each run's insertions", zh = "占各執行插入錯誤" }, value = "shared_share @claimed zh-TW" },
+  { label = { en = "Lowest Mandarin CER", zh = "最低華語 CER" }, value = "nth zh-TW 1" },
+]
+examples = [
+  { clip = "KdyS5_POtCA_0377510_0390990", note = { en = "Every model inserts the same fillers", zh = "每個模型都插入同樣的贅詞" } },
+]
+
+[[finding]]
+id = "english-rewritten-episode"
+title.en = "One English episode with rewritten captions inflates every English score"
+title.zh = "一集字幕經改寫的英語節目，拉高了每個模型的英語分數"
+text.en = """Sustainable Footprints (E_cGvcUsyaI) is the one English programme whose captions are rewritten rather than \
+transcribed. Dataset review excluded its clips furthest from the speech and kept \
+{video_clips whisper-large-v3 en E_cGvcUsyaI} that still hold most of their words (dataset/README.md). For the \
+{runs en} runs that claim English, those clips add {adds @claimed en E_cGvcUsyaI} points of WER and widen the 95% \
+interval {widens @claimed en E_cGvcUsyaI}: without them Whisper large-v3 would score \
+{without whisper-large-v3 en E_cGvcUsyaI} instead of {rate whisper-large-v3 en}."""
+text.zh = """Sustainable Footprints（E_cGvcUsyaI）是唯一字幕經過改寫、不是逐字稿的英語節目。資料集審查排除了它與語音差距最大的片段，\
+留下 {video_clips whisper-large-v3 en E_cGvcUsyaI} 句仍保有大部分字詞的片段（見 dataset/README.md）。對宣稱支援英語的 \
+{runs en} 個執行，這些片段讓 WER 增加 {adds @claimed en E_cGvcUsyaI} 個百分點，95% 區間寬度變成 \
+{widens @claimed en E_cGvcUsyaI}：少了它們，Whisper large-v3 會是 {without whisper-large-v3 en E_cGvcUsyaI}，而不是 \
+{rate whisper-large-v3 en}。"""
+caveat.en = """That its captions are rewritten comes from the dataset review, which read model transcripts, not the \
+audio. The clips stay scored by design; this finding says how much they weigh, not that they should go."""
+caveat.zh = """「字幕經改寫」的判斷來自資料集審查，依據的是模型轉寫，不是聆聽。這些片段依設計保留計分；本發現說明它們的份量，不是主張移除。"""
+numbers = [
+  { label = { en = "Scored clips of the episode", zh = "該集計分片段" }, value = "video_clips whisper-large-v3 en E_cGvcUsyaI" },
+  { label = { en = "WER it adds (points)", zh = "增加的 WER（百分點）" }, value = "adds @claimed en E_cGvcUsyaI" },
+  { label = { en = "Interval width, with / without", zh = "區間寬度，含／不含" }, value = "widens @claimed en E_cGvcUsyaI" },
+]
+examples = [
+  { clip = "E_cGvcUsyaI_1101366_1116648", note = { en = "Every English model far from a caption that was rewritten", zh = "每個英語模型都與改寫過的字幕差很遠" } },
+]

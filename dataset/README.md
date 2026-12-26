@@ -364,7 +364,13 @@ A rights holder's takedown request outranks every other task (`AGENTS.md`). When
 
 1. Acknowledge the request to the sender.
 2. Create a branch named `data/takedown-<programme>`.
-3. In `sources.yaml`, add `withdrawn: <date of the takedown>` to every record of the programme, and bump `version`, for example from `0.3.0` to `0.4.0`. The records stay: they are the record of the takedown, with the rights holder. Build, verify and flag skip them. Delete the programme's rows from `review.tsv`.
+3. In `sources.yaml`, add `withdrawn: <date of the takedown>` to every record of the programme, and bump `version`, for example from `0.3.0` to `0.4.0`. The records stay: they are the record of the takedown, with the rights holder. Build, verify and flag skip them. Delete the programme's rows from `review.tsv`. The command below does the `sources.yaml` part and also takes the programme off both sites: it rebuilds and redeploys each without the videos, checks by request that no file of theirs is served, and deletes the older deployments. Run it for the hosted full report (`hosted/preview.toml`, the default) and the public results viewer (`hosted/public.toml`). The second run finds the records already withdrawn and only rebuilds its site. See `hosted/README.md`.
+
+	```bash
+	uv run python -m hosted takedown <video_id> [<video_id> ...]
+	uv run python -m hosted takedown --config hosted/public.toml <video_id> [<video_id> ...]
+	```
+
 4. Rebuild the manifest and the data from your existing cache. Withdrawn videos are not fetched, and their audio and metadata leave `data/`.
 
 	```bash

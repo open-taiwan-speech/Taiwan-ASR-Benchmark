@@ -155,7 +155,7 @@ def main():
     for name, background in (("navy", NAVY), ("transparent", None)):
         stem = f"icon-{name}"
         (args.out / f"{stem}.svg").write_text(svg(poly, stripe_list, tail_list, background))
-        for px in (1024, 512, 32):
+        for px in (1024, 512, 180, 32):
             png(poly, stripe_list, tail_list, background, px, args.out / f"{stem}-{px}.png")
 
 

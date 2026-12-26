@@ -19,6 +19,7 @@ Taiwan ASR Benchmark scores speech recognition engines on four languages spoken 
 | `adapters/` | How each reference model is run |
 | `plugins/twasr/` | Agent skills, one copy shared by Claude Code and Codex |
 | `leaderboard/` | Submissions, CI-generated results, the Space app |
+| `hosted/` | Build, deploy and take down the hosted full report (access-controlled) and the public results viewer; `docs/findings.toml` holds the report's findings |
 | `assets/icon/` | Icon and the script that generates it |
 | `docs/` | Plan, research, scoring and adapter-contract docs |
 

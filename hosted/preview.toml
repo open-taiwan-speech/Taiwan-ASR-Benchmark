@@ -1,0 +1,13 @@
+# The hosted full report of the preview runs of 2026-12-26. Paths are on the maintainer's machine.
+# `uv run python -m hosted publish` builds and deploys it; hosted/README.md explains each key.
+project = "twasr-report"
+label = "preview 2026-12-26"
+dataset = "/mnt/HDD1/twasr-runs/preview-2026-12-26/_dataset/snapshot"
+runs = [
+    "/mnt/HDD1/twasr-runs/preview-2026-12-26",
+    "/mnt/HDD1/twasr-runs/preview-2026-12-26-tt",
+    "/mnt/HDD1/twasr-runs/preview-2026-12-26-b26",
+]
+out = "/mnt/HDD1/twasr-hosted/preview-2026-12-26"
+findings = "docs/findings.toml"
+contact = "miblue119@gmail.com"

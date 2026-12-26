@@ -244,8 +244,14 @@ def read_scored(out: Path) -> ScoredRun:
     private = read_bytes(out / PRIVATE)
     if hashlib.sha256(private).hexdigest() != summary["private_utterances_sha256"]:
         raise ContractError([f"{out / PRIVATE}: not the file {path} was scored with; run twasr score again"])
+    return parse_scored(Scored(summary, private.decode("utf-8")))
+
+
+def parse_scored(scored: Scored) -> ScoredRun:
+    """The scoring `score_run` returned, read back as `read_scored` reads it from disk."""
+    summary = scored.summary
     rows = []
-    for line in private.decode("utf-8").splitlines():
+    for line in scored.private.splitlines():
         row = json.loads(line)
         rows.append(UtteranceScore(**{**row, "alignment": tuple(AlignedToken(**t) for t in row["alignment"])}))
     names = [field.name for field in dataclasses.fields(LanguageSummary)]

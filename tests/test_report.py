@@ -8,7 +8,7 @@ from urllib.parse import unquote
 import pytest
 
 from twasr.cli import main
-from twasr.report import build_report
+from twasr.report import REGISTRY, build_report, read_registry
 from twasr.results import compare_runs, read_scored
 
 RUN_JSON = {
@@ -156,8 +156,10 @@ def test_the_page_makes_no_network_request(data, tmp_path):
     out = tmp_path / "r.private.html"
     assert report(scored(tmp_path, "a", data, all_right()), "--dataset", data, "-o", out) == 0
     html = out.read_text()
-    assert "default-src 'none'" in html
-    assert set(re.findall(r"https?://[^\s'\"]+", html)) <= {"http://www.w3.org/2000/svg"}
+    assert "default-src 'none'" in html and "frame-src" not in html
+    # The YouTube player is built only on a site without audio; this page's policy allows it no frame.
+    urls = set(re.findall(r"https?://[^\s'\"`]+", html)) - {"http://www.w3.org/2000/svg"}
+    assert all(url.startswith("https://www.youtube-nocookie.com/embed/${video}") for url in urls)
     assert not re.search(r"\b(fetch|XMLHttpRequest|import\(|WebSocket|sendBeacon)\b", html)
 
 
@@ -248,8 +250,9 @@ def test_language_support_comes_from_the_registry(data, tmp_path):
     out = tmp_path / "r.private.html"
     assert report(scored(tmp_path, "a", data, all_right()), "--dataset", data, "--registry", registry, "-o", out) == 0
     (run,) = payload(out)["runs"]
-    assert run["support"]["en"] == {"support": "unsupported", "note": "no English"}
+    assert run["support"]["en"] == {"support": "unsupported", "note": "no English", "model_language": "en"}
     assert run["contamination"]["flag"] == "high"
+    assert run["codes"] == {"zh-TW": "zh", "nan-TW": None, "hak-TW": None, "en": "en"}
 
 
 def test_preview_runs_are_labelled_from_their_notes(data, tmp_path):
@@ -330,3 +333,39 @@ def test_both_reports_carry_where_each_model_comes_from_and_when_it_was_released
         (run,) = payload(out)["runs"]
         assert run["provenance"]["released"] == "2026-01-29", mode
         assert run["provenance"]["revision_date"] == "2026-01-28T03:17:06Z", mode
+
+
+def test_the_registry_marks_its_experiments():
+    models = read_registry(REGISTRY)
+    experiments = sorted({entry["name"] for entry in models.values() if entry["experiment"]})
+    assert "breeze-asr-26-autodetect" in experiments and "taiwan-tongues-asr-ce-api" in experiments
+    assert not models["breeze-asr-26"]["experiment"] and not models["taiwan-tongues-asr-ce"]["experiment"]
+
+
+def test_aligned_han_text_shows_the_captions_characters_and_traditional_output():
+    from twasr.normalize.han import normalize_han, script_counts, tokenize_han
+    from twasr.report import _alignment, display_tokens
+    from twasr.score import Utterance, _score_utterance
+
+    reference = "臺灣的著作，乾隆年間，2026年有3個人；妳們說頭髮。"
+    output = "台湾的着作乾隆年间2026年有三个人你们说头发好"
+    folded = tokenize_han(normalize_han(reference))
+    shown = display_tokens(reference, folded)
+    assert "".join(shown) == "臺灣的著作乾隆年間二零二六年有三個人妳們說頭髮"  # the caption's own characters
+    assert tokenize_han(normalize_han("".join(shown))) == folded  # folding the display gives back what was scored
+    hyp = tokenize_han(normalize_han(output))
+    hyp_shown = display_tokens(output, hyp, traditional=True)
+    assert script_counts("".join(hyp_shown)).simplified == 0 and "".join(hyp_shown).startswith("台灣")
+    assert tokenize_han(normalize_han("".join(hyp_shown))) == hyp
+    # s2tw writes 链 as 鍊, which folds to 炼; the display keeps a glyph that folds back to what was scored
+    assert [normalize_han(char) for char in display_tokens("链", ["链"], traditional=True)] == ["链"]
+
+    row = _score_utterance(Utterance("c", "zh-TW", reference, output, "v", "verbatim"))
+    ops, tokens = _alignment(row, reference, output)
+    plain_ops, plain_tokens = _alignment(row)
+    # the scorer's alignment is untouched: the same errors, in the same places
+    assert [ops.count(op) for op in "SDI"] == [row.substitutions, row.deletions, row.insertions]
+    assert ops.replace(":", "=") == plain_ops.replace(":", "=") and len(tokens) == len(plain_tokens) + ops.count(":")
+    assert ":" in ops  # 臺 in the caption against 台 in the output: a match shown in each side's characters
+    english = _score_utterance(Utterance("e", "en", "Hello, World!", "hello world", "v", "verbatim"))
+    assert _alignment(english, "Hello, World!", "hello world") == _alignment(english)
