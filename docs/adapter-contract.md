@@ -275,7 +275,7 @@ The file opens from disk in Chrome or Firefox. It needs no server and makes no n
 
 Rules the report follows:
 
-- **It is private by default.** The default file, `twasr-report.private.html`, holds every reference and model output. Keep it on your machine like `private/utterances.private.jsonl`. `--shareable` writes `twasr-report.shareable.html` with scores and charts only. It has no reference or output text, no clip ids, and no audio links, and it has no **Clips** view.
+- **It is private by default.** The default file, `twasr-report.private.html`, holds every reference and model output. Keep it on your machine like `private/utterances.private.jsonl`. The project's own public results viewer, which shows a sample of clips by owner decision (D11 in `docs/plan.md`), does not change this for your reports and runs. `--shareable` writes `twasr-report.shareable.html` with scores and charts only. It has no reference or output text, no clip ids, and no audio links, and it has no **Clips** view.
 - **Both reports read `--dataset`.** The shareable one takes clip lengths and episode names from it, for the charts of errors by clip length and by episode, and checks that it holds the references the runs were scored on. It copies no text from it.
 - **Audio is linked, not copied.** Each clip's audio is a path relative to the report, so the report works only while the dataset stays where it was. Move both together, or write the report again.
 - **Runs scored on different data are marked.** A language whose `references_sha256` or normaliser version differs from the other runs is labelled, and the report does not compare it.

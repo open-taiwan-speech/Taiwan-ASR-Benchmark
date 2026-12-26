@@ -5,6 +5,8 @@ This directory holds the source registry and the pipeline that turns 37 public-T
 - The Hugging Face dataset `open-taiwan-speech/taiwan-asr-benchmark` ships the cut audio and the references. It is private until the owner turns on gating and makes it visible ([Publish to Hugging Face](#publish-to-hugging-face)).
 - The public rebuild path below lets you cut the same segments yourself from the original links. The rebuild checks each segment against `rebuild_manifest/` and reports what it could not reproduce.
 
+A random sample of 100 scored clips per language is also shown, with its references and the project's runs' outputs but no audio, on the project's public results viewer (owner decision of 2026-12-26, D11 in `docs/plan.md`).
+
 | Path | Contents |
 | --- | --- |
 | `sources.yaml` | One record per source video: URL, language config, reference type, caption track, rights holder, and the date of a takedown. The only home of rights information. |
