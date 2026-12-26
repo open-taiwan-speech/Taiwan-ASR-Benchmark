@@ -2,7 +2,7 @@
 
 This directory holds the source registry and the pipeline that turns 37 public-TV YouTube videos into benchmark segments. The same segments reach users two ways:
 
-- The Hugging Face dataset `open-taiwan-speech/taiwan-asr-benchmark` ships the cut audio and the references. It is private until the owner turns on gating and makes it visible ([Publish to Hugging Face](#publish-to-hugging-face)).
+- The Hugging Face dataset `open-taiwan-speech/taiwan-asr-benchmark` ships the cut audio and the references. It is gated: access is by request with automatic approval, for research use ([Publish to Hugging Face](#publish-to-hugging-face)).
 - The public rebuild path below lets you cut the same segments yourself from the original links. The rebuild checks each segment against `rebuild_manifest/` and reports what it could not reproduce.
 
 A random sample of 100 scored clips per language is also shown, with its references and the project's runs' outputs but no audio, on the project's public results viewer (owner decision of 2026-12-26, D11 in `docs/plan.md`).
@@ -340,7 +340,7 @@ The cards are rendered from `card/dataset.md` and `card/results.md`, which share
 
 ### Going live
 
-The repositories stay private until the owner reviews them. On 2026-12-26 the dataset repository was set to gated with automatic approval while still private (`HfApi().update_repo_settings(repo_id, repo_type="dataset", gated="auto")`, read back as `gated: auto`), so it is never public without the form. The results repository is still private and not gated. For the dataset repository, what is left:
+The dataset repository is public and gated with automatic approval; the results repository stays private until the owner reviews it. On 2026-12-26 the dataset repository was set to gated with automatic approval while still private (`HfApi().update_repo_settings(repo_id, repo_type="dataset", gated="auto")`, read back as `gated: auto`), so it was never public without the form. The results repository is not gated. Settings of the dataset repository that the API cannot read back:
 
 1. If wanted, in Settings, Access Requests: whether members of the organisation must apply too (off by default), and what Hugging Face shares about each applicant (username and email by default, which the card tells applicants). The settings endpoint (`PUT /api/datasets/<repo>/settings`, fields `orgMembersGated` and `gatedProfileSharing`) can set both but not read them back, so check them in the web UI.
 2. Make it public: Settings, Change visibility, Public. Or `HfApi().update_repo_settings(repo_id, repo_type="dataset", private=False)`.

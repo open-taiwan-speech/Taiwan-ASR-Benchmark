@@ -6,7 +6,11 @@
 
 給台灣語音辨識生態共用的評測基準：用同一批資料、同一套計分方式，驗證任何語音辨識引擎在**台語、客語、繁體中文、英文**上的表現。
 
-> 開發中。資料集與排行榜尚未發布，進度見 [`docs/plan.md`](docs/plan.md)。
+- **評測結果**：[taiwan-asr-benchmark.pages.dev](https://taiwan-asr-benchmark.pages.dev/)，20 個語音辨識模型在四種語言上的初步結果。
+- **資料集**：[open-taiwan-speech/taiwan-asr-benchmark](https://huggingface.co/datasets/open-taiwan-speech/taiwan-asr-benchmark)（Hugging Face，需申請，自動核准，僅限研究用途）。
+- **聯絡**：[Threads @miblue119](https://www.threads.com/@miblue119) 或 miblue119@gmail.com。
+
+排行榜尚未發布，進度見 [`docs/plan.md`](docs/plan.md)。
 
 ## 評測內容
 
@@ -99,11 +103,11 @@ codex plugin marketplace add open-taiwan-speech/Taiwan-ASR-Benchmark && codex pl
 
 ## 資料來源與權利
 
-音檔與字幕取自公共電視、公視台語台、客家電視與 TaiwanPlus 的公開節目，著作權屬於各權利人，本專案未取得授權。資料僅供研究與評測使用，不得再散布或用於訓練。
+音檔與字幕取自公共電視、公視台語台、客家電視與 TaiwanPlus 公開播出的節目，節目內容版權屬各電視台所有。每一支來源影片的連結與權利資訊記錄在 [`dataset/sources.yaml`](dataset/sources.yaml)。資料集是小型評測集，僅供研究與評測使用，不得再散布或用於訓練模型，取得方式見 [`dataset/README.md`](dataset/README.md)。
 
 參考答案是各節目的字幕，未經人工校對。
 
-權利人如需下架，請來信 miblue119@gmail.com 或在本 repo 開 issue，我們會在 7 天內處理。
+權利人對本專案如有任何疑問或要求，請來信 miblue119@gmail.com，將盡速處理。
 
 ## 授權
 

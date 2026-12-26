@@ -20,7 +20,7 @@ The same segments reach users two ways. Ask the user which one to use. The downl
 
 ### Download from Hugging Face
 
-> The dataset `open-taiwan-speech/taiwan-asr-benchmark` stays private until its owner opens it. If its page says the repository does not exist, it is not open yet: tell the user and offer the rebuild.
+> The dataset `open-taiwan-speech/taiwan-asr-benchmark` is gated: the user requests access on its page and approval is automatic. If its page says the repository does not exist, tell the user and offer the rebuild.
 
 1. The user requests access at https://huggingface.co/datasets/open-taiwan-speech/taiwan-asr-benchmark with their name, affiliation and intended use, and accepts the terms: research and evaluation only, no redistribution, no training or tuning of any model. Approval is automatic. Only the user can accept these terms, so never do it for them.
 2. The user logs in with `hf auth login`, or sets `HF_TOKEN` in the shell that started you. Never write the token into a file.
