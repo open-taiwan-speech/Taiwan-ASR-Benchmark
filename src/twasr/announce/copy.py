@@ -70,6 +70,9 @@ FACTS: dict[str, tuple[str, ...]] = {
     "channels": ("scope",),
     "run_dates": (),
     "programmes": ("lang",),
+    "programme": ("lang", "n"),
+    "programme_share": ("lang", "n"),
+    "episode_share": ("lang",),
     "clip_min": (),
     "clip_max": (),
     "licenses": ("set",),
@@ -92,6 +95,7 @@ TEXT_FACTS = (
     "channels",
     "run_dates",
     "licenses",
+    "programme",
 )
 REVISION = "revision"  # in place of a date: the run's pinned-revision date
 CHECKS: dict[str, tuple[str, ...]] = {

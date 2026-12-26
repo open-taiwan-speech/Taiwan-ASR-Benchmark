@@ -23,6 +23,7 @@ later than the run's revision date in UTC+8. Episode keys stay inside the Board;
 import operator
 import re
 import statistics
+from collections import Counter
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -156,6 +157,7 @@ class Board:
     sources: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = field(default_factory=dict)
     clip_seconds: tuple[float, float] | None = None  # the shortest and longest scored clip, in seconds
     channels: tuple[str, ...] = ()  # the scored clips' channels in every language, most clips first
+    programme_of: dict[str, dict[str, str]] = field(default_factory=dict)  # language -> episode -> programme
     # dataset version -> the runs scored on it, from each summary's dataset.version; None for a summary that has none
     dataset_versions: dict[str | None, tuple[str, ...]] = field(default_factory=dict)
 
@@ -365,6 +367,18 @@ class Board:
             if not count:
                 raise FactError(f"the dataset metadata names no programme for {language}")
             return same(f"{count}", count)
+        if name in ("programme", "programme_share"):
+            language, n = args
+            shares = self.programme_shares(language)
+            if n > len(shares):
+                raise FactError(f"{language} has {len(shares)} programmes, so there is no programme {n}")
+            programme, share = shares[n - 1]
+            return same(programme) if name == "programme" else same(f"{share:.0f}%", share)
+        if name == "episode_share":
+            (language,) = args
+            lengths = self.reference_lengths(language)
+            share = 100 * max(lengths.values()) / sum(lengths.values())
+            return same(f"{share:.0f}%", share)
         if name in ("clip_min", "clip_max"):
             if not self.clip_seconds:
                 raise FactError("the dataset gives no clip durations")
@@ -390,6 +404,30 @@ class Board:
         if name == "generated":
             return same(self.generated)
         return Value(self.label or "評測結果", self.label or "Results")
+
+    def reference_lengths(self, language: str) -> dict[str, int]:
+        """Each scored episode's reference length in the language's metric unit (characters or words)."""
+        self._data(language)
+        lengths: dict[str, int] = {}
+        for entry in self.entries:
+            for episode, (_, length) in entry.episodes.get(language, {}).items():
+                if lengths.setdefault(episode, length) != length:
+                    raise FactError(f"{language}: the runs disagree on how long the references of {episode} are")
+        if not lengths or not sum(lengths.values()):
+            raise FactError(f"no run gives the reference lengths of {language}'s episodes")
+        return lengths
+
+    def programme_shares(self, language: str) -> list[tuple[str, float]]:
+        """The language's programmes, each with its share (percent) of the scored reference, largest first."""
+        lengths = self.reference_lengths(language)
+        programmes = self.programme_of.get(language, {})
+        if set(lengths) - set(programmes):
+            raise FactError(f"the dataset metadata names no programme for some of {language}'s episodes")
+        totals: Counter = Counter()
+        for episode, length in lengths.items():
+            totals[programmes[episode]] += length
+        whole = sum(totals.values())
+        return sorted(((name, 100 * count / whole) for name, count in totals.items()), key=lambda kv: (-kv[1], kv[0]))
 
     def dataset_version(self) -> str:
         """The one dataset version every run was scored on. Never a guess: runs that disagree, or a summary that

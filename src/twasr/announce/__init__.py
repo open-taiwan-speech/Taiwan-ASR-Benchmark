@@ -200,6 +200,7 @@ def make_board(
             pairs[pair["a"], pair["b"], row["language"]] = (row["difference"], row["ci95"] and tuple(row["ci95"]))
     data = {}
     published: dict[str, dict[str, str | None]] = {}
+    programme_of: dict[str, dict[str, str]] = {}
     clips_by: dict[str, dict[str, Counter]] = defaultdict(lambda: {"programme": Counter(), "channel": Counter()})
     channels: Counter = Counter()
     for group in payload["groups"]:
@@ -213,6 +214,9 @@ def make_board(
                 channels[video["channel"]] += episode["clips"]
         published.setdefault(code, {}).update(
             {episode["id"]: episode.get("published") for episode in group["episodes"]}
+        )
+        programme_of.setdefault(code, {}).update(
+            {episode["id"]: episode["programme"] for episode in group["episodes"] if episode.get("programme")}
         )
         clips, episodes, _ = data.get(code, (0, 0, 0.0))
         data[code] = (
@@ -233,6 +237,7 @@ def make_board(
             for code, kinds in clips_by.items()
         },
         channels=tuple(sorted(channels, key=lambda name: (-channels[name], name))),
+        programme_of=programme_of,
     )
     for warning in warnings:
         board.warn(warning)
