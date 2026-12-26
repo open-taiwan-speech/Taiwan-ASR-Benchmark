@@ -86,6 +86,8 @@ codex plugin marketplace add open-taiwan-speech/Taiwan-ASR-Benchmark && codex pl
 
 	寫出單一 HTML 檔，直接從硬碟開啟，不需伺服器也不連網。預設檔名 `twasr-report.private.html` 含參考答案與辨識結果全文，只能留在本機；`--shareable` 只保留分數與圖表，可以分享。說明見 [`docs/adapter-contract.md`](docs/adapter-contract.md#view-runs-in-a-report)。
 
+	給一般讀者看的成果頁用 `twasr announce scores/* --dataset data -o index.html`：只有分數與圖表，文字由文案檔決定，每個數字與論斷都在建置時核對。說明見 [`docs/announce.md`](docs/announce.md)。
+
 `twasr score` 寫出兩個檔案：
 
 | 檔案 | 內容 | 可否公開 |

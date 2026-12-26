@@ -177,10 +177,27 @@ def test_an_unknown_model_lists_the_known_ones(models_dir):
         ("[languages.en]", "[languages.fr]", "'languages' must have exactly"),
         ('model_language = "en"', "", "missing languages.en.'model_language'"),
         ("[contamination]", '[smoke]\ndate = "2026-12-25"\n[contamination]', "missing smoke.'clips'"),
+        ("[contamination]", "[domain_mismatch]\n[contamination]", "missing domain_mismatch.'basis'"),
+        ("[contamination]", '[domain_mismatch]\nbasis = " "\n[contamination]', "'domain_mismatch.basis' must say"),
+        (
+            "[contamination]",
+            '[domain_mismatch]\nbasis = "x"\nflag = "y"\n[contamination]',
+            "unknown key 'domain_mismatch.flag'",
+        ),
     ],
 )
 def test_a_bad_registry_file_is_rejected_with_the_reason(models_dir, old, new, message):
     assert message in problems_after(models_dir, old, new)
+
+
+def test_a_model_trained_on_another_kind_of_speech_says_so_in_one_table(models_dir):
+    assert registry.load("fake").domain_mismatch is None
+    table = '[domain_mismatch]\nbasis = "Fine-tuned on read textbook speech; this benchmark is broadcast speech."\n'
+    path = models_dir / "fake.toml"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("[contamination]", table + "[contamination]"), encoding="utf-8"
+    )
+    assert registry.load("fake").domain_mismatch.startswith("Fine-tuned on read textbook speech")
 
 
 def test_components_must_be_pinned_too(models_dir):

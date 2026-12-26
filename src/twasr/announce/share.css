@@ -1,0 +1,46 @@
+
+/* The hero's provenance line and actions, the header's action, the tiles' caveat lines, and [page] get's rows. */
+.hero-prov { font-size: 0.875rem; line-height: 1.6; color: var(--ink-2); max-width: 36em; margin: 0.75rem auto 0; }
+/* A part breaks only when it is wider than the line by itself: the line breaks between parts first. */
+.hero-prov .prov-part { display: inline-block; max-width: 100%; }
+.hero-actions { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 0.75rem;
+  margin: 1rem 0 0; padding: 0; }
+.hero-actions a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border: 1px solid var(--axis);
+  border-radius: 999px; font-weight: 700; text-decoration: none; color: var(--seq);
+}
+.hero-actions li:last-child a { background: var(--seq); border-color: var(--seq); color: var(--seq-on); }
+/* The header keeps the "get data" action in view: the long label on wide screens, the short one on a phone. */
+.bar-get {
+  flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.5rem; margin-left: 0.25rem;
+  font-size: 0.875rem; font-weight: 700; color: var(--seq); text-decoration: none; white-space: nowrap;
+}
+.bar-get .bar-short { display: none; }
+@media (max-width: 40rem) {
+  .bar-get .bar-long { display: none; }
+  .bar-get .bar-short { display: inline; }
+}
+.t-caveat { font-size: 0.8125rem; line-height: 1.45; text-wrap: balance; color: var(--ink-2); margin-top: 0.4rem !important; }
+.get { max-width: var(--column); margin: 2.5rem auto; }
+.get-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--rule); }
+.get-list > li { border-top: 1px solid var(--rule); padding: 0.75rem 0; }
+.get-list .get-row {
+  display: flex; flex-direction: column; justify-content: center; min-height: 44px; text-decoration: none;
+}
+.get-list .get-label { display: block; font-weight: 700; color: var(--ink); }
+.get-list a.get-row .get-label { color: var(--seq); text-decoration: underline; text-underline-offset: 0.2em; }
+.get-list .get-addr { display: block; font-size: 0.875rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.get-list .get-note { display: block; font-size: 0.9375rem; line-height: 1.6; color: var(--ink-2); margin-top: 0.25rem; }
+.get-list .get-head { font-size: 0.875rem; font-weight: 700; color: var(--ink-2); padding: 1rem 0 0.25rem; }
+.get-brief { list-style: none; margin: 0.5rem auto 1rem; padding: 0; max-width: var(--column); line-height: 1.7; }
+.get-brief .get-label { font-weight: 700; }
+.get-brief .get-note { color: var(--ink-2); }
+.foot .get-brief { font-size: 0.8125rem; }
+.get-brief a, .get-ways a { overflow-wrap: anywhere; }
+/* On a phone the header holds the title, the sections, the "get data" action and two buttons: the title takes two
+   short lines so the action never pushes the buttons off the screen, in English or at a large root font. */
+@media (max-width: 47.99rem) {
+  .topbar .brand { white-space: normal; overflow-wrap: normal; line-height: 1.15; max-width: 7.5em; text-wrap: balance; }
+  .bar-in { gap: 0 0.4rem; }
+  .bar-get { padding: 0 0.3rem; margin-left: 0; }
+}

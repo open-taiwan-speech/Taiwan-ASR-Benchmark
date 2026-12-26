@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-lang="zh" data-title-zh="{{TITLE_ZH}}" data-title-en="{{TITLE_EN}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<title>{{TITLE}}</title>
+{{META}}
+<script>
+(function () {
+  var root = document.documentElement, stored = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
+  var asked = new URLSearchParams(location.search).get("lang") || location.hash.slice(1);
+  var lang = asked === "en" || asked === "zh" ? asked : stored("twasr-lang") === "en" ? "en" : "zh";
+  root.setAttribute("data-lang", lang);
+  root.lang = lang === "en" ? "en" : "zh-Hant-TW";
+  var theme = stored("twasr-theme");
+  if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
+  root.classList.add("js");
+})();
+</script>
+<style>
+/*{{CSS}}*/
+</style>
+</head>
+<body>
+{{DRAFT}}
+<a class="skip" href="#main">跳到內容 / Skip to content</a>
+{{BAR}}
+<main id="main">
+{{HERO}}
+{{BLOCKS}}
+</main>
+<footer class="foot">{{BYLINE}}<p>{{FOOTER}}</p>{{MARKS}}</footer>
+<script>
+/*{{JS}}*/
+</script>
+</body>
+</html>

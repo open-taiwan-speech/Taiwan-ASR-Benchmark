@@ -1,7 +1,7 @@
 """Generate the Taiwan-island sound-bar icon as SVG plus PNG previews.
 
 Usage: python assets/icon/make_icon.py   (rewrites icon-*.svg and icon-*.png next to this file)
-Needs Pillow for the PNG previews only.
+Needs Pillow for the PNG previews only. icon-small.svg and icon-small-32.png are the favicon's simpler mark.
 """
 
 import argparse
@@ -140,6 +140,36 @@ def png(poly, stripe_list, tail_list, background, px, path):
     canvas.resize((px, px), Image.LANCZOS).save(path)
 
 
+# The small mark, for the 16 and 32 px favicon, where the island's outline and stripes blur into a sliver: four
+# bars in the stripes' colours on the navy square, as (x, height) on a 16-unit grid, each 2 units wide and centred,
+# so every edge falls on a pixel at 16 and at 32 px.
+SMALL = 16
+SMALL_BARS = [(1, 8), (5, 12), (9, 10), (13, 6)]
+
+
+def small_svg():
+    rects = "".join(
+        f'  <rect x="{x}" y="{(SMALL - h) // 2}" width="2" height="{h}" fill="{c}"/>\n'
+        for (x, h), c in zip(SMALL_BARS, PALETTE, strict=True)
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SMALL} {SMALL}" role="img" '
+        f'aria-label="Taiwan ASR Benchmark">\n  <rect width="{SMALL}" height="{SMALL}" fill="{NAVY}"/>\n{rects}</svg>\n'
+    )
+
+
+def small_png(px, path):
+    from PIL import Image, ImageDraw
+
+    s = px // SMALL  # whole pixels per unit, so no edge is smoothed
+    canvas = Image.new("RGBA", (px, px), NAVY)
+    draw = ImageDraw.Draw(canvas)
+    for (x, h), c in zip(SMALL_BARS, PALETTE, strict=True):
+        y = (SMALL - h) // 2
+        draw.rectangle([x * s, y * s, (x + 2) * s - 1, (y + h) * s - 1], fill=c)
+    canvas.save(path)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bars", type=int, default=8)
@@ -157,6 +187,8 @@ def main():
         (args.out / f"{stem}.svg").write_text(svg(poly, stripe_list, tail_list, background))
         for px in (1024, 512, 180, 32):
             png(poly, stripe_list, tail_list, background, px, args.out / f"{stem}-{px}.png")
+    (args.out / "icon-small.svg").write_text(small_svg())
+    small_png(32, args.out / "icon-small-32.png")
 
 
 if __name__ == "__main__":

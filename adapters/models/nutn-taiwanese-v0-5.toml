@@ -62,6 +62,9 @@ note = "Neither card (README.md, README_EN.md) nor a web search gives a release 
 flag = "low"
 basis = "Fine-tune data: about 90 h of JEN-PIN teaching materials, student learning data and the Ministry of Education Taigi dictionary. The large-v3-turbo base was fine-tuned on large-v3's transcription data, whose sources OpenAI does not name."
 
+[domain_mismatch]
+basis = "Fine-tuned on about 90 h of JEN-PIN teaching materials, student learning data and the Ministry of Education Taigi dictionary. This benchmark is broadcast television speech."
+
 [smoke]
 date = "2026-12-26"
 hardware = "1x RTX 3090 24 GB"

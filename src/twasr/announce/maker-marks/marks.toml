@@ -1,0 +1,17 @@
+# Which mark each maker shows, under the overview's bars and in its picker: the maker's name exactly as the
+# copy file writes it in English, and its key in manifest.json, which records the file, where it came from and
+# the day it was fetched. SOURCES.md records what each maker publishes about its marks. A maker without a line
+# gets a neutral tile. Rules: src/twasr/announce/marks.py.
+
+"OpenAI" = "openai"
+"Google" = "google"
+"ElevenLabs" = "elevenlabs"
+"NVIDIA" = "nvidia"
+"Cohere" = "cohere"
+"Qwen" = "qwen"
+"Xiaomi MiMo" = "xiaomi-mimo"
+"MediaTek Research" = "mediatek-research"
+"FunAudioLLM" = "funaudiollm"
+"FireRedTeam" = "fireredteam"
+"OpenFormosa" = "openformosa"
+"Administration for Digital Industries, Taiwan Mobile" = "taiwan-tongues"

@@ -33,6 +33,7 @@ uv run pytest -q        # tests
 uv run ruff check       # lint
 uv run ruff format      # format
 uv run twasr --help     # CLI
+uv run twasr announce scores/* --dataset data   # readable results page; see docs/announce.md
 uv run python -m adapters list   # reference models; see adapters/README.md
 ```
 

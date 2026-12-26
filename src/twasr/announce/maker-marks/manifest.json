@@ -1,0 +1,142 @@
+{
+  "openai": {
+    "file": "openai.svg",
+    "type": "svg",
+    "viewBox": "0 0 716 716",
+    "bytes": 2390,
+    "tile": "O",
+    "source_url": "https://assets.ctfassets.net/kftzwdyauwt9/1HZOG40P2AQ264b9J2jklX/c16adce3ceff2f2c98669a1c5e100dd9/OpenAI-logos.zip (SVGs/OAI_OpenAI-Blossom_Black.svg)",
+    "source_page": "https://openai.com/brand/",
+    "source_kind": "brand page",
+    "fetched": "2026-12-26"
+  },
+  "google": {
+    "file": "google.png",
+    "type": "png",
+    "pixel_size": "80x80",
+    "source_pixel_size": "192x192",
+    "bytes": 5427,
+    "tile": "G",
+    "source_url": "https://www.gstatic.com/images/branding/googleg/2x/googleg_standard_color_96dp.png",
+    "source_page": "https://www.gstatic.com/images/branding/ (Google's own asset host; the brand page serves logos only after an application)",
+    "source_kind": "maker site",
+    "fetched": "2026-12-26"
+  },
+  "elevenlabs": {
+    "file": "elevenlabs.svg",
+    "type": "svg",
+    "viewBox": "0 0 876 876",
+    "bytes": 184,
+    "tile": "EL",
+    "source_url": "https://11labs-nonprd-15f22c1d.s3.eu-west-3.amazonaws.com/a2ea339b-8b5e-41bb-b706-24eda8a4c9e3/elevenlabs-symbol.svg",
+    "source_page": "https://elevenlabs.io/brand",
+    "source_kind": "brand page",
+    "fetched": "2026-12-26"
+  },
+  "nvidia": {
+    "file": "nvidia.png",
+    "type": "png",
+    "pixel_size": "80x80",
+    "source_pixel_size": "200x200",
+    "bytes": 4275,
+    "tile": "N",
+    "source_url": "https://cdn-avatars.huggingface.co/v1/production/uploads/65df9200dc3292a8983e5017/Vs5FPVCH-VZBipV3qKTuy.png",
+    "source_page": "https://huggingface.co/nvidia",
+    "source_kind": "organisation avatar",
+    "fetched": "2026-12-26"
+  },
+  "cohere": {
+    "file": "cohere.svg",
+    "type": "svg",
+    "viewBox": "0 0 320 320",
+    "bytes": 923,
+    "tile": "C",
+    "source_url": "https://cdn.sanity.io/files/rjtqmwfu/web3-prod/32f7d09e898b78e0b96c6de7969586824ce4bb71.zip (Cohere Logos/Symbol/Digital (RGB)/Color/cohere_symbol_colour_rgb.svg)",
+    "source_page": "https://cohere.com/newsroom",
+    "source_kind": "press kit",
+    "fetched": "2026-12-26"
+  },
+  "qwen": {
+    "file": "qwen.png",
+    "type": "png",
+    "pixel_size": "80x80",
+    "source_pixel_size": "150x150",
+    "bytes": 2923,
+    "tile": "Q",
+    "source_url": "https://img.alicdn.com/imgextra/i1/O1CN01OwlzsC1cRTnZrFfXa_!!6000000003597-2-tps-150-150.png",
+    "source_page": "https://qwen.ai/home",
+    "source_kind": "maker site",
+    "fetched": "2026-12-26"
+  },
+  "xiaomi-mimo": {
+    "file": "xiaomi-mimo.png",
+    "type": "png",
+    "pixel_size": "80x80",
+    "source_pixel_size": "200x200",
+    "bytes": 1808,
+    "tile": "XM",
+    "source_url": "https://cdn-avatars.huggingface.co/v1/production/uploads/680cb7d1233834890a64acee/5w_4aLfF-7MAyaIPOV498.jpeg",
+    "source_page": "https://huggingface.co/XiaomiMiMo",
+    "source_kind": "organisation avatar",
+    "fetched": "2026-12-26"
+  },
+  "mediatek-research": {
+    "file": "mediatek-research.png",
+    "type": "png",
+    "pixel_size": "80x80",
+    "source_pixel_size": "200x200",
+    "bytes": 5231,
+    "tile": "MR",
+    "source_url": "https://cdn-avatars.huggingface.co/v1/production/uploads/1669948083850-6213410828005421265b27d3.jpeg",
+    "source_page": "https://huggingface.co/MediaTek-Research",
+    "source_kind": "organisation avatar",
+    "fetched": "2026-12-26"
+  },
+  "funaudiollm": {
+    "file": "funaudiollm.png",
+    "type": "png",
+    "pixel_size": "80x80",
+    "source_pixel_size": "200x200",
+    "bytes": 6640,
+    "tile": "FA",
+    "source_url": "https://cdn-avatars.huggingface.co/v1/production/uploads/66752d7273808d253c98401b/JhZ3CdBOcytO-5wWF9U4r.png",
+    "source_page": "https://huggingface.co/FunAudioLLM",
+    "source_kind": "organisation avatar",
+    "fetched": "2026-12-26"
+  },
+  "fireredteam": {
+    "file": "fireredteam.png",
+    "type": "png",
+    "pixel_size": "80x80",
+    "source_pixel_size": "200x200",
+    "bytes": 5229,
+    "tile": "FR",
+    "source_url": "https://cdn-avatars.huggingface.co/v1/production/uploads/66ec07ef12bd743cfe91004e/PK3bgl6aF2RzW1QFKkq8R.png",
+    "source_page": "https://huggingface.co/FireRedTeam",
+    "source_kind": "organisation avatar",
+    "fetched": "2026-12-26"
+  },
+  "openformosa": {
+    "file": "openformosa.svg",
+    "type": "svg",
+    "viewBox": "0 0 64 64",
+    "bytes": 546,
+    "tile": "OF",
+    "source_url": "https://openformosa.com/assets/img/favicon.svg",
+    "source_page": "https://openformosa.com/press/",
+    "source_kind": "press kit",
+    "fetched": "2026-12-26"
+  },
+  "taiwan-tongues": {
+    "file": "taiwan-tongues.png",
+    "type": "png",
+    "pixel_size": "80x80",
+    "source_pixel_size": "200x200",
+    "bytes": 6931,
+    "tile": "TT",
+    "source_url": "https://cdn-avatars.huggingface.co/v1/production/uploads/6899658a524e753b0437b31d/9jdvX2wEPKxQf3gEy3AF8.jpeg",
+    "source_page": "https://huggingface.co/adi-gov-tw",
+    "source_kind": "organisation avatar",
+    "fetched": "2026-12-26"
+  }
+}

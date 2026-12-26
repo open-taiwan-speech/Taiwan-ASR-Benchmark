@@ -91,6 +91,13 @@ SITE_ICONS = (
     '<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">\n'
     '<link rel="apple-touch-icon" href="apple-touch-icon.png">'
 )
+# A single file makes no request, so its icon is inline: the published scores-only page carries the project's
+# small mark; a private page, which stays on one machine, carries none.
+_NO_ICON = '<link rel="icon" href="data:,">'
+_ROBOTS = '<meta name="robots" content="noindex, nofollow, noarchive">'
+# The link back to the page a published report sits beside: an https address, or a relative path with no scheme.
+_HOME_HREF = re.compile(r"https://[^\s\"'<>]+|[A-Za-z0-9._~/#?=&%-]+")
+_HOME_LABEL = "← 返回結果報告 Back to results report"
 _OPS = {"match": "=", "substitution": "S", "deletion": "D", "insertion": "I"}
 _PREDICTION = {"ok": 0, "missing": 1, "failed": 2}
 
@@ -142,8 +149,18 @@ def build_report(
     registry: Path | None = REGISTRY,
     label: str | None = None,
     shareable: bool = False,
+    home_href: str | None = None,
+    index: bool = False,
 ) -> Report:
-    """Read every results directory and the dataset they were scored on, and render the page for `out`."""
+    """Read every results directory and the dataset they were scored on, and render the page for `out`.
+
+    `home_href` puts a link back to the page this report is published beside at the top of it. `index` lets
+    search engines index a shareable report: without it every report asks them not to.
+    """
+    if home_href is not None and not _HOME_HREF.fullmatch(home_href):
+        raise ContractError([f"--home-href {home_href!r}: give an https address or a relative path"])
+    if index and not shareable:
+        raise ContractError(["--index is for a --shareable report: a report with transcripts is never indexed"])
     warnings: list[str] = []
     runs = load_runs(results)
     segments = read_segments(dataset)
@@ -157,7 +174,7 @@ def build_report(
     payload = build_payload(runs, segments, models, texts, out.parent, label=label, mode=mode)
     warnings += payload_warnings(payload)
     clips = 0 if shareable else len(payload["clips"]["id"])
-    return Report(render(payload), len(runs), clips, tuple(warnings))
+    return Report(render(payload, home_href, index=index), len(runs), clips, tuple(warnings))
 
 
 def payload_warnings(payload: dict[str, Any]) -> list[str]:
@@ -387,7 +404,7 @@ def build_payload(
     return payload
 
 
-def render(payload: dict[str, Any]) -> str:
+def render(payload: dict[str, Any], home_href: str | None = None, *, index: bool = False) -> str:
     """The page. A private or shareable page carries its data, script and styles inline; a hosted page
     loads app.js, app.css and its data from its own origin, so its policy allows no inline script."""
     mode = payload["mode"]
@@ -404,14 +421,16 @@ def render(payload: dict[str, Any]) -> str:
     else:
         data = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
         blob = base64.b64encode(gzip.compress(data, compresslevel=6, mtime=0)).decode("ascii")
-        css, js = ((ASSETS / name).read_text(encoding="utf-8") for name in ("report.css", "report.js"))
+        css, js = (ASSETS / "report.css").read_text(encoding="utf-8"), _script("report.js", mode)
         csp, style, script = _FILE_CSP, f"<style>{css}</style>", f"<script>{js}</script>"
     page = (ASSETS / "page.html").read_text(encoding="utf-8")
     for token, value in (
         ("{{TITLE}}", html.escape(title)),
         ("{{MODE}}", mode),
         ("{{CSP}}", csp),
-        ("{{ICONS}}", SITE_ICONS if mode in SITES else '<link rel="icon" href="data:,">'),
+        ("{{ICONS}}", SITE_ICONS if mode in SITES else _inline_icons() if mode == "shareable" else _NO_ICON),
+        ("{{ROBOTS}}", "" if index and mode == "shareable" else _ROBOTS),
+        ("{{HOME}}", f'<p class="home"><a href="{html.escape(home_href)}">{_HOME_LABEL}</a></p>' if home_href else ""),
         ("{{STRIP}}", html.escape(_STRIPS[mode])),
         ("{{STYLE}}", style),
         ("{{DATA}}", blob),
@@ -421,14 +440,32 @@ def render(payload: dict[str, Any]) -> str:
     return page
 
 
-# Code and wording only a gated site uses: its sign-in, its audio, its rights text. A public site's copy of
-# report.js and hosted.js leaves these lines out, so nothing of them is served there.
+# Code and wording only a gated site uses: its sign-in, its audio, its rights text. Every page that is published
+# openly leaves these lines out of its copy of report.js and hosted.js, so nothing of them is served there: a
+# public site's files, and the script a shareable report carries inline.
+_OPEN = ("public", "shareable")
 _GATED_ONLY = re.compile(r"^[ \t]*// gated-only \{\n.*?^[ \t]*// \} gated-only\n", re.M | re.S)
 
 
-def _site_script(name: str, mode: str) -> bytes:
+def _inline_icons() -> str:
+    """The project's small mark as data URIs, the same two the results page (`twasr announce`) carries."""
+    from twasr.announce.icon import load_icons  # here, not at the top: twasr.announce imports this module
+
+    icons = load_icons()
+    svg, png = (base64.b64encode(data).decode("ascii") for data in (icons.svg, icons.png32))
+    return (
+        f'<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{svg}">\n'
+        f'<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,{png}">'
+    )
+
+
+def _script(name: str, mode: str) -> str:
     text = (ASSETS / name).read_text(encoding="utf-8")
-    return (_GATED_ONLY.sub("", text) if mode == "public" else text).encode("utf-8")
+    return _GATED_ONLY.sub("", text) if mode in _OPEN else text
+
+
+def _site_script(name: str, mode: str) -> bytes:
+    return _script(name, mode).encode("utf-8")
 
 
 def write_site(

@@ -116,6 +116,9 @@ class Model:
     revision it measured, so a score is never read without them. Previews until the dataset is final."""
     api: Api | None = None
     """Set for an `api` entry, and only for one."""
+    domain_mismatch: str | None = None
+    """Set when the model was trained on a different kind of speech than broadcast: why, in one or two sentences.
+    A results page lists such a model apart from the comparison."""
 
     def model_language(self, language: str) -> str:
         """Map a benchmark language code, or "" for a withheld hint, to the model's own setting."""
@@ -198,6 +201,7 @@ def load(name_or_path: str | os.PathLike[str]) -> Model:
         smoke=record.get("smoke"),
         results=tuple(MappingProxyType(result) for result in record.get("results", ())),
         api=_api(record["api"]) if "api" in record else None,
+        domain_mismatch=record["domain_mismatch"]["basis"] if "domain_mismatch" in record else None,
     )
 
 
@@ -256,6 +260,7 @@ _OPTIONAL = {
     "smoke": dict,
     "api": dict,
     "provenance": dict,
+    "domain_mismatch": dict,
     "results": list,
 }
 _WEIGHTS = {"revision": str, "env": str, "params_b": (int, float)}
@@ -385,6 +390,14 @@ def _problems(record: dict, stem: str) -> list[str]:
 
     if "provenance" in record:
         problems += _provenance_problems(record["provenance"], open_weights)
+
+    if "domain_mismatch" in record:
+        mismatch = record["domain_mismatch"]
+        found = _typed(mismatch, {"basis": str}, "domain_mismatch.")
+        found += [f"unknown key 'domain_mismatch.{key}'" for key in mismatch if key != "basis"]
+        if not found and not mismatch["basis"].strip():
+            found.append("'domain_mismatch.basis' must say what the model was trained on")
+        problems += found
 
     if (record["access"] == "api") != ("api" in record):
         problems.append('an [api] table is required for access = "api" and allowed only there')

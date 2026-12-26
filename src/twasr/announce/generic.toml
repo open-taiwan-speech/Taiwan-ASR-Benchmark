@@ -1,0 +1,138 @@
+# The copy `twasr announce` uses when no copy file is given: any set of scored runs, no claims to check.
+
+[page]
+kicker = { zh = "Taiwan ASR Benchmark", en = "Taiwan ASR Benchmark" }
+tags = [
+  { zh = "{generated}", en = "{generated}" },
+  { zh = "計分版本 {normaliser}", en = "Scoring version {normaliser}" },
+]
+title = { zh = "{label}", en = "{label}" }
+deck = { zh = "{models} 個模型，以字元錯誤率（CER）與詞錯誤率（WER）計分。越低越好。", en = "{models} models, scored by character error rate (CER) and word error rate (WER). Lower is better." }
+# The link-preview card: the name set down its right edge.
+card.top = { zh = "Taiwan ASR Benchmark", en = "Taiwan ASR Benchmark" }
+nav = [
+  { href = "#results", zh = "結果", en = "Results" },
+  { href = "#table", zh = "完整分數表", en = "Complete score table" },
+  { href = "#method", zh = "方法", en = "Method" },
+]
+standing_note.zh = "參考答案是電視台字幕，未經人工校對。"
+standing_note.en = "References are broadcaster captions, not checked by a person."
+rendering_note.zh = "台語、客語的字幕是華語寫的：這裡的 CER 是與華語字幕的差距，不是聽寫正確率。"
+rendering_note.en = "Taigi and Hakka captions are written in Mandarin: CER here is distance from a Mandarin caption, not transcription accuracy."
+
+[languages.zh-TW]
+name = { zh = "華語", en = "Mandarin" }
+[languages.en]
+name = { zh = "英語", en = "English" }
+[languages.nan-TW]
+name = { zh = "台語", en = "Taigi" }
+[languages.hak-TW]
+name = { zh = "客語", en = "Hakka" }
+
+[footnotes.tied]
+zh = "「分不出高下」：兩個模型在同一批片段上成對比較，差距的 95% 區間包含零。這不表示兩者一樣好，只表示這批節目不足以分出勝負。"
+en = "\"Cannot be told apart\": the two models were compared in pairs on the same clips, and the 95% interval of their difference includes zero. It does not mean they are equally good, only that these episodes cannot decide."
+
+[[block]]
+type = "stats"
+id = "headline"
+languages = ["zh-TW", "en", "nan-TW", "hak-TW"]
+label = { zh = "{metric} 最低 · 越低越好", en = "Lowest {metric} · lower is better" }
+short = { zh = "{model}，另有 {rest} 個分不出高下", en = "{model}, and {rest} more that cannot be told apart" }
+short_single = { zh = "{model}，領先群只有它", en = "{model}, alone in the leading group" }
+group = { zh = "領先群 {count} 個模型分不出高下", en = "Leading group: {count} models that cannot be told apart" }
+single = { zh = "與其他宣稱支援的模型都分得出高下", en = "Can be told apart from every other model that claims it" }
+footnote = "tied"
+[block.note]
+nan-TW = { zh = "對照華語字幕", en = "Against Mandarin captions" }
+hak-TW = { zh = "對照華語字幕", en = "Against Mandarin captions" }
+
+[[block]]
+type = "sources"
+title = { zh = "測了什麼", en = "What was tested" }
+languages = ["zh-TW", "en", "nan-TW", "hak-TW"]
+# No {run_dates} here: a run.json need not record its date, and this copy must build for any runs.
+note.zh = "參考答案是電視台自己上傳 YouTube 的字幕，未經人工校對。"
+note.en = "The references are the captions the broadcasters uploaded to YouTube themselves, not checked by a person."
+# A phone shows this sentence and keeps the rows in a disclosure; without dates or channels it shows the rows.
+short.zh = "**測了什麼：**{episodes total} 集電視節目、{clips total} 個片段、約 {hours total} 小時，{published_months total} 上架；來源是{channels total}。參考答案是電視台自己上傳 YouTube 的字幕，未經人工校對。"
+short.en = "**What was tested:** {episodes total} TV episodes, {clips total} clips, about {hours total} hours, uploaded {published_months total}; from {channels total}. The references are the captions the broadcasters uploaded to YouTube themselves, not checked by a person."
+more = { zh = "各語言的節目與日期", en = "Programmes and dates by language" }
+
+[[block]]
+type = "heading"
+id = "results"
+text = { zh = "各語言結果", en = "Results by language" }
+
+[[block]]
+type = "chart"
+chart = "bars"
+id = "fig-zh"
+language = "zh-TW"
+unclaimed = "plot"
+title = { zh = "華語 CER", en = "Mandarin CER" }
+subtitle = { zh = "字元錯誤率，越低越好。長條下方的橫線與右側灰字是 95% 區間", en = "Character error rate. Lower is better. The line under each bar and the grey figures at right are the 95% interval." }
+
+[[block]]
+type = "chart"
+chart = "bars"
+id = "fig-en"
+language = "en"
+unclaimed = "plot"
+title = { zh = "英語 WER", en = "English WER" }
+subtitle = { zh = "詞錯誤率，越低越好。長條下方的橫線與右側灰字是 95% 區間", en = "Word error rate. Lower is better. The line under each bar and the grey figures at right are the 95% interval." }
+
+[[block]]
+type = "chart"
+chart = "bars"
+id = "fig-nan"
+language = "nan-TW"
+unclaimed = "plot"
+title = { zh = "台語 CER（對照華語字幕）", en = "Taigi CER (against Mandarin captions)" }
+subtitle = { zh = "字元錯誤率，越低越好。長條下方的橫線與右側灰字是 95% 區間", en = "Character error rate. Lower is better. The line under each bar and the grey figures at right are the 95% interval." }
+
+[[block]]
+type = "chart"
+chart = "bars"
+id = "fig-hak"
+language = "hak-TW"
+unclaimed = "plot"
+title = { zh = "客語 CER（對照華語字幕）", en = "Hakka CER (against Mandarin captions)" }
+subtitle = { zh = "字元錯誤率，越低越好。長條下方的橫線與右側灰字是 95% 區間", en = "Character error rate. Lower is better. The line under each bar and the grey figures at right are the 95% interval." }
+
+[[block]]
+type = "heading"
+id = "table"
+text = { zh = "完整分數表", en = "Complete score table" }
+
+[[block]]
+type = "table"
+id = "scores"
+speed_note = { zh = "沒有速度資料。", en = "No speed data." }
+experiments_title = { zh = "實驗設定（不列入比較）", en = "Experiments (not part of the comparison)" }
+
+[[block]]
+type = "heading"
+id = "method"
+text = { zh = "方法", en = "Method" }
+
+[[block]]
+type = "method"
+[[block.item]]
+lead = { zh = "錯誤率", en = "Error rate" }
+text = { zh = "把模型寫出的文字改成參考答案所需的替換、刪除、插入次數，除以參考答案的長度。華語、台語、客語以字計（CER），英語以詞計（WER）。可以超過 100%。", en = "The substitutions, deletions and insertions needed to turn the model's text into the reference, divided by the reference's length: characters for Mandarin, Taigi and Hakka (CER), words for English (WER). It can pass 100%." }
+[[block.item]]
+lead = { zh = "區間", en = "Intervals" }
+text.zh = "95% 區間把每一集當成一個群集，用線性化的群集穩健標準誤與自由度為「集數減一」的 t 分布計算，是近似值；單一錯誤率的區間在對數尺度上計算，所以不會低於零。"
+text.en = "Each 95% interval is approximate: a linearised cluster-robust standard error with episodes as the clusters, and Student's t with one degree of freedom fewer than the number of episodes; an interval for a single error rate is computed on the log scale, so it stays above zero."
+[[block.item]]
+lead = { zh = "分不出高下", en = "Cannot be told apart" }
+text.zh = "兩個模型在同一批片段上成對比較：逐集算出兩者錯誤數的差，再用同樣的方法求差距的 95% 區間；區間包含零，就是分不出高下。[^tied]"
+text.en = "Two models are compared in pairs on the same clips: the difference in their error counts is taken episode by episode, and the same method gives the 95% interval of the difference; when it includes zero, they cannot be told apart.[^tied]"
+[[block.item]]
+lead = { zh = "資料", en = "Data" }
+text = { zh = "{clips total} 個片段，約 {hours total} 小時，來自 {episodes total} 集節目。", en = "{clips total} clips, about {hours total} hours, from {episodes total} episodes." }
+
+[[block]]
+type = "footnotes"
+title = { zh = "註", en = "Notes" }

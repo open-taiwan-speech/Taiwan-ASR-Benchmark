@@ -62,6 +62,9 @@ note = "Neither card (README.md, README_EN.md) nor a web search gives a release 
 flag = "unknown"
 basis = "Fine-tune data: about 1,700 h of custom and synthetic Hakka speech (textbook content, TTS output, student data), not itemised. The large-v3-turbo base was fine-tuned on large-v3's transcription data, whose sources OpenAI does not name."
 
+[domain_mismatch]
+basis = "Fine-tuned on about 1,700 h of custom and synthetic Hakka speech (textbook content, TTS output, student data). This benchmark is broadcast television speech."
+
 [smoke]
 date = "2026-12-26"
 hardware = "1x RTX 3090 24 GB"

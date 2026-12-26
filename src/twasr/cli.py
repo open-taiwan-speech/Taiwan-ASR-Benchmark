@@ -225,6 +225,8 @@ def _report(args: argparse.Namespace) -> int:
         registry=args.registry or REGISTRY,
         label=args.label,
         shareable=args.shareable,
+        home_href=args.home_href,
+        index=args.index,
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(out, report.html)
@@ -241,6 +243,44 @@ def _report(args: argparse.Namespace) -> int:
     if not args.shareable and "private" not in out.name.lower():
         warnings.append(f"{out.name} does not say it is private; a name with 'private' in it keeps that obvious")
     _warn(warnings)
+    return 0
+
+
+def _announce(args: argparse.Namespace) -> int:
+    from twasr.announce import DEFAULT_COPY, build_announcement
+    from twasr.report import REGISTRY
+
+    copy = args.copy or (DEFAULT_COPY if DEFAULT_COPY.is_file() else None)
+    page = build_announcement(
+        args.results,
+        args.dataset,
+        copy=copy,
+        label=args.label,
+        explorer_href=args.explorer_href,
+        registry=args.registry or REGISTRY,
+        speed=args.speed,
+        draft=args.draft,
+        url=args.url,
+        index=args.index,
+        canonical=args.canonical,
+    )
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    write_atomic(args.out, page.html)
+    for name, content in page.beside.items():
+        path = args.out.parent / name
+        if isinstance(content, bytes):
+            path.write_bytes(content)
+        else:
+            write_atomic(path, content)
+    source = f"copy {copy}" if copy else "the generic copy (no --copy, and no docs/announce/preview.toml here)"
+    print(
+        f"Results page, {_count(page.runs, 'run')}, {args.out.stat().st_size / 1e3:.0f} kB, from {source}: {args.out}"
+    )
+    card = args.out.parent / page.card
+    print(f"Link-preview card: {card}; render it to the PNG beside it, the image og:image names, with")
+    print(f"  uv run --with playwright python -m twasr.announce.card_png {card}")
+    print("Search engines may index the page." if args.index else "The page asks search engines not to index it.")
+    _warn(list(page.warnings))
     return 0
 
 
@@ -615,6 +655,18 @@ def _parser() -> argparse.ArgumentParser:
         help="scores and charts only: no reference or model text, no clip ids, no audio links",
     )
     report.add_argument(
+        "--index",
+        action="store_true",
+        help="let search engines index a --shareable report: no robots meta tag. Only for the final build at"
+        " the final address; every other report asks not to be indexed",
+    )
+    report.add_argument(
+        "--home-href",
+        metavar="HREF",
+        help="put a link back to the results page this report is published beside at its top:"
+        " an https address or a relative path such as index.html",
+    )
+    report.add_argument(
         "--raw",
         type=Path,
         nargs="+",
@@ -631,6 +683,63 @@ def _parser() -> argparse.ArgumentParser:
     )
     report.add_argument("--label", help="a label shown on the report, such as 'preview 2026-12-26'")
     report.set_defaults(handler=_report)
+
+    announce = commands.add_parser(
+        "announce",
+        help="write a readable results page from scored runs",
+        description="Write one self-contained HTML results page, in Chinese and English, from the directories"
+        " twasr score wrote: headline numbers, charts, the complete table and the method, worded by a copy file"
+        " whose every number is computed and whose every claim is checked against the scores. A failed check stops"
+        " the build. The page holds scores and counts only, never transcripts, clip ids or local paths.",
+    )
+    announce.add_argument("results", type=Path, nargs="+", help="directories written by twasr score")
+    announce.add_argument(
+        "--dataset", type=Path, required=True, metavar="DIR", help="the dataset the runs were scored on"
+    )
+    announce.add_argument(
+        "--copy",
+        type=Path,
+        metavar="FILE",
+        help="the copy file (default: docs/announce/preview.toml when it exists here, else a generic page)",
+    )
+    announce.add_argument("--label", help="a label for the page, such as 'preview 2026-12-26'")
+    announce.add_argument("--explorer-href", metavar="URL", help="link to the full data explorer, such as data.html")
+    announce.add_argument(
+        "--registry",
+        type=Path,
+        metavar="DIR",
+        help="model registry with each model's claimed languages (default: adapters/models, which twasr ships)",
+    )
+    announce.add_argument(
+        "--speed",
+        type=Path,
+        nargs="+",
+        action="extend",
+        default=[],
+        metavar="FILE",
+        help="speed.public.json files (format twasr-speed-1); the table gains an RTFx column",
+    )
+    announce.add_argument("--draft", action="store_true", help="mark the page as a draft with a strip at the top")
+    announce.add_argument(
+        "--url",
+        metavar="URL",
+        help="the page's public https address: adds a canonical link and absolute link-preview tags (og:url and"
+        " og:image, the card-YYYYMMDD.png served beside the page); without it link previews have no image",
+    )
+    announce.add_argument(
+        "--canonical",
+        metavar="URL",
+        help="the address the canonical link names when it is not --url: for a rehearsal served at --url of a page"
+        " whose final address is known. og:url and og:image keep --url, where the card is",
+    )
+    announce.add_argument(
+        "--index",
+        action="store_true",
+        help="let search engines index the page: no robots meta tag and no X-Robots-Tag in the _headers file"
+        " written beside it. Only for the final build at the final address, so it needs --url",
+    )
+    announce.add_argument("-o", "--out", type=Path, default=Path("index.html"), help="HTML file to write")
+    announce.set_defaults(handler=_announce)
     return parser
 
 

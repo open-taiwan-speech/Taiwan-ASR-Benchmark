@@ -36,6 +36,7 @@ packages = ["src/twasr"]
 [tool.hatch.build.targets.wheel.force-include]
 "adapters/models" = "twasr/_shipped/models"
 "dataset/rebuild_manifest" = "twasr/_shipped/rebuild_manifest"
+"assets/icon" = "twasr/_shipped/icon"
 
 [tool.ruff]
 line-length = 120

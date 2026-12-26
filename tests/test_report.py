@@ -369,3 +369,67 @@ def test_aligned_han_text_shows_the_captions_characters_and_traditional_output()
     assert ":" in ops  # 臺 in the caption against 台 in the output: a match shown in each side's characters
     english = _score_utterance(Utterance("e", "en", "Hello, World!", "hello world", "v", "verbatim"))
     assert _alignment(english, "Hello, World!", "hello world") == _alignment(english)
+
+
+def test_home_href_puts_a_link_back_to_the_results_page_at_the_top(data, tmp_path):
+    a = scored(tmp_path, "a", data, all_right())
+    out = tmp_path / "share.html"
+    assert report(a, "--dataset", data, "--shareable", "-o", out) == 0
+    assert 'class="home"' not in out.read_text().split("<body>")[1]
+    assert report(a, "--dataset", data, "--shareable", "--home-href", "index.html", "-o", out) == 0
+    body = out.read_text().split("<body>")[1]
+    assert '<p class="home"><a href="index.html">← 返回結果報告 Back to results report</a></p>' in body
+    assert body.index('class="home"') < body.index('id="app"')
+
+
+@pytest.mark.parametrize("href", ["javascript:alert(1)", "http://example.org/", 'x" onclick="y', "data:text/html,x"])
+def test_home_href_refuses_anything_but_https_or_a_relative_path(data, tmp_path, href, capsys):
+    a = scored(tmp_path, "a", data, all_right())
+    assert report(a, "--dataset", data, "--shareable", "--home-href", href, "-o", tmp_path / "s.html") != 0
+    assert "--home-href" in capsys.readouterr().err
+    assert not (tmp_path / "s.html").exists()
+
+
+def test_a_shareable_report_asks_not_to_be_indexed_unless_told_and_a_private_one_always_does(data, tmp_path, capsys):
+    a = scored(tmp_path, "a", data, all_right())
+    robots = '<meta name="robots" content="noindex, nofollow, noarchive">'
+    out = tmp_path / "share.html"
+    assert report(a, "--dataset", data, "--shareable", "-o", out) == 0
+    assert robots in out.read_text()
+    assert report(a, "--dataset", data, "--shareable", "--index", "-o", out) == 0
+    assert "robots" not in out.read_text().split("</head>")[0]
+    private = tmp_path / "r.private.html"
+    assert report(a, "--dataset", data, "--index", "-o", private) != 0
+    assert "--index is for a --shareable report" in capsys.readouterr().err and not private.exists()
+    assert report(a, "--dataset", data, "-o", private) == 0
+    assert robots in private.read_text()
+
+
+def test_a_shareable_report_carries_the_project_icon_inline_and_a_private_one_none(data, tmp_path):
+    import base64
+
+    from twasr.announce.icon import load_icons
+
+    a = scored(tmp_path, "a", data, all_right())
+    out, private = tmp_path / "share.html", tmp_path / "r.private.html"
+    assert report(a, "--dataset", data, "--shareable", "-o", out) == 0
+    assert report(a, "--dataset", data, "-o", private) == 0
+    head = out.read_text().split("</head>")[0]
+    icons = load_icons()
+    assert f"data:image/svg+xml;base64,{base64.b64encode(icons.svg).decode()}" in head
+    assert f"data:image/png;base64,{base64.b64encode(icons.png32).decode()}" in head
+    assert '<link rel="icon" href="data:,">' in private.read_text().split("</head>")[0]
+
+
+def test_a_shareable_report_carries_none_of_the_gated_sites_wording_shown_or_not(data, tmp_path):
+    """A shareable report is published, and a script inlined in a page is part of the page: the gated site's
+    rights and removal text is left out of it, as it is out of a public site. A private report keeps it."""
+    import re
+
+    a = scored(tmp_path, "a", data, all_right())
+    out, private = tmp_path / "share.html", tmp_path / "r.private.html"
+    assert report(a, "--dataset", data, "--shareable", "-o", out) == 0
+    assert report(a, "--dataset", data, "-o", private) == 0
+    words = re.compile(r"下架|takedown|take down|removal|移除|gated-only", re.I)
+    assert not words.search(out.read_text(encoding="utf-8"))
+    assert "gated-only" in private.read_text(encoding="utf-8")
