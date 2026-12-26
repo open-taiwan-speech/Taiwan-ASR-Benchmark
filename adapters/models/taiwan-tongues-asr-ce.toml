@@ -60,6 +60,17 @@ support = "supported"
 model_language = "en"
 note = "Deviates from the vendor, whose every inference path sends zh for English too (api/file_asr.py turns en into zh). On the 546 scored English clips of the 2026-12-26 preview, zh gave WER 10.98% against 11.57% with en, a difference within the 95% interval (-0.47 to +1.65 points). Switch to zh at the next full rerun."
 
+[provenance]
+source_url = "https://huggingface.co/adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0"
+released = "unknown"
+revision_date = "2025-10-01T08:35:22Z"
+revision_source = "https://huggingface.co/adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0/commit/d7f1af144a6ff842e8ace2333077e2a5aac98380"
+weight_files = ["model.bin"]
+hub_created = "2025-10-01T07:55:06Z"
+hub_created_source = "https://huggingface.co/api/models/adi-gov-tw/Taiwan-Tongues-ASR-CE-v1.0"
+code_url = "https://github.com/adi-gov-tw/Taiwan-Tongues-ASR-CE"
+note = "No dated release statement on either card, the GitHub README or moda.gov.tw; the date-released 2025-07-14 in the code repository's CITATION.cff sits in a template whose repository-code is a placeholder. The repo that was run is the CTranslate2 build for inference; adi-gov-tw/Taiwan-Tongues-ASR-CE-pretrained-v1.0 holds the Transformers weights for fine-tuning."
+
 [contamination]
 flag = "unknown"
 basis = "The training corpus of the released model is undisclosed; the vendor says only that its published sample corpora were not used (docs/research/04-models.md section 3)."

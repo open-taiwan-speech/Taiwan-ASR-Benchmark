@@ -49,9 +49,21 @@ note = "No Hakka on the card; decoded as Chinese."
 support = "supported"
 model_language = "English"
 
+[provenance]
+source_url = "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+released = "2026-01-29"
+released_source = "https://github.com/QwenLM/Qwen3-ASR"
+revision_date = "2026-01-28T03:17:06Z"
+revision_source = "https://huggingface.co/Qwen/Qwen3-ASR-0.6B/commit/9ba1d4a347453a45ef3fa6baabe6a1a5a132397e"
+weight_files = ["model.safetensors"]
+hub_created = "2026-01-28T03:15:39Z"
+hub_created_source = "https://huggingface.co/api/models/Qwen/Qwen3-ASR-0.6B"
+paper_url = "https://arxiv.org/abs/2601.21337"
+code_url = "https://github.com/QwenLM/Qwen3-ASR"
+
 [contamination]
 flag = "unknown"
-basis = "Trained on tens of millions of hours of pseudo-labelled web-scale speech; sources undisclosed."
+basis = "The AuT encoder was pretrained on \"approximately 40 million hours of pseudo-labeled ASR data, where the majority is in Chinese and English\" (arXiv 2601.21337); the sources are not named."
 
 [smoke]
 date = "2026-12-25"

@@ -45,9 +45,21 @@ note = "No Hakka token or claim; decoded as zh."
 support = "supported"
 model_language = "en"
 
+[provenance]
+source_url = "https://huggingface.co/openai/whisper-large-v3-turbo"
+released = "2024-10-01"
+released_source = "https://github.com/openai/whisper/discussions/2363"
+revision_date = "2024-10-01T08:00:34Z"
+revision_source = "https://huggingface.co/openai/whisper-large-v3-turbo/commit/57d207fdeb9f44fffde0a0fd30f2cd792df93de5"
+weight_files = ["model.safetensors"]
+hub_created = "2024-10-01T07:39:28Z"
+hub_created_source = "https://huggingface.co/api/models/openai/whisper-large-v3-turbo"
+paper_url = "https://arxiv.org/abs/2212.04356"
+code_url = "https://github.com/openai/whisper"
+
 [contamination]
 flag = "possible"
-basis = "Trained on undisclosed web audio; YouTube is widely assumed, so Taiwan TV uploads may have been seen."
+basis = "The card says \"No information provided\". OpenAI's release note says it was fine-tuned \"over the same amount of multilingual transcription data used for training large-v3\". OpenAI does not name the sources, so Taiwan TV uploads may have been seen."
 
 [smoke]
 date = "2026-12-26"

@@ -48,9 +48,19 @@ support = "unsupported"
 model_language = "en"
 note = "The card claims only Hakka recognition; the large-v3-turbo base supports English."
 
+[provenance]
+source_url = "https://huggingface.co/NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6"
+released = "unknown"
+revision_date = "2026-03-11T05:59:05Z"
+revision_source = "https://huggingface.co/NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6/commit/1694f6d579be100a23383d20cb83211639318c7f"
+weight_files = ["model.safetensors"]
+hub_created = "2026-03-11T02:26:14Z"
+hub_created_source = "https://huggingface.co/api/models/NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6"
+note = "Neither card (README.md, README_EN.md) nor a web search gives a release date; the card's citation gives only the year 2026."
+
 [contamination]
 flag = "unknown"
-basis = "Fine-tune data: about 1,700 h of custom and synthetic Hakka speech (textbook content, TTS output, student data), not itemised. The large-v3-turbo base was trained on undisclosed web audio."
+basis = "Fine-tune data: about 1,700 h of custom and synthetic Hakka speech (textbook content, TTS output, student data), not itemised. The large-v3-turbo base was fine-tuned on large-v3's transcription data, whose sources OpenAI does not name."
 
 [smoke]
 date = "2026-12-26"

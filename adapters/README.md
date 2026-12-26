@@ -67,10 +67,13 @@ Everything on that command line comes from the registry file, so `run.json` reco
 | `no_hint_language` | What the adapter passes when the run withholds the language hint. |
 | `[decoding]` | Every setting that affects the output. Copied into `run.json`. |
 | `[contamination]` | `flag` (`clean`, `low`, `possible`, `unknown`, `high`) and `basis`: how likely the training data overlaps the benchmark's broadcast sources. |
+| `[provenance]` | Where the model comes from and when it was released, each date beside the URL it was read from. `source_url`: the page a reader opens, the Hub page of the repo that was run or the vendor's page for an API. `released`: the earliest date the maker stated that the weights, or the API model, were available (`YYYY-MM-DD`, `YYYY-MM` when the maker gives only a month, or `unknown` with a `note` saying what was checked), and `released_source`. Open weights only: `revision_date`, when the files `weight_files` names (the ones the adapter loads) were last changed at the pinned revision, in UTC, with `revision_source`, the Hub commit that changed them; `hub_created` and `hub_created_source`, the repo's creation. Optional: `paper_url`, `code_url`, `note`. |
 | `caveats` | What a leaderboard reader needs to know. |
 | `[[components]]` | Anything else the model needs, pinned: another Hub repo or a vendor code repository. |
 | `[api]` | For an `api` entry only: `vendor`, `endpoint`, `key_env` (the environment variable holding the key), `[api.price]` (`usd_per_audio_hour`, token prices where the vendor bills tokens, `basis`, `source`), `[api.data]` (`training`, `retention`, `opt_out`, quoted from the vendor, and their `sources`), and one `[[api.runs]]` per full run over the benchmark, because an API result is a dated snapshot: `date`, `dataset`, `clips`, `passes`, `served_model` (what the vendor said it served), `failed_clips`, `s_per_clip`, `cost_usd` (all passes), `usd_per_audio_hour`, and, for more than one pass, `identical_share` (clips with the same text in every pass) and `max_range_points` (the largest spread of a language's error rate across passes). |
 | `[smoke]` | Measurements from a smoke run on one machine. Not a benchmark result. An API entry has no `hardware`, `peak_gpu_mem_mib` or `load_s`, and may give `cost_usd`. |
+
+**Release dates.** `released` is what a reader means by released, and it can trail the weights by months: a repo is often created private and opened later. `revision_date` is what bounds the training data. A clip uploaded after it cannot be in those weights' training data, so the report counts, per language, the episodes uploaded after it. The count uses YouTube upload dates, and a programme can air on television first, so it is an upper bound. An experiment carries its reference entry's `[provenance]` unchanged, and a test fails if the two differ. `uv run python scripts/check_provenance.py` reads the Hub dates of every open-weight entry again and fails on any difference (a gated repo needs `HF_TOKEN`).
 
 **Unsupported is not the same as bad.** Every model is run on all four languages. Where a model has no Taigi or Hakka mode, the adapter passes the most sensible setting (usually Mandarin) and the registry says `support = "unsupported"`. A leaderboard must show that cell as unsupported, not as a high error rate.
 
@@ -108,7 +111,7 @@ A run is started offline (`HF_HUB_OFFLINE=1`, `USE_HUB_KERNELS=NO`), so a missin
 
 ## Adding a model
 
-1. Write `adapters/models/<name>.toml`. `tests/test_adapters.py` validates every file in that directory.
+1. Write `adapters/models/<name>.toml`, `[provenance]` included. `tests/test_adapters.py` validates every file in that directory, and `scripts/check_provenance.py` prints the Hub dates to record.
 2. Reuse an adapter module if the model's family has one. Otherwise write `adapters/<family>.py`:
 
 	```python

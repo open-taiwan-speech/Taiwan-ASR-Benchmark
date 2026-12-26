@@ -313,3 +313,20 @@ def test_a_registry_that_is_not_there_is_refused_and_none_at_all_is_a_warning(da
     assert "no-such-folder: no such registry folder" in capsys.readouterr().err
     built = build_report([a], data, out, registry=None)
     assert any("no model registry" in warning for warning in built.warnings)
+
+
+def test_both_reports_carry_where_each_model_comes_from_and_when_it_was_released(data, tmp_path):
+    registry = tmp_path / "models"
+    registry.mkdir()
+    (registry / "fake.toml").write_text(
+        'name = "a"\nmodel_id = "org/fake"\n[contamination]\nflag = "unknown"\nbasis = "undisclosed"\n'
+        '[provenance]\nsource_url = "https://huggingface.co/org/fake"\nreleased = "2026-01-29"\n'
+        'released_source = "https://example.org/news"\nrevision_date = "2026-01-28T03:17:06Z"\n'
+    )
+    a = scored(tmp_path, "a", data, all_right())
+    for mode in ([], ["--shareable"]):
+        out = tmp_path / f"r{len(mode)}.html"
+        assert report(a, "--dataset", data, "--registry", registry, *mode, "-o", out) == 0
+        (run,) = payload(out)["runs"]
+        assert run["provenance"]["released"] == "2026-01-29", mode
+        assert run["provenance"]["revision_date"] == "2026-01-28T03:17:06Z", mode

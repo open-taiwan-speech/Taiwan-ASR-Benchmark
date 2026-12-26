@@ -7,6 +7,7 @@ file, so `run.json`, the leaderboard and the code that ran the model all quote o
 This module uses the standard library only, because every model environment imports it.
 """
 
+import datetime
 import os
 import re
 import tomllib
@@ -99,6 +100,9 @@ class Model:
     caveats: tuple[str, ...]
     components: tuple[Component, ...]
     license_note: str
+    provenance: Mapping[str, Any]
+    """Where the model comes from and when it was released, each date with the URL it was read from.
+    Empty only for an entry outside the shipped registry; the tests require it there."""
     smoke: Mapping[str, Any] | None
     api: Api | None = None
     """Set for an `api` entry, and only for one."""
@@ -180,6 +184,7 @@ def load(name_or_path: str | os.PathLike[str]) -> Model:
         caveats=tuple(record.get("caveats", ())),
         components=tuple(Component(**component) for component in record.get("components", ())),
         license_note=record.get("license_note", ""),
+        provenance=MappingProxyType(record.get("provenance", {})),
         smoke=record.get("smoke"),
         api=_api(record["api"]) if "api" in record else None,
     )
@@ -232,7 +237,15 @@ _TOP = {
     "languages": dict,
     "contamination": dict,
 }
-_OPTIONAL = {"license_note": str, "decoding": dict, "caveats": list, "components": list, "smoke": dict, "api": dict}
+_OPTIONAL = {
+    "license_note": str,
+    "decoding": dict,
+    "caveats": list,
+    "components": list,
+    "smoke": dict,
+    "api": dict,
+    "provenance": dict,
+}
 _WEIGHTS = {"revision": str, "env": str, "params_b": (int, float)}
 """Required for open weights, which are pinned to a commit and run in a local environment.
 Optional for `api` and `private` entries, which have neither."""
@@ -318,6 +331,9 @@ def _problems(record: dict, stem: str) -> list[str]:
             found = [f"'{where}revision' must be a full 40-character commit hash"]
         problems += found
 
+    if "provenance" in record:
+        problems += _provenance_problems(record["provenance"], open_weights)
+
     if (record["access"] == "api") != ("api" in record):
         problems.append('an [api] table is required for access = "api" and allowed only there')
     elif "api" in record:
@@ -359,3 +375,55 @@ def _api_problems(api: dict) -> list[str]:
     if not problems and not all(isinstance(url, str) and url.startswith("https://") for url in data["sources"]):
         problems.append("'api.data.sources' must be a list of https URLs")
     return problems
+
+
+UNKNOWN = "unknown"
+_PROVENANCE = {"source_url": str, "released": str}
+_PROVENANCE_OPTIONAL = {"released_source": str, "paper_url": str, "code_url": str, "note": str}
+_PROVENANCE_WEIGHTS = {
+    "revision_date": str,
+    "revision_source": str,
+    "weight_files": list,
+    "hub_created": str,
+    "hub_created_source": str,
+}
+"""Required for open weights and allowed only there: the Hub's dates for the pinned snapshot, which
+scripts/check_provenance.py reads and checks. A hosted model has no weights to date."""
+
+
+def _provenance_problems(provenance: dict, open_weights: bool) -> list[str]:
+    weights = _PROVENANCE_WEIGHTS if open_weights else {}
+    problems = _typed(provenance, _PROVENANCE, "provenance.") + _typed(provenance, weights, "provenance.")
+    problems += _typed(provenance, _PROVENANCE_OPTIONAL, "provenance.", required=False)
+    known = {**_PROVENANCE, **_PROVENANCE_OPTIONAL, **weights}
+    problems += [f"unknown key 'provenance.{key}'" for key in provenance if key not in known]
+    if problems:
+        return problems
+    released = provenance["released"]
+    if released == UNKNOWN:
+        if "released_source" in provenance or not provenance.get("note"):
+            problems.append("an unknown 'provenance.released' has no released_source, and a note says what was checked")
+    elif not _calendar(released, "%Y-%m-%d", "%Y-%m"):
+        problems.append(f"'provenance.released' must be YYYY-MM-DD, YYYY-MM or {UNKNOWN!r}, got {released!r}")
+    elif "released_source" not in provenance:
+        problems.append("missing provenance.'released_source': the URL the release date was read from")
+    for key in ("revision_date", "hub_created"):
+        if key in provenance and not _calendar(provenance[key], "%Y-%m-%dT%H:%M:%SZ"):
+            problems.append(f"'provenance.{key}' must be a UTC time like 2025-11-28T04:04:31Z")
+    files = provenance.get("weight_files")
+    if files is not None and not (files and all(isinstance(pattern, str) for pattern in files)):
+        problems.append("'provenance.weight_files' must list the weight files the adapter loads")
+    urls = [value for key, value in provenance.items() if key.endswith(("_url", "_source"))]
+    if not all(url.startswith("https://") for url in urls):
+        problems.append("every 'provenance' URL must be an https URL")
+    return problems
+
+
+def _calendar(value: str, *formats: str) -> bool:
+    for form in formats:
+        try:
+            datetime.datetime.strptime(value, form)
+        except ValueError:
+            continue
+        return True
+    return False

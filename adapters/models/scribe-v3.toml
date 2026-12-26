@@ -41,6 +41,11 @@ note = "No Hakka code; the API rejects hak with HTTP 400. Sent the Mandarin code
 support = "supported"
 model_language = "eng"
 
+[provenance]
+source_url = "https://elevenlabs.io/docs/overview/capabilities/speech-to-text"
+released = "2026-11-09"
+released_source = "https://elevenlabs.io/docs/changelog"
+
 [contamination]
 flag = "unknown"
 basis = "ElevenLabs does not disclose the training data. The 20 smoke clips (2026-12-25) and every benchmark clip (2026-12-26) were sent without a confirmed training opt-out, so iterations under this name after 2026-12-26 may have trained on the benchmark audio. Treat a later run's score as possibly contaminated."

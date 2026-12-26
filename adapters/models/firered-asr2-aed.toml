@@ -47,9 +47,21 @@ note = "Hakka is not among the listed dialects. Decoded like every other clip."
 support = "supported"
 model_language = ""
 
+[provenance]
+source_url = "https://huggingface.co/FireRedTeam/FireRedASR2-AED"
+released = "2026-02-12"
+released_source = "https://github.com/FireRedTeam/FireRedASR2S"
+revision_date = "2026-02-12T03:28:21Z"
+revision_source = "https://huggingface.co/FireRedTeam/FireRedASR2-AED/commit/30f77eafcd83da4eea3878bb20940b74decc2575"
+weight_files = ["model.pth.tar"]
+hub_created = "2026-02-12T02:25:14Z"
+hub_created_source = "https://huggingface.co/api/models/FireRedTeam/FireRedASR2-AED"
+paper_url = "https://arxiv.org/abs/2603.10420"
+code_url = "https://github.com/FireRedTeam/FireRedASR2S"
+
 [contamination]
 flag = "unknown"
-basis = "Undisclosed industrial training corpus (docs/research/04-models.md, section 3)."
+basis = "About 200,000 h of supervised data covering \"Mandarin, English, Chinese dialects, code-switching, speech and singing\" (arXiv 2603.10420); the sources are not named."
 
 [[components]]
 kind = "git"

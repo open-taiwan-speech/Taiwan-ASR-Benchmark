@@ -46,9 +46,22 @@ support = "supported"
 model_language = "en"
 note = "Trained on CommonVoice 17 English and code-switched speech."
 
+[provenance]
+source_url = "https://huggingface.co/MediaTek-Research/Breeze-ASR-25"
+released = "2025-07-01"
+released_source = "https://www.mediatek.com/zh-tw/press-room/mediatek-research-unveils-mr-breeze-asr-25-an-open-source-ai-model-for-taiwanese-speech"
+revision_date = "2025-06-06T02:15:46Z"
+revision_source = "https://huggingface.co/MediaTek-Research/Breeze-ASR-25/commit/7eab13e584f542f9ea7a96995bbffd90b6f33c29"
+weight_files = ["model.safetensors"]
+hub_created = "2025-06-06T02:13:02Z"
+hub_created_source = "https://huggingface.co/api/models/MediaTek-Research/Breeze-ASR-25"
+paper_url = "https://arxiv.org/abs/2506.11130"
+code_url = "https://github.com/mtkresearch/Breeze-ASR-25"
+note = "The press release says the weights were already on the Hub a few days earlier."
+
 [contamination]
 flag = "clean"
-basis = "Fine-tune data fully listed: synthetic Mandarin (FineWeb2 text, BreezyVoice TTS), CommonVoice 17 English, NTU ML2021. No broadcast or YouTube TV data. The large-v2 base was trained on undisclosed web audio."
+basis = "The card lists the fine-tune data, \"sampled from the following publicly available sources with permissive open-source licenses, where all Chinese data are synthetic\": about 10,000 h of Mandarin that BreezyVoice synthesised from FineWeb2 web text, CommonVoice 17 English and NTU ML2021. None of it is broadcast audio. The TTS was trained on 6,000 h of unlabelled audio of unstated origin (arXiv 2506.11130). The large-v2 base was trained on 680,000 h of audio collected from the internet, sources not named."
 
 [smoke]
 date = "2026-12-25"

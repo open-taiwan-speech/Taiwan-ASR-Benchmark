@@ -193,6 +193,7 @@ th.sortable[aria-sort="descending"]::after { content: " \2193"; }
 
 details.notes summary { cursor: pointer; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
 details.notes p { font-size: 12px; color: var(--ink-2); margin: 4px 0 0; max-width: 72ch; overflow-wrap: anywhere; }
+details.prov ul { font-size: 12px; color: var(--ink-2); margin: 4px 0 0; padding-left: 16px; max-width: 72ch; overflow-wrap: anywhere; }
 svg.chart { max-width: 100%; height: auto; display: block; }
 .hchart { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); gap: 8px 12px; align-items: center; margin-bottom: 12px; }
 .hname { font-size: 12px; overflow-wrap: anywhere; line-height: 1.3; }

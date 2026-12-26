@@ -57,6 +57,18 @@ support = "unsupported"
 model_language = "en"
 note = "The package's English instruction. The model card says whole-sentence English is unusable."
 
+[provenance]
+source_url = "https://huggingface.co/OpenFormosa/blackbear-asr"
+released = "2026-11-28"
+released_source = "https://openformosa.com/blog/2026/11/28/blackbear-asr/"
+revision_date = "2026-11-28T12:05:11Z"
+revision_source = "https://huggingface.co/OpenFormosa/blackbear-asr/commit/2fc0b3746c0022c6a7bcaaf680efc955c9cde354"
+weight_files = ["acoustic.safetensors", "aux.safetensors", "barbet/model.safetensors"]
+hub_created = "2026-11-28T02:39:19Z"
+hub_created_source = "https://huggingface.co/api/models/OpenFormosa/blackbear-asr"
+code_url = "https://github.com/OpenFormosa/blackbear-asr"
+note = "Gated. The repo that was run holds both the acoustic model and the Barbet language model (barbet/). The card says a technical report will follow."
+
 [contamination]
 flag = "high"
 basis = "The model card says the content and sources of the training data are not disclosed. Its unseen Taigi drama test set is a public Taigi drama test set with the sentences that also appear in the training subtitles removed, which implies the training set includes Taigi TV drama subtitles, the same domain as this benchmark's sources."

@@ -48,9 +48,19 @@ support = "unsupported"
 model_language = "en"
 note = "The card claims only Taigi recognition; the large-v3-turbo base supports English."
 
+[provenance]
+source_url = "https://huggingface.co/NUTN-KWS/Whisper-Taiwanese-model-v0.5"
+released = "unknown"
+revision_date = "2025-06-23T00:12:13Z"
+revision_source = "https://huggingface.co/NUTN-KWS/Whisper-Taiwanese-model-v0.5/commit/73d1593e7abe4b107eaf6f462abc3292e3a2f6ee"
+weight_files = ["model.safetensors"]
+hub_created = "2025-06-22T23:02:33Z"
+hub_created_source = "https://huggingface.co/api/models/NUTN-KWS/Whisper-Taiwanese-model-v0.5"
+note = "Neither card (README.md, README_EN.md) nor a web search gives a release date; the card's citation gives only the year 2025."
+
 [contamination]
 flag = "low"
-basis = "Fine-tune data: about 90 h of JEN-PIN teaching materials, student learning data and the Ministry of Education Taigi dictionary. The large-v3-turbo base was trained on undisclosed web audio."
+basis = "Fine-tune data: about 90 h of JEN-PIN teaching materials, student learning data and the Ministry of Education Taigi dictionary. The large-v3-turbo base was fine-tuned on large-v3's transcription data, whose sources OpenAI does not name."
 
 [smoke]
 date = "2026-12-26"

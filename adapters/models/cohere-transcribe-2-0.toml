@@ -44,9 +44,20 @@ note = "Not among the 14 languages; decoded as Mandarin."
 support = "supported"
 model_language = "en"
 
+[provenance]
+source_url = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
+released = "2026-12-07"
+released_source = "https://cohere.com/blog/transcribe-2"
+revision_date = "2026-12-04T16:26:25Z"
+revision_source = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0/commit/77da1ffc0fb0783fa8a297b36c2d7e4e0d26df6d"
+weight_files = ["model.safetensors"]
+hub_created = "2026-12-04T16:26:20Z"
+hub_created_source = "https://huggingface.co/api/models/CohereLabs/cohere-transcribe-2.0"
+paper_url = "https://arxiv.org/abs/2612.19230"
+
 [contamination]
 flag = "unknown"
-basis = "Training data undisclosed (docs/research/04-models.md section 3)."
+basis = "Neither the card nor the paper (arXiv 2612.19230) names the training corpora. The card says only that the model was trained from scratch on 14 languages; the paper says GigaSpeech, SPGISpeech and TED-LIUM were not used."
 
 [smoke]
 date = "2026-12-26"

@@ -197,6 +197,7 @@ def read_registry(directory: Path) -> dict[str, dict[str, Any]]:
                 for code, value in record.get("languages", {}).items()
             },
             "contamination": record.get("contamination"),
+            "provenance": record.get("provenance"),
         }
         models[record.get("name", path.stem)] = entry
         models.setdefault(record.get("model_id", ""), entry)
@@ -281,6 +282,7 @@ def build_payload(
                 "not_run": summary["not_run"],
                 "support": model["support"] if model else None,
                 "contamination": model["contamination"] if model else None,
+                "provenance": model["provenance"] if model else None,
                 "languages": languages,
             }
         )

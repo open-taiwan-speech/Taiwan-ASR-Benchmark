@@ -67,9 +67,21 @@ languages.nan-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "sensib
 languages.hak-TW = { clips = 5, nonempty = 5, script = "Hans", verdict = "sensible" }
 languages.en = { clips = 5, nonempty = 5, script = "Latn", verdict = "sensible" }
 
+[provenance]
+source_url = "https://huggingface.co/XiaomiMiMo/MiMo-V2.5-ASR"
+released = "2026-04"
+released_source = "https://mimo.xiaomi.com/mimo-v2-5-asr"
+revision_date = "2026-04-23T11:45:39Z"
+revision_source = "https://huggingface.co/XiaomiMiMo/MiMo-V2.5-ASR/commit/9e1560acca535511749d4c72d6bf4b1c80e832b3"
+weight_files = ["model-*.safetensors"]
+hub_created = "2026-04-23T06:30:09Z"
+hub_created_source = "https://huggingface.co/api/models/XiaomiMiMo/MiMo-V2.5-ASR"
+code_url = "https://github.com/XiaomiMiMo/MiMo-V2.5-ASR"
+note = "The release post gives only the month. Xiaomi's platform update log lists mimo-v2.5-asr as released on 2026-06-02, taken to be the API release because the earliest Hub discussion is dated 2026-04-23 (inferred). The audio tokenizer is a second repo, XiaomiMiMo/MiMo-Audio-Tokenizer, whose weights were last changed on 2025-09-18."
+
 [contamination]
 flag = "unknown"
-basis = "Undisclosed industrial training corpus (docs/research/04-models.md, section 3)."
+basis = "The card describes only \"large-scale mid-training, high-quality supervised fine-tuning, and a novel reinforcement-learning algorithm\" and names no corpus. The audio tokenizer was trained on a 10-million-hour corpus, also unnamed (MiMo-Audio-Tokenizer card)."
 
 [[components]]
 kind = "hf"

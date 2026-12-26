@@ -43,9 +43,22 @@ note = "The original model card lists Hakka among seven Chinese dialect groups; 
 support = "supported"
 model_language = "en"
 
+[provenance]
+source_url = "https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf"
+released = "2025-12"
+released_source = "https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512"
+revision_date = "2026-09-08T19:29:07Z"
+revision_source = "https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512-hf/commit/d93b302ee7fd505e1b3576120fc142fc6f7820e1"
+weight_files = ["model.safetensors"]
+hub_created = "2026-05-24T11:25:24Z"
+hub_created_source = "https://huggingface.co/api/models/FunAudioLLM/Fun-ASR-Nano-2512-hf"
+paper_url = "https://arxiv.org/abs/2509.12508"
+code_url = "https://github.com/QwenAudio/Fun-ASR"
+note = "The release month is the original FunASR-format repo's (FunAudioLLM/Fun-ASR-Nano-2512), whose card gives no day. The repo that was run is the maker's Transformers conversion of it, so its Hub dates are the conversion's."
+
 [contamination]
 flag = "unknown"
-basis = "Tens of millions of hours of undisclosed industrial data (docs/research/04-models.md section 3)."
+basis = "\"Tens of millions of hours of real speech data\" (model card); the sources are not named."
 
 [smoke]
 date = "2026-12-26"

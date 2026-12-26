@@ -23,8 +23,22 @@ const STR = {
     notes: 'run.json 備註',
     preview_note: '預覽執行：資料集與計分器都還會改，這些分數不是正式基準結果。',
     runs: '執行',
-    runs_lede: '每一列是一組預測檔。版本、存取方式與日期來自 run.json；語言支援與污染風險來自模型登記表 adapters/models。',
-    col: { model: '模型', revision: '版本', access: '取得', date: '日期', hint: '語言提示', status: '狀態', contamination: '訓練資料污染' },
+    runs_lede: '每一列是一組預測檔。版本、存取方式與日期來自 run.json；語言支援、污染風險、發布日期與來源來自模型登記表 adapters/models。',
+    col: { model: '模型', revision: '版本', released: '發布', access: '取得', date: '日期', hint: '語言提示', status: '狀態', contamination: '訓練資料污染' },
+    prov: {
+      summary: '來源與日期',
+      page: '模型頁面',
+      paper: '論文',
+      code: '程式碼',
+      released: '公開發布',
+      source: '出處',
+      weights: '權重最後更動',
+      created: 'Hub 儲存庫建立',
+      after: '權重最後更動之後才上傳的集數',
+      after_note: '依 YouTube 上傳日期，以台灣時間比較。節目可能先在電視播出才上傳，所以這是模型不可能看過的集數的上限。',
+      unknown: '不明',
+      weights_short: '權重 {0}',
+    },
     yes: '有', no: '無',
     incomplete: '不完整：{0} 句缺漏或失敗，以空白計分',
     with_excluded: '含已排除片段：非基準分數',
@@ -132,8 +146,22 @@ const STR = {
     notes: 'run.json notes',
     preview_note: 'Preview runs: the dataset and the scorer are both about to change, so these are not benchmark results.',
     runs: 'Runs',
-    runs_lede: 'One row per predictions file. Revision, access and date come from run.json; language support and contamination risk from the model registry in adapters/models.',
-    col: { model: 'Model', revision: 'Revision', access: 'Access', date: 'Date', hint: 'Language hint', status: 'Status', contamination: 'Contamination' },
+    runs_lede: 'One row per predictions file. Revision, access and date come from run.json; language support, contamination risk, release date and source from the model registry in adapters/models.',
+    col: { model: 'Model', revision: 'Revision', released: 'Released', access: 'Access', date: 'Date', hint: 'Language hint', status: 'Status', contamination: 'Contamination' },
+    prov: {
+      summary: 'Source and dates',
+      page: 'Model page',
+      paper: 'Paper',
+      code: 'Code',
+      released: 'Released',
+      source: 'source',
+      weights: 'Weights last changed',
+      created: 'Hub repo created',
+      after: 'Episodes uploaded after the weights were last changed',
+      after_note: 'By YouTube upload date, compared in Taiwan time. A programme can air on television before it is uploaded, so this is an upper bound on the episodes the model cannot have seen.',
+      unknown: 'unknown',
+      weights_short: 'weights {0}',
+    },
     yes: 'yes', no: 'no',
     incomplete: 'Incomplete: {0} clips missing or failed, scored as empty',
     with_excluded: 'Includes excluded segments: not benchmark scores',
@@ -535,8 +563,9 @@ function renderRuns() {
     return h(
       'tr',
       null,
-      h('td', null, h('div', { class: 'runname' }, run.name), h('div', { class: 'runmeta' }, run.model_id || '')),
+      h('td', null, h('div', { class: 'runname' }, run.name), h('div', { class: 'runmeta' }, run.model_id || ''), provenanceDetails(run.provenance)),
       h('td', { class: 'mono', title: run.model_revision || null }, (run.model_revision || '').slice(0, 10)),
+      releasedCell(run.provenance),
       h('td', null, run.access || t('na')),
       h('td', { style: 'white-space: nowrap; font-variant-numeric: tabular-nums' }, run.date || t('na')),
       h('td', null, run.uses_language_hint == null ? t('na') : run.uses_language_hint ? t('yes') : t('no')),
@@ -560,11 +589,76 @@ function renderRuns() {
       h(
         'table',
         null,
-        h('thead', null, h('tr', null, [c.model, c.revision, c.access, c.date, c.hint, c.contamination, c.status].map((x) => h('th', null, x)))),
+        h('thead', null, h('tr', null, [c.model, c.revision, c.released, c.access, c.date, c.hint, c.contamination, c.status].map((x) => h('th', null, x)))),
         h('tbody', null, rows),
       ),
     ),
   );
+}
+
+// Where a run's model comes from and when it was released, from the registry's [provenance] table.
+function releasedCell(p) {
+  if (!p) return h('td', null, t('na'));
+  return h(
+    'td',
+    { style: 'white-space: nowrap; font-variant-numeric: tabular-nums', title: p.note || null },
+    p.released === 'unknown' ? t('prov.unknown') : p.released,
+    p.revision_date ? h('div', { class: 'runmeta' }, t('prov.weights_short', p.revision_date.slice(0, 10))) : null,
+  );
+}
+
+function provenanceDetails(p) {
+  if (!p) return null;
+  const item = (label, ...value) => h('li', null, h('span', { class: 'faint' }, label), ' ', value);
+  const links = [[p.source_url, 'page'], [p.paper_url, 'paper'], [p.code_url, 'code']].filter(([url]) => url);
+  const after = p.revision_date ? uploadedAfter(taiwanDate(p.revision_date)) : null;
+  return h(
+    'details',
+    { class: 'notes prov' },
+    h('summary', null, t('prov.summary')),
+    h(
+      'ul',
+      null,
+      h('li', null, links.map(([url, key], i) => [i ? ' · ' : null, link(url, t(`prov.${key}`))])),
+      item(
+        t('prov.released'),
+        p.released === 'unknown' ? t('prov.unknown') : p.released,
+        p.released_source ? [' (', link(p.released_source, t('prov.source')), ')'] : null,
+      ),
+      p.revision_date
+        ? item(t('prov.weights'), link(p.revision_source, p.revision_date), ' ', h('span', { class: 'faint' }, (p.weight_files || []).join(', ')))
+        : null,
+      p.hub_created ? item(t('prov.created'), link(p.hub_created_source, p.hub_created)) : null,
+      after ? item(t('prov.after'), after, h('div', { class: 'faint' }, t('prov.after_note'))) : null,
+    ),
+    p.note ? h('p', null, p.note) : null,
+  );
+}
+
+// Only https links from the data become links; anything else stays text.
+function link(url, text) {
+  try {
+    if (new URL(url).protocol === 'https:') return h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text);
+  } catch (_) {
+    // not a URL: shown as text
+  }
+  return text;
+}
+
+// The calendar date in Taiwan of a UTC time. An episode's upload date later than this is later in any time zone.
+function taiwanDate(stamp) {
+  return new Date(Date.parse(stamp) + 8 * 3600e3).toISOString().slice(0, 10);
+}
+
+// Per language, the report's episodes uploaded after `cutoff`, out of those with an upload date.
+function uploadedAfter(cutoff) {
+  const counts = D.groups
+    .map((g) => {
+      const dated = g.episodes.filter((e) => e.published);
+      return dated.length ? `${langName(g.language)} ${dated.filter((e) => e.published > cutoff).length}/${dated.length}` : null;
+    })
+    .filter(Boolean);
+  return counts.length ? counts.join(' · ') : null;
 }
 
 function renderMatrix() {

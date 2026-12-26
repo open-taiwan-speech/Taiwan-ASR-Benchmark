@@ -50,9 +50,22 @@ note = "Hakka is not among the listed dialects. Decoded like every other clip."
 support = "supported"
 model_language = ""
 
+[provenance]
+source_url = "https://huggingface.co/FireRedTeam/FireRedASR2-LLM"
+released = "2026-02-25"
+released_source = "https://github.com/FireRedTeam/FireRedASR2S"
+revision_date = "2026-02-24T14:56:34Z"
+revision_source = "https://huggingface.co/FireRedTeam/FireRedASR2-LLM/commit/9080d02f686484c93d6594a422675300df5f751f"
+weight_files = ["model.pth.tar", "asr_encoder.pth.tar", "Qwen2-7B-Instruct/*.safetensors"]
+hub_created = "2026-02-24T14:24:15Z"
+hub_created_source = "https://huggingface.co/api/models/FireRedTeam/FireRedASR2-LLM"
+paper_url = "https://arxiv.org/abs/2603.10420"
+code_url = "https://github.com/FireRedTeam/FireRedASR2S"
+note = "The repo that was run also holds the Qwen2-7B-Instruct weights the model is built on (Qwen2-7B-Instruct/)."
+
 [contamination]
 flag = "unknown"
-basis = "Undisclosed industrial training corpus (docs/research/04-models.md, section 3)."
+basis = "The same training data as FireRedASR2-AED (arXiv 2603.10420): about 200,000 h of supervised Mandarin, English, Chinese-dialect, code-switching and singing speech, sources not named. The LLM is Qwen2-7B-Instruct."
 
 [[components]]
 kind = "git"

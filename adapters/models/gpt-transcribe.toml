@@ -42,6 +42,11 @@ note = "No Hakka code; the API rejects hak with HTTP 400. Sent the Taiwan Mandar
 support = "supported"
 model_language = "en"
 
+[provenance]
+source_url = "https://developers.openai.com/api/docs/models/gpt-transcribe"
+released = "2026-07-28"
+released_source = "https://developers.openai.com/api/docs/changelog"
+
 [contamination]
 flag = "unknown"
 basis = "OpenAI does not disclose the training data."

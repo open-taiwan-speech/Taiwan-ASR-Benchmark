@@ -44,9 +44,21 @@ note = "Not among the 40 locales; decoded with the Mandarin prompt."
 support = "supported"
 model_language = "en-US"
 
+[provenance]
+source_url = "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b"
+released = "2026-06-04"
+released_source = "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b"
+revision_date = "2026-06-26T17:53:33Z"
+revision_source = "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/commit/c9bd53605b8b385d186177a93a9dddfbe2e67bef"
+weight_files = ["model.safetensors"]
+hub_created = "2026-05-15T21:52:25Z"
+hub_created_source = "https://huggingface.co/api/models/nvidia/nemotron-3.5-asr-streaming-0.6b"
+code_url = "https://github.com/NVIDIA-NeMo/Speech"
+note = "The card's Release Date reads Hugging Face [06/04/2026], taken as month/day: as day/month it would precede the repo's creation. Hub discussions date from 2026-05-20, so the weights may have been reachable earlier."
+
 [contamination]
 flag = "unknown"
-basis = "Card lists public sets (Granary, MLS, Common Voice, FLEURS, VoxPopuli) plus a proprietary NVIDIA Riva set and pseudo-labelled data; the proprietary part is undisclosed."
+basis = "Card lists public sets (Granary, MLS, Common Voice, FLEURS, VoxPopuli / Europarl-ASR) plus a proprietary NVIDIA Riva set and pseudo-labelled data; the proprietary part is undisclosed."
 
 [smoke]
 date = "2026-12-26"

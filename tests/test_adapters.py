@@ -507,3 +507,69 @@ def test_list_names_a_hosted_model_by_its_access_instead_of_a_revision(models_di
     (models_dir / "fake.toml").write_text(hosted(), encoding="utf-8")
     assert main(["list"]) == 0
     assert capsys.readouterr().out.splitlines()[2].startswith("| fake | org/fake (api) |  | Apache-2.0 |")
+
+
+PROVENANCE = """
+[provenance]
+source_url = "https://huggingface.co/org/fake"
+released = "2026-01-29"
+released_source = "https://example.org/news"
+revision_date = "2026-01-28T03:17:06Z"
+revision_source = "https://huggingface.co/org/fake/commit/0123456789abcdef0123456789abcdef01234567"
+weight_files = ["model.safetensors"]
+hub_created = "2026-01-28T03:15:39Z"
+hub_created_source = "https://huggingface.co/api/models/org/fake"
+"""
+
+
+@pytest.mark.parametrize("name", registry.names())
+def test_every_registry_entry_says_where_the_model_comes_from_and_when_it_was_released(name):
+    provenance = registry.load(name).provenance
+    assert provenance.get("source_url") and provenance.get("released"), f"{name} has no [provenance] table"
+
+
+def test_experiments_carry_their_reference_s_provenance():
+    for reference, experiments in _references_and_experiments():
+        for experiment in experiments:
+            assert experiment.provenance == reference.provenance, f"{experiment.name} differs from {reference.name}"
+
+
+def test_open_weights_are_dated_by_the_hub_and_a_release_date_by_its_source(models_dir):
+    (models_dir / "fake.toml").write_text(FAKE_MODEL + PROVENANCE, encoding="utf-8")
+    provenance = registry.load("fake").provenance
+    assert (provenance["released"], provenance["revision_date"]) == ("2026-01-29", "2026-01-28T03:17:06Z")
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ('released = "2026-01-29"', 'released = "29/01/2026"', "'provenance.released' must be YYYY-MM-DD, YYYY-MM or"),
+        ('released_source = "https://example.org/news"\n', "", "missing provenance.'released_source'"),
+        ('"2026-01-29"\nreleased_source = "https://example.org/news"', '"unknown"', "a note says what was checked"),
+        ('"2026-01-28T03:17:06Z"', '"2026-01-28"', "'provenance.revision_date' must be a UTC time"),
+        ('weight_files = ["model.safetensors"]\n', "", "missing provenance.'weight_files'"),
+        ('"https://example.org/news"', '"example.org/news"', "every 'provenance' URL must be an https URL"),
+        ("[provenance]", '[provenance]\nreleased_on = "2026"', "unknown key 'provenance.released_on'"),
+    ],
+)
+def test_a_bad_provenance_table_is_rejected_with_the_reason(models_dir, old, new, message):
+    assert message in problems_after(models_dir, old, new, FAKE_MODEL + PROVENANCE)
+
+
+def test_an_unknown_release_date_is_explained_instead_of_guessed(models_dir):
+    unknown = PROVENANCE.replace('"2026-01-29"', '"unknown"').replace(
+        'released_source = "https://example.org/news"', 'note = "No dated statement on the card or the blog."'
+    )
+    (models_dir / "fake.toml").write_text(FAKE_MODEL + unknown, encoding="utf-8")
+    assert registry.load("fake").provenance["released"] == "unknown"
+
+
+def test_a_hosted_model_has_a_release_date_but_no_weights_to_date(models_dir):
+    hosted_provenance = '\n[provenance]\nsource_url = "https://example.org/docs"\nreleased = "2026-07"\n'
+    hosted_provenance += 'released_source = "https://example.org/changelog"\n'
+    (models_dir / "fake.toml").write_text(hosted() + hosted_provenance, encoding="utf-8")
+    assert registry.load("fake").provenance["released"] == "2026-07"
+    dated = hosted_provenance + 'revision_date = "2026-07-28T00:00:00Z"\n'
+    (models_dir / "fake.toml").write_text(hosted() + dated, encoding="utf-8")
+    with pytest.raises(RegistryError, match="unknown key 'provenance.revision_date'"):
+        registry.load("fake")

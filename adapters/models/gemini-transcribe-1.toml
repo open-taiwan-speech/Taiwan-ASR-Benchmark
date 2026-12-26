@@ -41,6 +41,11 @@ note = "No Hakka code is documented. Sent the Taiwan Mandarin code, because the 
 support = "supported"
 model_language = "en-US"
 
+[provenance]
+source_url = "https://aistudio.google.com/docs/models/gemini-transcribe-1"
+released = "2026-12-10"
+released_source = "https://aistudio.google.com/docs/changelog"
+
 [contamination]
 flag = "unknown"
 basis = "Google does not disclose the training data."

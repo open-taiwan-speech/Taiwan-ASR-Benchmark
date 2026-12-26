@@ -47,6 +47,17 @@ support = "unsupported"
 model_language = ""
 note = "Nothing sent; detection picked en for 297 of 583 English clips and an unrelated language for the rest."
 
+[provenance]
+source_url = "https://huggingface.co/MediaTek-Research/Breeze-ASR-26"
+released = "unknown"
+revision_date = "2025-11-28T04:04:31Z"
+revision_source = "https://huggingface.co/MediaTek-Research/Breeze-ASR-26/commit/949c87bca9dbe90e160cf739460cc765e80805f3"
+weight_files = ["model-*.safetensors"]
+hub_created = "2025-11-28T04:01:35Z"
+hub_created_source = "https://huggingface.co/api/models/MediaTek-Research/Breeze-ASR-26"
+paper_url = "https://arxiv.org/abs/2603.19259"
+note = "MediaTek's MR Breeze 3 announcement of 2026-02-26 (https://www.mediatek.com/zh-tw/tek-talk-blogs/mediatek-research-breeze-3) says Breeze ASR 26 will be open-sourced, and the paper was submitted the same day; no dated statement says when the weights went public. The earliest Hub discussion is dated 2026-04-20."
+
 [contamination]
 flag = "unknown"
 basis = "About 10,000 h of synthetic Taigi speech; the text source and the TTS training data are not disclosed. The large-v2 base was trained on undisclosed web audio."
