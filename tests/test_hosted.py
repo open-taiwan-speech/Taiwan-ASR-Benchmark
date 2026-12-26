@@ -14,7 +14,7 @@ import pytest
 from dataset.registry import parse_registry
 from hosted.__main__ import upload_source, withdrawn_site
 from hosted.build import HEADERS, PLACEHOLDER, build, load_config, sample_clips, withdraw_sources
-from hosted.public import check, fields_of, sides, unlisted
+from hosted.public import check, fields_of, repeats, sides, unlisted
 from twasr.contract import ContractError
 from twasr.report import REGISTRY, read_registry, read_segments
 from twasr.report.findings import render_findings
@@ -552,3 +552,17 @@ def test_a_sampled_site_holds_the_text_of_the_sample_only_and_the_scores_of_ever
     assert {run["name"]: run["rates"] for run in index["runs"]} == rates  # scores count every clip
     with pytest.raises(ContractError, match="a public site shows a sample"):
         build(world["public"], sources_path=world["sources"], review_path=world["review"], sample=None)
+
+
+def test_an_experiment_is_said_to_repeat_a_model_only_when_every_clip_of_the_site_agrees():
+    def run(name, raw, experiment=False):
+        return {"name": name, "experiment": experiment, "clips": {"raw": raw}}
+
+    runs = [
+        run("model", ["a", "b", None]),
+        run("other", ["a", "c", None]),
+        run("same", ["a", "b", None], experiment=True),
+        run("close", ["a", "c", "d"], experiment=True),
+        run("empty", None, experiment=True),
+    ]
+    assert repeats(runs) == {"same": "model"}

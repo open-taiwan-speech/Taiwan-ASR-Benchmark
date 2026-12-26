@@ -373,8 +373,7 @@ def build(
     if config.public:
         if sample is None:
             raise ContractError(["a public site shows a sample of clips; set sample_per_language"])
-        experiments = [run["experiment"] for run in payload["runs"]]
-        files = viewer.site_files(payload, shown, config, repeats(runs, texts, experiments))
+        files = viewer.site_files(payload, shown, config)
         outside = set(segments) - set(payload["clips"]["id"])
         problems = viewer.check(files, outside, {Path.home().name})
         if problems:
@@ -442,20 +441,6 @@ def build(
     }
     marker.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
-
-
-def repeats(runs: list[Run], texts: dict[str, dict[str, str]], experiments: list[bool]) -> dict[str, str]:
-    """For each experiment, the first run that is not one and wrote the same output on every clip of the benchmark,
-    so the page can say the two are the same."""
-    found = {}
-    for run, experiment in zip(runs, experiments, strict=True):
-        output = texts[run.scores.summary["predictions_sha256"]]
-        for other, other_experiment in zip(runs, experiments, strict=True):
-            same = texts[other.scores.summary["predictions_sha256"]] == output
-            if experiment and not other_experiment and same:
-                found[run.name] = other.name
-                break
-    return found
 
 
 def write_files(site: Path, files: dict[str, bytes]) -> dict[str, int]:

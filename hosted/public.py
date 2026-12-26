@@ -88,14 +88,12 @@ _TO_TAIWAN = OpenCC("s2tw")
 RETIRED = {"hosted.js": b"'use strict';\n"}
 
 
-def site_files(
-    payload: dict[str, Any], sources: dict[str, dict[str, Any]], config: Any, same_as: dict[str, str]
-) -> dict[str, bytes]:
+def site_files(payload: dict[str, Any], sources: dict[str, dict[str, Any]], config: Any) -> dict[str, bytes]:
     """Every file of the public site, by path, from a payload of `build_payload` reduced to the sample. `sources`
-    is dataset/sources.yaml's record of each video; `same_as` names, for a run, an earlier run whose output it
-    repeats on every clip of the benchmark."""
+    is dataset/sources.yaml's record of each video."""
     clips, runs = payload["clips"], payload["runs"]
     videos = set(clips["block"])
+    same_as = repeats(runs)
     index = {
         "format": FORMAT,
         "label": payload["label"],
@@ -161,6 +159,19 @@ def site_files(
             }
         )
     return files
+
+
+def repeats(runs: list[dict[str, Any]]) -> dict[str, str]:
+    """For each experiment, the first run that is not one and wrote the same output on every clip of the site, so
+    the page can say so when it shows the experiment."""
+    found = {}
+    for run in runs:
+        outputs = run["clips"]["raw"]
+        if run["experiment"] and outputs is not None:
+            same = [other["name"] for other in runs if not other["experiment"] and other["clips"]["raw"] == outputs]
+            if same:
+                found[run["name"]] = same[0]
+    return found
 
 
 def _one(values: set[int], clip_id: str) -> int | None:
