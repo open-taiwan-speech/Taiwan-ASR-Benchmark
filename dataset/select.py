@@ -498,7 +498,8 @@ def walk(args) -> int:
 
     def take(language: str, name: str, pool: str, want: int, got: Counter, tried: Counter) -> str:
         """Walk `name`'s rows of `pool` until it has `want` accepted: filled, exhausted, or low_yield for a new
-        programme whose first YIELD_AFTER fetched videos give fewer than YIELD_MIN acceptances."""
+        programme whose first YIELD_AFTER fetched videos give fewer than YIELD_MIN acceptances, or whose rows
+        run out before it has YIELD_MIN."""
         p = programmes[name]
         for r in (r for r in rows if r["programme"] == name and r["draw"] == pool):
             if got[name] >= want:
@@ -529,7 +530,9 @@ def walk(args) -> int:
                 accepted[-1]["episode"] = key
                 got[name] += 1
                 print(f"{language} {name} {vid} accepted ({got[name]} of {want})", file=sys.stderr, flush=True)
-        return "filled" if got[name] >= want else "exhausted"
+        if got[name] >= want:
+            return "filled"
+        return "low_yield" if p.status == "new" and got[name] < min(YIELD_MIN, want) else "exhausted"
 
     try:
         for language in [lang for lang in LANGUAGE_ORDER if lang in args.languages]:
