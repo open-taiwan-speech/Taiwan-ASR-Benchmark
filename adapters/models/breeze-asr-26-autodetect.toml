@@ -50,6 +50,8 @@ note = "Nothing sent; detection picked en for 297 of the 583 English clips on da
 [provenance]
 source_url = "https://huggingface.co/MediaTek-Research/Breeze-ASR-26"
 released = "unknown"
+released_about = "2026-04"
+released_about_basis = "The maker states no date. On the Hub the weights were uploaded on 2025-11-28, but the model card was first written on 2026-04-20 and the earliest discussion is of the same day; the maker said on 2026-02-26 that the model would be open-sourced."
 revision_date = "2025-11-28T04:04:31Z"
 revision_source = "https://huggingface.co/MediaTek-Research/Breeze-ASR-26/commit/949c87bca9dbe90e160cf739460cc765e80805f3"
 weight_files = ["model-*.safetensors"]

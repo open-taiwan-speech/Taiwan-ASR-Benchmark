@@ -51,6 +51,8 @@ note = "The card claims only Hakka recognition; the large-v3-turbo base supports
 [provenance]
 source_url = "https://huggingface.co/NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6"
 released = "unknown"
+released_about = "2026-03"
+released_about_basis = "The maker states no date. The Hub repo, its card and its weights are all of 2026-03-11."
 revision_date = "2026-03-11T05:59:05Z"
 revision_source = "https://huggingface.co/NUTN-KWS/Whisper-Taiwanese-Hakka-model-v0.2.6/commit/1694f6d579be100a23383d20cb83211639318c7f"
 weight_files = ["model.safetensors"]

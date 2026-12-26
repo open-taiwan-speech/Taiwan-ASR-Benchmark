@@ -733,7 +733,7 @@ def test_release_dates_and_source_links_come_from_the_registry(page):
 )
 def test_provenance_reads_full_dates_months_and_unknown_and_drops_what_does_not_parse(table, known, problem):
     values, problems = provenance({}, {"provenance": table} if table is not None else {})
-    assert values == {"released": None, "revision_date": None, "source_url": None, **known}
+    assert values == {"released": None, "released_about": None, "revision_date": None, "source_url": None, **known}
     if problem:
         assert any(problem in found for found in problems)
     else:
@@ -2215,4 +2215,15 @@ def test_the_release_month_follows_the_maker_and_a_model_with_no_stated_date_say
 
 def test_every_figure_that_prints_release_months_says_what_they_are(page):
     assert page.html.count('class="note when-note"') >= 2 and 'class="when"' in page.html
-    assert "較新的模型錯誤率不一定較低" in page.html and "a newer model does not always have a lower" in page.html
+    assert "較新的模型錯誤率不一定較低" in page.html and "newer model does not always have a lower" in page.html
+
+
+def test_an_estimated_month_is_read_only_for_an_unstated_date_and_is_marked_as_an_estimate():
+    from twasr.announce.render import when_html
+
+    unknown = {"released": "unknown", "released_about": "2026-04"}
+    assert provenance({}, {"provenance": unknown})[0]["released_about"] == "2026-04"
+    stated = {"released": "2026-05-01", "released_about": "2026-04"}
+    assert provenance({}, {"provenance": stated})[0]["released_about"] is None
+    shown = when_html(None, about="2026-04")
+    assert "約 2026-04" in shown and "about 2026-04" in shown and "估計" in shown and "estimated" in shown
