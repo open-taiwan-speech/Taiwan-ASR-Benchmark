@@ -131,7 +131,7 @@ PROBE = r"""() => {
     ellipsised: [...new Set(cut)], brokenWords,
     smallTargets: [...new Set(small)].slice(0, 20), smallCount: small.length,
     barPx: bar ? Math.round(bar.getBoundingClientRect().height) : null,
-    screensToFirstFinding: top('.findings .finding-items li'), screensToFirstChart: top('figure.chart'),
+    screensToFirstScore: top('.tiles .t-num'), screensToFirstChart: top('figure.chart'),
     pastFooterPx: foot ? Math.round(document.documentElement.scrollHeight - foot.getBoundingClientRect().bottom
       - window.scrollY) : null,
   };
@@ -743,7 +743,7 @@ def main() -> int:
             print(
                 f"{label}: scrollWidth {row['scrollWidth']}/{row['viewport']}, bar {row['barPx']} px, "
                 f"body >= {row['bodyMinPx']} px, chart >= {row['chartMinPx']} px, "
-                f"first finding at {row['screensToFirstFinding']} screens, "
+                f"first score at {row['screensToFirstScore']} screens, "
                 f"first chart at {row['screensToFirstChart']}, "
                 f"small targets {row['smallCount']}, past the footer {round(row['pastFooterPx'] or 0)} px{screen}"
             )

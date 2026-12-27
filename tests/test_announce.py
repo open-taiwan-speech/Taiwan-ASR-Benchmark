@@ -451,6 +451,8 @@ def test_the_cli_writes_the_page_and_exits_non_zero_on_a_failed_check(world, tmp
         (('"level alpha gamma zh-TW"', '"level alpha zh-TW"'), "level"),
         (('id = "claim"', 'id = "en"'), "reserved"),
         (('maker = "Maker A"', "maker = 3"), "maker is a string"),
+        (('id = "fig-nan"', 'id = "fig-nan"\nsort = "nan-TW"'), "sort is for a matrix chart"),
+        (('id = "fig-all"', 'id = "fig-all"\nsort = "xx"'), "sort is for a matrix chart"),
     ],
 )
 def test_the_copy_file_is_linted_before_any_data_is_read(tmp_path, change, problem):
@@ -876,7 +878,7 @@ def test_a_chart_explains_a_value_above_100_percent_and_an_experimental_tag():
     over = Score(1.912, None, "cer", "unsupported", None, None, None)
     trial = Score(0.4, None, "cer", "experimental", None, None, None)
     assert renderer.chart_notes([plain]) == ""
-    assert "超過 100% 不是筆誤" in renderer.chart_notes([plain, over])
+    assert "超過 100%：要改的字比字幕的字還多" in renderer.chart_notes([plain, over])
     assert "實驗性：" in renderer.chart_notes([trial]) and "超過 100%" not in renderer.chart_notes([trial])
 
 
@@ -1341,12 +1343,68 @@ def test_the_matrix_says_its_order_beside_the_sort_control(page):
     figure = section(page.html, "fig-all")
     order = re.search(r'<p class="mx-order".*?</p>', figure, re.S)[0]
     assert figure.index('class="mx-sort"') < figure.index('class="mx-order"') < figure.index('class="mx-head"')
-    assert "依類型與名稱排列，不是排名。" in order and "Listed by type and name, not ranked." in order
-    # With script, the sorting clause; without, only the charts.
-    assert '<span class="mx-order-js">' in order and "按上面的語言排序" in order
-    assert '<span class="mx-order-nojs">' in order and "看下面各語言的圖。" in order
-    assert 'data-zh="依{lang} 由低到高（未宣稱支援的排在後面）"' in order and 'aria-live="polite"' in order
+    assert "依類型與名稱排列，不是排名。" in order and "By type and name, not ranked." in order
+    # Without script there is no sort control, so the sentence points at the charts.
+    assert '<span class="mx-order-nojs">' in order and "見下面的圖。" in order
+    assert 'data-zh="依{lang} 由低到高"' in order and 'aria-live="polite"' in order
     assert 'data-sort="nan-TW" aria-pressed="false" data-zh="台語 CER" data-en="Taigi CER"' in figure
+
+
+def test_a_matrix_can_start_sorted_by_a_language(world, tmp_path):
+    copy = write_copy(tmp_path / "copy.toml", text=COPY.replace('id = "fig-all"', 'id = "fig-all"\nsort = "nan-TW"'))
+    figure = section(build(world, copy).html, "fig-all")
+    assert 'data-sort-first="nan-TW"' in figure  # the script presses that language's sort button
+    assert "data-sort-first" not in section(build(world, write_copy(tmp_path / "plain.toml")).html, "fig-all")
+
+
+FOLDED = """
+[[block]]
+type = "heading"
+id = "method"
+text = { zh = "方法", en = "Method" }
+fold = true
+
+[[block]]
+type = "prose"
+text = { zh = "方法的說明。[^tied]", en = "How it was done.[^tied]" }
+
+[[block]]
+type = "heading"
+id = "run"
+text = { zh = "重現", en = "Reproduce" }
+
+[[block]]
+type = "prose"
+text = { zh = "重現的步驟。", en = "The steps." }
+"""
+
+
+def test_a_folded_heading_holds_the_blocks_up_to_the_next_heading(world, tmp_path):
+    html = build(world, write_copy(tmp_path / "copy.toml", FOLDED)).html
+    start = html.index('<details class="sect" open><summary><h2 id="method">')
+    end = html.index("</div></details>", start)
+    assert "方法的說明。" in html[start:end] and "How it was done." in html[start:end]
+    # Open in the HTML, so a page read with script off shows it; the next heading and what follows are outside.
+    assert html.count('<details class="sect"') == 1 and end < html.index('<h2 id="run">') < html.index("重現的步驟。")
+    assert html.index('id="fig-all"') < start  # nothing before the folded heading is wrapped
+    script = (ASSETS / "page.js").read_text(encoding="utf-8")
+    assert 'var FOLDS = "details.sect, details.how"' in script and "target.closest(FOLDS)" in script
+    assert "sect.open = false" in script
+
+
+def test_how_to_read_the_table_is_one_disclosure_and_what_scores_rest_on_stays_in_view(page):
+    notes = page.html.split('<div class="table-notes">')[1].split("</footer>")[0]
+    start = notes.index('<details class="how" open><summary>')
+    assert "這張表怎麼讀" in notes[start:] and "How to read this table" in notes[start:]
+    assert start < notes.index("底色：") < notes.index("未宣稱支援：模型沒有宣稱支援")
+    before = notes[: notes.index("常設註記甲。")]  # the standing note, outside every disclosure
+    assert before.count("<details") == before.count("</details>")
+
+
+def test_a_heading_folds_only_with_true_or_false(tmp_path):
+    copy = write_copy(tmp_path / "copy.toml", FOLDED.replace("fold = true", 'fold = "yes"'))
+    with pytest.raises(ContractError, match="fold is true or false"):
+        load_copy(copy, set(CLAIMS))
 
 
 # Last reading pass ---------------------------------------------------------------------------------
@@ -2227,7 +2285,9 @@ def test_the_release_month_follows_the_maker_and_a_model_with_no_stated_date_say
 
 def test_every_figure_that_prints_release_months_says_what_they_are(page):
     assert page.html.count('class="note when-note"') >= 2 and 'class="when"' in page.html
-    assert "較新的模型錯誤率不一定較低" in page.html and "newer model does not always have a lower" in page.html
+    assert "公開發布的月份" in page.html and "when the model was made public" in page.html
+    # What the months are, and no conclusion drawn from one pair of versions (owner's review of 2026-12-27).
+    assert "較新的模型錯誤率不一定較低" not in page.html and "newer model does not always" not in page.html
 
 
 def test_an_estimated_month_is_read_only_for_an_unstated_date_and_is_marked_as_an_estimate():

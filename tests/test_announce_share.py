@@ -233,18 +233,18 @@ def test_the_committed_copy_says_what_holds_today():
     assert "排行榜投稿尚未開放" in raw
     title, deck = copy.page["title"]["zh"], copy.page["deck"]["zh"]
     assert "{models} 個語音辨識模型" in title and "華語、英語、台語、客語" in title
-    for words in (
-        "{open_models}",
-        "{api_models}",
-        "電視節目片段",
-        "{run_dates}",
-        "未經人工校對",
-        "華語字幕",
-        "數字還會變",
-    ):
+    for words in ("{open_models}", "{api_models}", "電視節目片段"):
         assert words in deck
-    lead = {"count @level zh-TW == 1", "count @level en == 1", "count @level nan-TW == 1", "count @level hak-TW == 0"}
-    assert lead <= set(copy.page["checks"])  # the deck's "two share the lead" and "one leads alone"
+    # Owner's review of 2026-12-27: the tiles come first, then one strip that says each caveat once.
+    kinds = [block["type"] for block in copy.blocks]
+    assert kinds[:2] == ["stats", "caveats"] and "findings" not in kinds
+    strip = "".join(item["lead"]["zh"] + item["text"]["zh"] for item in copy.blocks[1]["item"])
+    for words in ("未經人工校對", "華語字幕", "數字還會變", "37", "86"):
+        assert words in strip
+    sources = next(block for block in copy.blocks if block["type"] == "sources")
+    assert "{run_dates}" in sources["note"]["zh"] and "{api_models}" in sources["note"]["zh"]
+    # No count of leaders is typed anywhere: the tiles count them from the data.
+    assert not any(check.startswith("count @level") for check in copy.page.get("checks", []))
 
 
 def test_the_page_says_nothing_about_taking_content_down():

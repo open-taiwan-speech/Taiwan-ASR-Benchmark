@@ -93,6 +93,7 @@ UI: dict[str, tuple[str, str]] = {
         "Experimental: the makers label their support for the language experimental, "
         "or their documentation does not list the language code sent; still compared.",
     ),
+    "how_to_read": ("這張表怎麼讀", "How to read this table"),
     "fold_open": ("展開完整分數表（{n} 個模型）", "Show the complete score table ({n} models)"),
     "fold_close": ("收合完整分數表（{n} 個模型）", "Hide the complete score table ({n} models)"),
     "sent_note": (
@@ -105,9 +106,8 @@ UI: dict[str, tuple[str, str]] = {
         "90% or more is Traditional, 10% or less Simplified, mixed between. Simplified output is not penalised.",
     ),
     "over_100": (
-        "超過 100% 不是筆誤：模型寫出的字比字幕多很多（例如不斷重複同一句）時，錯誤率會超過 100%。",
-        "Above 100% is not a typo: when a model writes far more than the caption holds "
-        "(repeating one sentence over and over, say), its error rate passes 100%.",
+        "超過 100%：要改的字比字幕的字還多，例如模型不斷重複同一句。",
+        "Above 100%: more edits than the caption has characters, as when a model repeats one sentence.",
     ),
     "dot_over": ("超過 100%：點停在 100% 處，右邊加 ›", "Above 100%: the dot stops at 100%, with › after it"),
     "gaps_table": (
@@ -163,11 +163,8 @@ UI: dict[str, tuple[str, str]] = {
         "The maker states no release date; estimated from the public record on Hugging Face",
     ),
     "release_note": (
-        "開發者後面的年月是模型公開發布的月份；標「約」的，是開發者沒有公布日期，依 Hugging Face 上的公開紀錄估計。"
-        "較新的模型錯誤率不一定較低。",
-        "The month after each maker is when the model was made public; “about” marks a model whose maker states no "
-        "date, estimated from the public record on Hugging Face. A newer model does not always have a lower error "
-        "rate.",
+        "開發者後面的年月是模型公開發布的月份；「約」是依 Hugging Face 公開紀錄估計。",
+        "The month after each maker is when the model was made public; “about” is estimated from Hugging Face.",
     ),
     "kind": ("類型", "Type"),
     "model_id": ("模型 ID", "Model ID"),
@@ -175,16 +172,9 @@ UI: dict[str, tuple[str, str]] = {
     "sent": ("送出的語言代碼", "Language code sent"),
     "see_in": ("在圖中看", "See it in the charts"),
     "sort_by": ("排序", "Sort"),
-    "order_base": (
-        "依類型與名稱排列，不是排名。要看某一種語言誰最低，",
-        "Listed by type and name, not ranked. To see who is lowest in one language, ",
-    ),
-    "order_js": ("按上面的語言排序，或看下面各語言的圖。", "sort by it above, or see each language's chart below."),
-    "order_nojs": ("看下面各語言的圖。", "see each language's chart below."),
-    "order_sorted": (
-        "依{lang} 由低到高（未宣稱支援的排在後面）",
-        "By {lang}, lowest first (models that do not claim it come last)",
-    ),
+    "order_base": ("依類型與名稱排列，不是排名。", "By type and name, not ranked. "),
+    "order_nojs": ("各語言誰最低，見下面的圖。", "For who is lowest, see each language's chart below."),
+    "order_sorted": ("依{lang} 由低到高", "By {lang}, lowest first"),
     "by_name": ("名稱", "Name"),
     "matrix_alt": (
         "每一列可以展開看詳細資料；下方的完整分數表是同樣數字的表格版本。",
@@ -294,6 +284,26 @@ UI: dict[str, tuple[str, str]] = {
 }
 ROBOTS = "noindex, nofollow"  # the robots meta tag and the X-Robots-Tag header, until the page may be indexed
 HEADERS = "_headers"  # the static host's header file beside the page (Cloudflare Pages)
+
+
+def folded(blocks: tuple[dict[str, Any], ...], html: list[str]) -> list[str]:
+    """Each heading with fold = true and the blocks after it, up to the next heading, as one disclosure: the
+    heading is its summary. It is open in the HTML, so a page read with script off shows everything; the
+    script closes it, and opens it again for a link or an address that points inside."""
+    out, inside = [], False
+    for block, part in zip(blocks, html, strict=True):
+        if block["type"] == "heading":
+            if inside:
+                out.append("</div></details>")
+                inside = False
+            if block.get("fold"):
+                out.append(f'<details class="sect" open><summary>{part}</summary><div class="sect-body">')
+                inside = True
+                continue
+        out.append(part)
+    if inside:
+        out.append("</div></details>")
+    return out
 
 
 def headers(index: bool, card: str) -> str:
@@ -563,9 +573,12 @@ class Renderer:
         return RULES[code].metric.upper()
 
     def notes(self, codes: list[str]) -> str:
+        """What every score rests on, as one line under a chart: the Mandarin captions when it shows Taigi or
+        Hakka, then the standing note."""
         page = self.copy.page
-        rendering = f'<p class="note">{self.line(page["rendering_note"])}</p>' if set(codes) & set(RENDERED) else ""
-        return f'{rendering}<p class="note">{self.line(page["standing_note"])}</p>'
+        parts = [page["rendering_note"]] if set(codes) & set(RENDERED) else []
+        line = " · ".join(self.line(text) for text in [*parts, page["standing_note"]])
+        return f'<p class="note">{line}</p>'
 
     # Page -------------------------------------------------------------------------------------
 
@@ -589,6 +602,7 @@ class Renderer:
         hero = self.hero()
         for position, block in deferred:
             blocks[position] = self.footnotes(block)
+        blocks = folded(self.copy.blocks, blocks)
         unreferenced = [name for name in self.copy.footnotes if name not in self.numbers]
         for name in unreferenced:
             self.board.warn(f"footnote {name!r} is never printed: no block that was rendered cites it")
@@ -849,7 +863,7 @@ class Renderer:
 
     def caveats(self, block: dict[str, Any]) -> str:
         return (
-            f'<aside class="caveats" aria-labelledby="caveats-title"><h2 class="box-title" id="caveats-title">'
+            f'<aside class="caveats wide" aria-labelledby="caveats-title"><h2 class="box-title" id="caveats-title">'
             f"{self.line(block['title'])}</h2>{self.items(block, 'box-items')}</aside>"
         )
 
@@ -948,7 +962,8 @@ class Renderer:
             f'<div class="faq-item"><h3>{self.line(item["q"])}</h3>{self.prose(item["a"])}</div>'
             for item in block["item"]
         )
-        return f'<section class="faq"><h2 class="faq-title">{self.line(block["title"])}</h2>{rows}</section>'
+        title = f'<h2 class="faq-title">{self.line(block["title"])}</h2>' if block.get("title") else ""
+        return f'<section class="faq">{title}{rows}</section>'
 
     def code(self, block: dict[str, Any]) -> str:
         return f'<pre class="code"><code>{esc(block["text"])}</code></pre>'
@@ -1035,7 +1050,8 @@ class Renderer:
                 link = f' <a class="back" href="#{back}" aria-label="{BACK[lang]}">↩</a>' if back else ""
                 rows.append(f'<li id="fn-{esc(name)}-{lang}">{text}{link}</li>')
             lists.append(f'<ol class="footnotes">{"".join(rows)}</ol>')
-        return f'<section class="notes-block"><h2>{self.line(block["title"])}</h2>{both(*lists, tag="div")}</section>'
+        title = f"<h2>{self.line(block['title'])}</h2>" if block.get("title") else ""
+        return f'<section class="notes-block">{title}{both(*lists, tag="div")}</section>'
 
     # Tiles ------------------------------------------------------------------------------------
 
@@ -1266,7 +1282,7 @@ class Renderer:
         order = (
             f'<p class="mx-order" aria-live="polite" data-zh="{esc(UI["order_sorted"][0])}" '
             f'data-en="{esc(UI["order_sorted"][1])}"><span class="mx-order-default">{ui("order_base")}'
-            f'<span class="mx-order-js">{ui("order_js")}</span><span class="mx-order-nojs">{ui("order_nojs")}</span>'
+            f'<span class="mx-order-nojs">{ui("order_nojs")}</span>'
             '</span><span class="mx-order-sorted" hidden></span></p>'
         )
         legend = self.legend(
@@ -1294,7 +1310,9 @@ class Renderer:
         # view and no script show them; bar view hides them and says its own lines. The status line and the
         # notes under it hold in both views.
         return (
-            f'<figure class="chart matrix wide" id="{esc(block["id"])}" style="--n:{len(codes)}">'
+            f'<figure class="chart matrix wide" id="{esc(block["id"])}" style="--n:{len(codes)}"'
+            + (f' data-sort-first="{esc(block["sort"])}"' if block.get("sort") in codes else "")
+            + ">"
             f"{self.chart_head(block, 'when-table')}"
             f'<noscript><p class="mx-noscript">{ui("noscript")}</p></noscript>'
             f"{self.matrix_controls(block, entries, shown)}"
@@ -2088,9 +2106,11 @@ class Renderer:
             f'<div class="table-scroll" tabindex="0" role="region" aria-label="{esc(" / ".join(UI["model"]))}">'
             f'<table role="table" class="scores"><thead role="rowgroup"><tr role="row">{"".join(heads)}</tr></thead>'
             f'<tbody role="rowgroup" class="main">{body}</tbody>{extra}</table></div></div>'
-            f'<div class="table-notes">{after_table}{"".join(legend)}{self.bases(main + apart + experiments)}'
-            f"{self.apart_bases(apart)}{speed_note}"
-            f"{self.notes(codes)}</div></div>"
+            # How to read the table sits in a disclosure, open in the HTML and closed by the script (as a folded
+            # section is); what every score rests on stays in view under it.
+            f'<div class="table-notes">{after_table}<details class="how" open><summary>{ui("how_to_read")}</summary>'
+            f"{''.join(legend)}{self.bases(main + apart + experiments)}{self.apart_bases(apart)}</details>"
+            f"{speed_note}{self.notes(codes)}</div></div>"
         )
 
     def training(self, entry: Entry) -> str:
