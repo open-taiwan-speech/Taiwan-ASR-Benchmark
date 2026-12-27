@@ -4,7 +4,7 @@ from dataset import build, overlap
 from dataset.captions import clean_cues, parse_vtt
 from dataset.registry import parse_registry
 
-INTRO = "歡迎收看本節目，我們今天要帶大家到現場。"
+INTRO = "這是測試用的開場白，說明節目分成幾段。"
 OUTRO = "感謝收看，我們下週同一時間再見。"
 
 

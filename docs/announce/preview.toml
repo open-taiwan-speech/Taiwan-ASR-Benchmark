@@ -651,7 +651,7 @@ text.zh = """華語兩版分不出高下；英語是 large-v3 較低，差距的
 （差距的 95% 區間 {diff_ci whisper-large-v3 whisper-large-v2 nan-TW}），客語從 {rate whisper-large-v2 hak-TW} 變成 \
 {rate whisper-large-v3 hak-TW}（差距的 95% 區間 {diff_ci whisper-large-v3 whisper-large-v2 hak-TW}）。\
 Whisper 沒有宣稱支援這兩種語言[^unclaimed]；\
-沿用 Whisper 處理台語、客語的團隊，換版本前要用自己的語言重測。"""
+沿用 Whisper 處理台語、客語的團隊，換版本前要拿自己處理的語言重新測過。"""
 text.en = """On Mandarin the two versions cannot be told apart; on English large-v3 is lower, with a 95% interval of the difference of {diff_ci whisper-large-v3 whisper-large-v2 en}. Taigi CER goes from {rate whisper-large-v2 nan-TW} to \
 {rate whisper-large-v3 nan-TW} (95% interval of the difference {diff_ci whisper-large-v3 whisper-large-v2 nan-TW}), and Hakka \
 from {rate whisper-large-v2 hak-TW} to {rate whisper-large-v3 hak-TW} (95% interval of the difference \
