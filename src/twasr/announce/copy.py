@@ -134,7 +134,7 @@ BLOCKS: dict[str, dict[str, str]] = {
     "caveats": {"title": "text!", "item": "items!"},
     "sources": {"title": "text!", "languages": "langs!", "note": "text", "short": "text", "more": "text"},
     "findings": {"title": "text!", "item": "items!", "note": "text"},
-    "heading": {"text": "text!", "id": "str!"},
+    "heading": {"text": "text!", "id": "str!", "fold": "any"},  # fold: the blocks up to the next heading close
     "prose": {"text": "text!"},
     "chart": {
         "chart": "str!",
@@ -149,6 +149,7 @@ BLOCKS: dict[str, dict[str, str]] = {
         "family": "families",
         "from": "run",
         "to": "run",
+        "sort": "lang",  # a matrix's rows start sorted by this language (with script on)
     },
     "example": {
         "id": "str",
@@ -169,8 +170,8 @@ BLOCKS: dict[str, dict[str, str]] = {
         "mismatch_note": "text",
     },
     "method": {"item": "items!"},
-    "faq": {"title": "text!", "item": "items!"},
-    "footnotes": {"title": "text!"},
+    "faq": {"title": "text", "item": "items!"},
+    "footnotes": {"title": "text"},
     "code": {"text": "str!"},
     "links": {"item": "links!"},
     "get": {"title": "text", "brief": "any"},  # [page] get: where the code, the data and the maintainer are
@@ -573,6 +574,10 @@ class _Linter:
                 self.problems.append(f"{name}: unclaimed must be plot or list")
             if "family" in block and chart != "matrix":
                 self.problems.append(f"{name}: family is for a matrix chart, whose picker offers the groups")
+            if "sort" in block and (chart != "matrix" or block["sort"] not in block.get("languages", [])):
+                self.problems.append(f"{name}: sort is for a matrix chart, and names one of its languages")
+        if kind == "heading" and not isinstance(block.get("fold", False), bool):
+            self.problems.append(f"{name}: fold is true or false")
         if kind == "sources" and ("short" in block) != ("more" in block):
             self.problems.append(
                 f"{name}: short and more go together (the phone's sentence and its disclosure's label)"

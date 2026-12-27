@@ -202,8 +202,21 @@ button { font: inherit; color: inherit; }
 
 /* Column and rhythm ------------------------------------------------------------------------- */
 main { padding: 0 1.25rem 4rem; }
-main > * { max-width: var(--column); margin-left: auto; margin-right: auto; }
-main > .wide { max-width: var(--wide); }
+main > *, .sect-body > * { max-width: var(--column); margin-left: auto; margin-right: auto; }
+main > .wide, .sect-body > .wide { max-width: var(--wide); }
+/* A folded section (a heading with fold = true): the heading is the summary, a row that opens the rest. */
+main > .sect { max-width: none; margin-top: 3rem; }
+main > .sect + .sect { margin-top: 0; }
+.sect > summary {
+  max-width: var(--column); margin: 0 auto; display: flex; align-items: baseline; gap: 0.6rem;
+  list-style: none; cursor: pointer; padding: 0.75rem 0; border-top: 1px solid var(--rule);
+}
+.sect > summary::-webkit-details-marker { display: none; }
+.sect > summary::before { content: "\25B8"; flex: none; color: var(--ink-2); }
+.sect[open] > summary::before { content: "\25BE"; }
+.sect > summary:focus-visible { outline: 2px solid var(--seq); outline-offset: 2px; }
+.sect > summary h2 { margin: 0; font-size: 1.125rem; }
+.sect-body { padding-bottom: 1.5rem; }
 p { margin: 0 0 1.1em; }
 .prose p:last-child, .deck p:last-child { margin-bottom: 0; }
 h2 {
@@ -325,8 +338,13 @@ h2 + .prose, h2 + .chart { margin-top: 0; }
 
 /* Boxes ------------------------------------------------------------------------------------- */
 .caveats {
-  border: 1px solid var(--axis); border-radius: 8px; padding: 1.1rem 1.25rem 1.2rem; margin-top: 1.5rem;
-  font-size: 1rem; line-height: 1.7; background: var(--sunken);
+  border: 1px solid var(--axis); border-radius: 8px; padding: 0.9rem 1.1rem 1rem; margin-top: 1rem;
+  font-size: 0.9375rem; line-height: 1.6; background: var(--sunken);
+}
+/* The strip under the tiles: one caveat per column on a wide screen. */
+@media (min-width: 52rem) {
+  .caveats.wide .box-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.5rem; }
+  .caveats.wide .box-items li { border-top: 0; padding: 0; }
 }
 .box-title { font-size: 1rem; margin: 0 0 0.6rem; line-height: 1.5; }
 .box-items, .finding-items { margin: 0; padding: 0; list-style: none; }
@@ -496,8 +514,6 @@ figcaption .caption { color: var(--ink); }
    the script measures the head. */
 .mx-row { border-top: 1px solid var(--rule); scroll-margin-top: var(--mx-head-h, 4.5rem); }
 .mx-order { margin: 0 0 0.75rem; font-size: 0.875rem; line-height: 1.55; color: var(--ink-2); max-width: var(--column); }
-.mx-order-js { display: none; }
-.js .mx-order-js { display: inline; }
 .js .mx-order-nojs { display: none; }
 .mx-row > summary { display: block; list-style: none; cursor: pointer; padding: 0.4rem 0.5rem; }
 .mx-row > summary::-webkit-details-marker { display: none; }
