@@ -589,8 +589,9 @@
 
   // Folded sections (details.sect: the method, questions, notes, about; details.how: how to read the table) are
   // open in the HTML, so a page read with script off shows everything; the script closes them, except one an
-  // address points into. The table folds on a phone behind a checkbox. A link or an address that points inside either opens it first, so the
-  // browser has somewhere to scroll to.
+  // address points into. The table folds on a phone behind a checkbox. A link or an address that points inside
+  // either opens it first, so the browser has somewhere to scroll to.
+  var FOLDS = "details.sect, details.how";
   function unfold(id) {
     var target = id && document.getElementById(id);
     if (!target || !target.closest) return null;
@@ -602,7 +603,6 @@
     if (sect && !sect.open) { sect.open = true; opened = true; }
     return opened ? target : null;
   }
-  var FOLDS = "details.sect, details.how";
   var sections = document.querySelectorAll(FOLDS);
   var landing = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   sections.forEach(function (sect) { if (!(landing && sect.contains(landing))) sect.open = false; });
@@ -665,8 +665,9 @@
       });
     });
     // The copy may name a language the rows start sorted by; the buttons change it.
-    var first = bar.querySelector('button[data-sort="' + figure.getAttribute("data-sort-first") + '"]');
-    if (first && figure.getAttribute("data-sort-first")) first.click();
+    var start = figure.getAttribute("data-sort-first");
+    var first = start && bar.querySelector('button[data-sort="' + start + '"]');
+    if (first) first.click();
   });
 
   // Mark the section being read in the top bar.

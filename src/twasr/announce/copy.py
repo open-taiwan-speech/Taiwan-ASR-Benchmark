@@ -134,7 +134,7 @@ BLOCKS: dict[str, dict[str, str]] = {
     "caveats": {"title": "text!", "item": "items!"},
     "sources": {"title": "text!", "languages": "langs!", "note": "text", "short": "text", "more": "text"},
     "findings": {"title": "text!", "item": "items!", "note": "text"},
-    "heading": {"text": "text!", "id": "str!", "fold": "any"},  # fold: the blocks up to the next heading close
+    "heading": {"text": "text!", "id": "str!", "fold": "any"},  # fold = true: what follows, to the next heading, closes
     "prose": {"text": "text!"},
     "chart": {
         "chart": "str!",
