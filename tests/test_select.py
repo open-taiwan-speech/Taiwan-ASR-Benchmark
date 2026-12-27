@@ -59,7 +59,7 @@ def test_window_is_twelve_minutes_inside_the_captions_and_absent_for_a_short_epi
 
 
 def test_caption_problem_rejects_captions_written_in_taigi_characters():
-    mandarin = [cue(0, 5, "我們今天在台南看到很多年輕人回到家鄉工作")] * 50
+    mandarin = [cue(0, 5, "這是一句測試用的華語字幕，只用來計算比例")] * 50
     taigi = [cue(0, 5, "阮今仔日佇台南看著真濟少年人轉來厝裡做穡")] * 50
     assert caption_problem("nan-TW", mandarin) is None
     assert caption_problem("nan-TW", taigi) == "captions_in_dialect_characters"
