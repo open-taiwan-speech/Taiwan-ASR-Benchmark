@@ -1,41 +1,42 @@
-# The public viewer of the preview runs on dataset 0.3.0: references and model outputs, no audio, no access gate.
+# The public viewer of the preview runs on dataset 0.4.0: references and model outputs, no audio, no access gate.
 # Public by owner decision of 2026-12-26 (docs/plan.md D11). Paths are on the maintainer's machine.
 # `uv run python -m hosted publish --config hosted/public.toml` builds and deploys it; hosted/README.md explains each key.
 project = "twasr-results"
-label = "preview 2026-12-26, dataset 0.3.0"
+label = "preview 2026-12-27, dataset 0.4.0"
 public = true
 sample_per_language = 100  # owner decision of 2026-12-26: a random sample, not every clip; the seed is in hosted/build.py
 audio = false  # never on a public site (the build refuses true); each clip plays from the broadcaster's YouTube video
-dataset = "/mnt/HDD1/twasr-runs/preview-2026-12-26/_dataset/snapshot-0.3.0"
-# The 17 open models, the three Taiwan Tongues experiments, and one designated pass of each commercial API.
+dataset = "/mnt/HDD1/twasr-runs/expand-0.4.0/snapshot-0.4.0"
+# The 17 open models, the five experiments (two of Breeze-ASR-26 on English, three of Taiwan Tongues) and one pass of
+# each commercial API: on the clips of 0.3.0 the pass the 0.3.0 viewer used, on the added clips the only pass.
 runs = [
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/blackbear-asr",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/breeze-asr-25",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/breeze-asr-26",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/breeze-asr-26-autodetect",  # experiment, English only
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/breeze-asr-26-en-as-zh",  # experiment, English only
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/cohere-transcribe-2-0",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/firered-asr2-aed",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/firered-asr2-llm",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/fun-asr-nano-2512",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/mimo-v2-5-asr",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/nemotron-3-5-asr-streaming-0-6b",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/nutn-hakka-v0-2-6",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/nutn-taiwanese-v0-5",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/qwen3-asr-0-6b",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/qwen3-asr-1-7b",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/taiwan-tongues-asr-ce",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/whisper-large-v2",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/whisper-large-v3",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/whisper-large-v3-turbo",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/taiwan-tongues-asr-ce-api",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/taiwan-tongues-asr-ce-autodetect-nan-hak",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/taiwan-tongues-asr-ce-notimestamps",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/gpt-transcribe-run2",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/gemini-transcribe-1-run1",
-    "/mnt/HDD1/twasr-runs/preview-0.3.0/scribe-v3-run3",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/blackbear-asr",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/breeze-asr-25",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/breeze-asr-26",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/breeze-asr-26-autodetect",  # experiment, English only
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/breeze-asr-26-en-as-zh",  # experiment, English only
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/cohere-transcribe-2-0",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/firered-asr2-aed",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/firered-asr2-llm",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/fun-asr-nano-2512",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/mimo-v2-5-asr",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/nemotron-3-5-asr-streaming-0-6b",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/nutn-hakka-v0-2-6",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/nutn-taiwanese-v0-5",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/qwen3-asr-0-6b",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/qwen3-asr-1-7b",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/taiwan-tongues-asr-ce",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/whisper-large-v2",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/whisper-large-v3",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/whisper-large-v3-turbo",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/taiwan-tongues-asr-ce-api",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/taiwan-tongues-asr-ce-autodetect-nan-hak",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/taiwan-tongues-asr-ce-notimestamps",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/gpt-transcribe-run2",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/gemini-transcribe-1-run1",
+    "/mnt/HDD1/twasr-runs/preview-0.4.0/scribe-v3-run3",
 ]
-out = "/mnt/HDD1/twasr-hosted/results-0.3.0"
+out = "/mnt/HDD1/twasr-hosted/results-0.4.0"
 contact = "miblue119@gmail.com"
 publisher = "Welly Lan"
 results = "https://taiwan-asr-benchmark.pages.dev/"  # the results report: "back to results report", and its card image

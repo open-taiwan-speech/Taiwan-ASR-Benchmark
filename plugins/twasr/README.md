@@ -51,7 +51,7 @@ Evaluation is one skill, not separate setup, adapter and evaluation skills. A re
 
 ## Status
 
-- The Hugging Face dataset `open-taiwan-speech/taiwan-asr-benchmark` is not uploaded yet. Until it is, the agent can only rebuild the data from the public broadcasts, and the download steps are untested.
+- The Hugging Face dataset `open-taiwan-speech/taiwan-asr-benchmark` holds version 0.3.0, gated; version 0.4.0 is uploaded after the owner's review. The download steps have not yet been run by an outside user.
 - The leaderboard is not built. The submit skill keeps every undecided detail in one table, and stops there.
 - The skills have been run end to end by Claude Code against a synthetic dataset and two fake engines, one Python library and one OpenAI-compatible server. They have not yet been run on the real dataset by an outside user.
 

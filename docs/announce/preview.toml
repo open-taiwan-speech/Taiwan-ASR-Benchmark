@@ -1,4 +1,4 @@
-# The results announcement for the 2026-12-26 preview runs: what `twasr announce` renders.
+# The results announcement for the preview runs on dataset 0.4.0: what `twasr announce` renders.
 #
 # Edit this file, not code, to change what the page says. Every number is a {fact} the build computes
 # from the scored runs, and every claim that could stop being true carries a check: when a check fails
@@ -16,28 +16,28 @@ tags = [
   { zh = "預覽結果", en = "Preview results" },
   { zh = "計分版本 {normaliser}", en = "Scoring version {normaliser}" },
 ]
-# Headline and deck are the owner's wording of 2026-12-26; every number in them is a fact, and "several" and
-# "one" are checked in [page] checks below.
+# Headline and deck are the owner's wording of 2026-12-26, with the lead sentence re-derived from the 0.4.0 scores on
+# 2026-12-27; every number in them is a fact, and "two" and "one" are checked in [page] checks below.
 title = { zh = "實測 {models} 個語音辨識模型：華語、英語、台語、客語", en = "{models} speech recognition models, tested on Mandarin, English, Taigi and Hakka" }
 # The deck is what a phone shows before any scrolling (tests/manual/first_screen.py measures it). Its second
 # paragraph keeps what the first leaves out and a first screen must still say: that Taigi and Hakka are scored
 # against Mandarin, what "preview" means, and when the models were run.
-deck.zh = """華語、英語有多個模型並列領先；台語、客語各只有一個模型領先。{open_models} 個開放權重模型與 {api_models} 個商用 API \
+deck.zh = """華語、英語、台語各有兩個模型並列領先；客語只有一個模型領先。{open_models} 個開放權重模型與 {api_models} 個商用 API \
 聽同一批電視節目片段，以未經人工校對的電視台字幕計分。
 
 台語、客語節目的字幕是華語寫的，所以這兩種語言對照的是華語字幕，不是逐字轉寫的準確度。\
-這是預覽結果：資料集與計分方式都還沒定案，數字還會變。模型於 {run_dates} 執行。"""
-deck.en = """Several models share the lead on Mandarin and on English; on Taigi and on Hakka one model leads alone. \
+這是預覽結果：資料集與計分方式都還沒定案，數字還會變。模型於 2026-12-26 至 {run_dates} 執行。"""
+deck.en = """Two models share the lead on Mandarin, on English and on Taigi; on Hakka one model leads alone. \
 {open_models} open-weight models and {api_models} commercial APIs heard the same clips of TV programmes, scored against \
 broadcaster captions not checked by a person.
 
 Taigi and Hakka programmes are captioned in Mandarin, so those two languages are scored against Mandarin captions, not \
 for transcription accuracy. Preview results: the dataset and scoring are not final, and the numbers will change. \
-The models were run on {run_dates}."""
+The models were run from 2026-12-26 to {run_dates}."""
 # The browser tab and the link preview: the head's title and description, and the name on the card's right edge.
 head_title = { zh = "實測 {models} 個語音辨識模型：華語、英語、台語、客語", en = "{models} speech recognition models: Mandarin, English, Taigi, Hakka" }
-description.zh = "華語、英語：多個模型同列領先群；台語、客語：各有一個模型單獨領先。參考答案是電視台字幕，未經人工校對。"
-description.en = "Mandarin, English: several models share the leading group. Taigi, Hakka: one model leads alone. References: broadcaster captions, not human-checked."
+description.zh = "華語、英語、台語：各有兩個模型同列領先群；客語：一個模型單獨領先。參考答案是電視台字幕，未經人工校對。"
+description.en = "Mandarin, English, Taigi: two models share the leading group on each. Hakka: one model leads alone. References: broadcaster captions, not human-checked."
 card.top = { zh = "台灣語音辨識評測", en = "Taiwan ASR Benchmark" }
 nav = [
   { href = "#results", zh = "結果", en = "Results" },
@@ -70,9 +70,9 @@ experimental_note.zh = "實驗性：BlackBear 的客語模式由開發者標為�
 experimental_note.en = "Experimental: BlackBear's makers label its Hakka mode experimental; gemini-transcribe-1's documentation does not list a code for Taiwan Mandarin (cmn-Hant-TW was sent and accepted). Both are still part of the comparison."
 checks = [
   "count_experimental == 2", "experimental blackbear-asr hak-TW", "experimental gemini-transcribe-1 zh-TW",
-  # The deck: "several models share the lead" (the lowest and at least two level with it) on Mandarin and English,
-  # and one model alone (none level with the lowest) on Taigi and on Hakka.
-  "count @level zh-TW >= 2", "count @level en >= 2", "count @level nan-TW == 0", "count @level hak-TW == 0",
+  # The deck: "two models share the lead" (the lowest and one level with it) on Mandarin, English and Taigi, and one
+  # model alone (none level with the lowest) on Hakka.
+  "count @level zh-TW == 1", "count @level en == 1", "count @level nan-TW == 1", "count @level hak-TW == 0",
 ]
 
 # Where the page links, and whether each place is public yet: the one switch to flip when something opens.
@@ -226,7 +226,7 @@ zh = "「未宣稱支援」：模型自己的文件沒有說支援該語言。�
 en = "\"Language not claimed\": the model's own documentation does not say it supports the language. It was tested anyway; the number is for reference and is never counted in the leading group."
 [footnotes.blackbear]
 # Both quotes checked against BlackBear's model card at the pinned revision.
-zh = "BlackBear 的模型卡寫明「訓練資料的內容與來源不公開」，並說明它的臺語劇測試集是「去掉與訓練字幕重複的句子」，可見訓練資料含有臺語節目字幕（推斷），與本評測的來源同類；它的領先可能有一部分來自這一點，這份資料無法分辨。它的客語模式由開發者標為實驗性。"
+zh = "BlackBear 的模型卡寫明「訓練資料的內容與來源不公開」，並說明它的臺語劇測試集是「去掉與訓練字幕重複的句子」，可見訓練資料含有臺語節目字幕（推斷），與本評測的來源同類；它的領先或許部分來自這一點，這份資料無法分辨。它的客語模式由開發者標為實驗性。"
 en = "BlackBear's model card says 'the content and sources of the training data are not disclosed' (訓練資料的內容與來源不公開) and describes its Taigi drama test set as having 'sentences that also appear in the training subtitles removed', which implies (our inference) that it trained on Taigi programme subtitles, the same kind of material as this benchmark's sources. Part of its lead may come from that; this data cannot tell. Its makers label its Hakka mode experimental."
 [footnotes.wording]
 zh = "抽樣檢查時觀察到 Qwen3-ASR、FireRedASR2 傾向把台語直接寫成漢字，而不是改寫成華語。簡體字不扣分（計分前先統一字體），但用詞與華語字幕不同會算成錯，所以它們的台語 CER 偏高不等於聽不懂台語。這是抽樣觀察，沒有全面量化。"
@@ -235,8 +235,8 @@ en = "In spot checks Qwen3-ASR and FireRedASR2 tended to write the Taigi itself 
 zh = "Breeze-ASR-26 沒有宣稱支援英語。檢查輸出發現，給它英語語音，它寫出的多半是中文翻譯、中英夾雜或重複的句子；WER 逐詞比對英文，中文一個詞都對不上。"
 en = "Breeze-ASR-26 does not claim English. Inspection of its output for English speech found mostly Chinese translation, mixed-language text or repeated phrases; WER compares English words, and Chinese text matches none."
 [footnotes.api]
-zh = "商用 API 的結果是 {generated} 前後的狀態；同一個名稱的服務之後可能更新。"
-en = "Commercial API results are a snapshot from around {generated}; a service can change under the same name."
+zh = "商用 API 的結果是 2026-12-26 至 {run_dates} 的狀態；同一個名稱的服務之後可能更新。0.3.0 原有的片段，每個 API 沿用 0.3.0 三次執行中指定的那一次；新增的片段只送一次。同一個 API 每次執行之間的差異，是在 0.3.0 的片段上量的，見 [API 基準紀錄](https://github.com/open-taiwan-speech/Taiwan-ASR-Benchmark/blob/main/docs/api-baselines.md)。"
+en = "Commercial API results are a snapshot from 2026-12-26 to {run_dates}; a service can change under the same name. On the clips of 0.3.0 each API keeps the one designated pass of the three 0.3.0 passes; the added clips were sent once. The spread between passes of the same API was measured on the 0.3.0 clips: see the [API baselines](https://github.com/open-taiwan-speech/Taiwan-ASR-Benchmark/blob/main/docs/api-baselines.md)."
 
 # ---------------------------------------------------------------------------------------------------
 # First screen: the numbers, then what they are not.
@@ -265,11 +265,14 @@ footnote = "blackbear"
 type = "sources"
 title = { zh = "測了什麼", en = "What was tested" }
 languages = ["zh-TW", "en", "nan-TW", "hak-TW"]
-note.zh = "參考答案是電視台自己上傳 YouTube 的字幕，未經人工校對。模型於 {run_dates} 執行，資料集版本 {dataset_version}。節目內容版權屬各電視台所有。"
-note.en = "The references are the captions the broadcasters uploaded to YouTube themselves, not checked by a person. The models were run on {run_dates}, on dataset version {dataset_version}. Programme content © the respective broadcasters."
+# 37 and 86 videos are typed: one English video has no scored clip, so the page counts one episode fewer than the
+# dataset holds videos, which the first check pins. The 0.3.0 tag cannot be linked (the dataset link is its root).
+checks = ["episodes total == 85"]
+note.zh = "參考答案是電視台自己上傳 YouTube 的字幕，未經人工校對。0.3.0 原有片段的模型輸出沿用 2026-12-26 的執行，新增片段於 2026-12-26 至 {run_dates} 執行，資料集版本 {dataset_version}。這一版的測試集由 0.3.0 的 37 支影片增為 86 支，新增的影片都在 2026 年上架；分數不能與 0.3.0 的結果直接比較，而 0.3.0 原有片段上每個模型的輸出都沒有改變。0.3.0 的分數記在[模型登記檔](https://github.com/open-taiwan-speech/Taiwan-ASR-Benchmark/tree/main/adapters/models)，資料集版本標籤是 `v0.3.0`。節目內容版權屬各電視台所有。"
+note.en = "The references are the captions the broadcasters uploaded to YouTube themselves, not checked by a person. The outputs on the clips of 0.3.0 come from the runs of 2026-12-26 and the added clips were run from 2026-12-26 to {run_dates}, on dataset version {dataset_version}. This version grows the test set from 37 videos in 0.3.0 to 86, the added ones all uploaded in 2026, so the scores cannot be compared directly with those of 0.3.0, while every model's outputs on the clips of 0.3.0 are unchanged. The 0.3.0 scores are recorded in the [model registry](https://github.com/open-taiwan-speech/Taiwan-ASR-Benchmark/tree/main/adapters/models); the dataset's version tag is `v0.3.0`. Programme content © the respective broadcasters."
 # On a phone: one sentence of totals, and the rows above in a closed disclosure labelled `more`.
-short.zh = "**測了什麼：**{episodes total} 集電視節目、{clips total} 個片段、約 {hours total} 小時，{published_months total} 上架。參考答案是電視台自己上傳 YouTube 的字幕，未經人工校對。模型於 {run_dates} 執行。"
-short.en = "**What was tested:** {episodes total} TV episodes, {clips total} clips, about {hours total} hours, uploaded {published_months total}. The references are the captions the broadcasters uploaded to YouTube themselves, not checked by a person. The models were run on {run_dates}."
+short.zh = "**測了什麼：**{episodes total} 集電視節目、{clips total} 個片段、約 {hours total} 小時，{published_months total} 上架。參考答案是電視台自己上傳 YouTube 的字幕，未經人工校對。模型於 2026-12-26 至 {run_dates} 執行。"
+short.en = "**What was tested:** {episodes total} TV episodes, {clips total} clips, about {hours total} hours, uploaded {published_months total}. The references are the captions the broadcasters uploaded to YouTube themselves, not checked by a person. The models were run from 2026-12-26 to {run_dates}."
 more = { zh = "各語言的節目與日期", en = "Programmes and dates by language" }
 
 [[block]]
@@ -286,11 +289,11 @@ text.en = "The captions are in Mandarin, and CER measures distance from them: a 
 checks = ["rate @best nan-TW > 20", "rate @best nan-TW < 30"]
 [[block.item]]
 lead = { zh = "這是預覽結果。", en = "These are preview results." }
-text = { zh = "資料與計分方式都還會調整；每種語言只有 {episodes en} 到 {episodes zh-TW} 集節目。這份結果不足以作為選用模型的依據。", en = "The data and the scoring may still change, and each language has only {episodes en} to {episodes zh-TW} episodes. These results are not a basis for choosing a model." }
-# English has the fewest episodes and Mandarin the most; the FAQ says the same.
+text = { zh = "資料與計分方式都還會調整；每種語言只有 {episodes en} 到 {episodes hak-TW} 集節目。這份結果不足以作為選用模型的依據。", en = "The data and the scoring may still change, and each language has only {episodes en} to {episodes hak-TW} episodes. These results are not a basis for choosing a model." }
+# English has the fewest episodes (Taigi as many) and Hakka the most; the FAQ says the same.
 checks = [
-  "episodes en <= episodes nan-TW", "episodes en <= episodes hak-TW",
-  "episodes zh-TW >= episodes nan-TW", "episodes zh-TW >= episodes hak-TW",
+  "episodes en <= episodes nan-TW", "episodes en <= episodes zh-TW",
+  "episodes hak-TW >= episodes nan-TW", "episodes hak-TW >= episodes zh-TW",
 ]
 
 [[block]]
@@ -299,17 +302,19 @@ id = "findings"
 title = { zh = "重點", en = "Key results" }
 checks = [
   "count @api nan-TW == 3",  # 「三家商用 API」
-  "level_best @open @api zh-TW",
-  "level_best @open @api en",
+  # 「領先群都是兩個模型，一個商用 API、一個開放權重模型」
+  "count @level zh-TW == 1", "level_best @open @api zh-TW", "lowest gpt-transcribe @claimed zh-TW",
+  "count @level en == 1", "lowest gpt-transcribe @claimed en", "lowest cohere-transcribe-2-0 @level en",  # an open-weight model
   "lowest blackbear-asr @all nan-TW",
   "lowest blackbear-asr @all hak-TW",
-  "lower blackbear-asr breeze-asr-26 nan-TW",
+  "level blackbear-asr breeze-asr-26 nan-TW",
   "lower breeze-asr-26 whisper-large-v2 nan-TW",
   "above breeze-asr-26 en 80%",
   "unclaimed whisper-large-v3 nan-TW",
   "unclaimed breeze-asr-26 en",
   "lower whisper-large-v2 whisper-large-v3 nan-TW",
   "lower whisper-large-v2 whisper-large-v3 hak-TW",
+  "level whisper-large-v2 whisper-large-v3 zh-TW", "lower whisper-large-v3 whisper-large-v2 en",
   "lower whisper-large-v2 breeze-asr-26 hak-TW",  # 「英語、客語退步」
   "lower whisper-large-v2 breeze-asr-26 en",
   "unclaimed breeze-asr-26 hak-TW",
@@ -321,19 +326,20 @@ checks = [
 # After the last finding: the models the counts above leave out, so no number silently excludes them.
 note = { zh = "另有 {mismatched} 個模型的訓練語音與本評測不同類，不計入以上數字，另列於完整分數表。", en = "{mismatched} more models, trained on a different kind of speech, are not counted in the numbers above and are listed apart in the full table." }
 [[block.item]]
-lead = { zh = "華語、英語：錯誤率最低的開放權重模型與錯誤率最低的商用 API 分不出高下。", en = "Mandarin and English: the lowest-error open-weight model and the lowest-error commercial API cannot be told apart." }
-text.zh = """華語 CER 最低 {rate @best zh-TW}，宣稱支援的 {count @claimed zh-TW} 個模型中有 {count_within @claimed zh-TW 5} 個落在 5 個百分點內；\
-英語 WER 最低 {rate @best en}。兩種語言的領先群都同時有開放權重模型與商用 API。[^tied]"""
-text.en = """The lowest Mandarin CER is {rate @best zh-TW}, and {count_within @claimed zh-TW 5} of the {count @claimed zh-TW} models that claim \
-Mandarin are within 5 points of it; the lowest English WER is {rate @best en}. On both languages the leading group holds \
-open-weight models alongside at least one commercial API.[^tied]"""
+lead = { zh = "華語、英語：領先群都是兩個模型，一個商用 API、一個開放權重模型。", en = "Mandarin and English: each leading group is two models, a commercial API and an open-weight model." }
+text.zh = """華語 CER 最低是 {name @best zh-TW} 的 {rate @best zh-TW}，{names @level zh-TW} 與它分不出高下；\
+宣稱支援的 {count @claimed zh-TW} 個模型中有 {count_within @claimed zh-TW 5} 個落在 5 個百分點內。\
+英語 WER 最低是 {name @best en} 的 {rate @best en}，{names @level en} 與它分不出高下。[^tied]"""
+text.en = """The lowest Mandarin CER is {name @best zh-TW}'s {rate @best zh-TW}, and {names @level zh-TW} cannot be told apart from it; \
+{count_within @claimed zh-TW 5} of the {count @claimed zh-TW} models that claim Mandarin are within 5 points of it. \
+The lowest English WER is {name @best en}'s {rate @best en}, and {names @level en} cannot be told apart from it.[^tied]"""
 [[block.item]]
 lead = { zh = "台語、客語：模型之間差距懸殊。", en = "Taigi and Hakka: the models are far apart." }
-text.zh = """台語 CER 最低是 {name @best nan-TW} 的 {rate @best nan-TW}[^blackbear]，Breeze-ASR-26 是 {rate breeze-asr-26 nan-TW}；\
+text.zh = """台語 CER 最低是 {name @best nan-TW} 的 {rate @best nan-TW}[^blackbear]，Breeze-ASR-26 是 {rate breeze-asr-26 nan-TW}，兩者分不出高下；\
 沒有宣稱支援台語的 Whisper large-v3 是 {rate whisper-large-v3 nan-TW}，同樣沒有宣稱支援台語的三家商用 API 在 {range @api nan-TW}。\
 客語最低 {rate @best hak-TW}，其餘模型都在 {nth @all hak-TW 2} 以上。[^rendering]"""
 text.en = """The lowest Taigi CER is {name @best nan-TW} at {rate @best nan-TW}[^blackbear], with Breeze-ASR-26 at \
-{rate breeze-asr-26 nan-TW}. Whisper large-v3, which does not claim Taigi, is at {rate whisper-large-v3 nan-TW}, and the three \
+{rate breeze-asr-26 nan-TW}; the two cannot be told apart. Whisper large-v3, which does not claim Taigi, is at {rate whisper-large-v3 nan-TW}, and the three \
 commercial APIs, none of which claims Taigi, are in the range {range @api nan-TW}. The lowest Hakka CER is {rate @best hak-TW}; every other model is at \
 {nth @all hak-TW 2} or above.[^rendering]"""
 [[block.item]]
@@ -346,9 +352,9 @@ Whisper large-v2. On English and Hakka, which it does not claim, its WER goes fr
 [[block.item]]
 lead = { zh = "新版的錯誤率不一定更低。", en = "A newer version does not always have a lower error rate." }
 text.zh = """Whisper large-v3 的台語、客語 CER 比 large-v2 高 {diff whisper-large-v3 whisper-large-v2 nan-TW} 與 \
-{diff whisper-large-v3 whisper-large-v2 hak-TW} 個百分點（兩版都沒有宣稱支援這兩種語言）；華語、英語兩版分不出高下。"""
+{diff whisper-large-v3 whisper-large-v2 hak-TW} 個百分點（兩版都沒有宣稱支援這兩種語言）；華語兩版分不出高下，英語則是 large-v3 較低。"""
 text.en = """Whisper large-v3's CER is {diff whisper-large-v3 whisper-large-v2 nan-TW} points higher than large-v2's on Taigi and \
-{diff whisper-large-v3 whisper-large-v2 hak-TW} on Hakka (neither version claims these two languages); on Mandarin and English the two cannot be told apart."""
+{diff whisper-large-v3 whisper-large-v2 hak-TW} on Hakka (neither version claims these two languages); on Mandarin the two cannot be told apart, and on English large-v3 is lower."""
 
 # ---------------------------------------------------------------------------------------------------
 # Results: one short section per chart.
@@ -414,13 +420,13 @@ text.en = "Mandarin: {count_within @claimed zh-TW 5} of the {count @claimed zh-T
 
 [[block]]
 type = "prose"
-checks = ["level_best @open @api zh-TW", "count_above @claimed zh-TW 15% == 2", "above taiwan-tongues-asr-ce zh-TW 15%", "above nemotron-3-5-asr-streaming-0-6b zh-TW 15%"]
+checks = ["level_best @open @api zh-TW", "count @level zh-TW == 1", "count_above @claimed zh-TW 15% == 2", "above taiwan-tongues-asr-ce zh-TW 15%", "above nemotron-3-5-asr-streaming-0-6b zh-TW 15%"]
 text.zh = """CER 最低的是 {name @best zh-TW}（{rate @best zh-TW}），{names @level zh-TW} 與它分不出高下[^tied]：\
-領先群裡既有商用 API，也有可以下載自行執行的開放權重模型。Taiwan Tongues ASR CE（{rate taiwan-tongues-asr-ce zh-TW}）\
+領先群一個是商用 API，一個是可以下載自行執行的開放權重模型。Taiwan Tongues ASR CE（{rate taiwan-tongues-asr-ce zh-TW}）\
 與 Nemotron 3.5 ASR 0.6B（{rate nemotron-3-5-asr-streaming-0-6b zh-TW}）是圖中僅有的兩個超過 15% 的模型；與最低的模型相比，差距的 95% 區間分別是 \
 {diff_ci taiwan-tongues-asr-ce @best zh-TW} 與 {diff_ci nemotron-3-5-asr-streaming-0-6b @best zh-TW}。"""
 text.en = """The lowest CER is {name @best zh-TW} at {rate @best zh-TW}, and {names @level zh-TW} cannot be told apart from it[^tied]: \
-the leading group holds a commercial API and open-weight models anyone can download and run. Taiwan Tongues ASR CE \
+the leading group is a commercial API and an open-weight model anyone can download and run. Taiwan Tongues ASR CE \
 ({rate taiwan-tongues-asr-ce zh-TW}) and Nemotron 3.5 ASR 0.6B ({rate nemotron-3-5-asr-streaming-0-6b zh-TW}) are the only two models in \
 the chart above 15%; against the lowest model, the 95% intervals of the difference are \
 {diff_ci taiwan-tongues-asr-ce @best zh-TW} and {diff_ci nemotron-3-5-asr-streaming-0-6b @best zh-TW}."""
@@ -433,9 +439,10 @@ language = "zh-TW"
 unclaimed = "list"
 title = { zh = "華語 CER", en = "Mandarin CER" }
 subtitle = { zh = "字元錯誤率，越低越好。長條下方的橫線與右側灰字是 95% 區間", en = "Character error rate. Lower is better. The line under each bar and the grey figures at right are the 95% interval." }
-# One programme: the caption names it.
-checks = ["programmes zh-TW == 1"]
-caption = { zh = "來源：公視《我們的島》{episodes zh-TW} 集、{clips zh-TW} 個片段。", en = "Source: {episodes zh-TW} episodes of 《我們的島》 (Our Island) on PTS, {clips zh-TW} clips." }
+# Three programmes, named from the metadata by their share of the scored characters; "three" is typed.
+checks = ["programmes zh-TW == 3"]
+caption.zh = "來源：公視《{programme zh-TW 1}》、《{programme zh-TW 2}》、《{programme zh-TW 3}》共 {episodes zh-TW} 集、{clips zh-TW} 個片段；《{programme zh-TW 1}》佔計分字數的 {programme_share zh-TW 1}。"
+caption.en = "Source: {episodes zh-TW} episodes of three PTS programmes, 《{programme zh-TW 1}》, 《{programme zh-TW 2}》 and 《{programme zh-TW 3}》, {clips zh-TW} clips; 《{programme zh-TW 1}》 holds {programme_share zh-TW 1} of the scored characters."
 
 [[block]]
 type = "heading"
@@ -445,15 +452,14 @@ text.en = "English: all {count @claimed en} models in the chart that claim it ha
 
 [[block]]
 type = "prose"
-# "Fewest of the four": English has no more episodes than any other language.
+# "As few as Taigi": English has as many episodes as Taigi and no more than the other two.
 checks = [
-  "level_best @open @api en",
-  "episodes en <= episodes zh-TW", "episodes en <= episodes nan-TW", "episodes en <= episodes hak-TW",
+  "episodes en == episodes nan-TW", "episodes en <= episodes zh-TW", "episodes en <= episodes hak-TW",
 ]
 text.zh = """WER 最低的是 {name @best en}（{rate @best en}），{names @level en} 與它分不出高下。\
-英語只有 {episodes en} 集，是四種語言中最少的，這一欄的順序要特別小心看。"""
+英語只有 {episodes en} 集，與台語同為四種語言中最少，這一欄的順序要特別小心看。"""
 text.en = """The lowest WER is {name @best en} at {rate @best en}, and {names @level en} cannot be told apart from it. \
-English has only {episodes en} episodes, the fewest of the four languages, so read the order in this column with particular care."""
+English has only {episodes en} episodes, as few as Taigi and fewer than the other two languages, so read the order in this column with particular care."""
 
 [[block]]
 type = "chart"
@@ -463,7 +469,7 @@ language = "en"
 unclaimed = "list"
 title = { zh = "英語 WER", en = "English WER" }
 subtitle = { zh = "詞錯誤率，越低越好。長條下方的橫線與右側灰字是 95% 區間", en = "Word error rate. Lower is better. The line under each bar and the grey figures at right are the 95% interval." }
-caption = { zh = "來源：TaiwanPlus 節目 {episodes en} 集、{clips en} 個片段；講者多半不是台灣口音。", en = "Source: {episodes en} episodes of TaiwanPlus programmes, {clips en} clips; most speakers do not have a Taiwanese accent." }
+caption = { zh = "來源：TaiwanPlus {programmes en} 個節目共 {episodes en} 集、{clips en} 個片段。", en = "Source: {episodes en} episodes of {programmes en} TaiwanPlus programmes, {clips en} clips." }
 
 [[block]]
 type = "heading"
@@ -472,7 +478,7 @@ text = { zh = "台語：BlackBear 與 Breeze-ASR-26 遠低於其他模型", en =
 checks = [
   "lowest blackbear-asr @all nan-TW",
   "rate breeze-asr-26 nan-TW == nth @all nan-TW 2",
-  "count_below @all nan-TW 35% == 2",
+  "count_below @all nan-TW 30% == 2",
 ]
 
 [[block]]
@@ -505,7 +511,7 @@ text = "阮阿媽今年種三十欉高麗菜"
 type = "prose"
 checks = [
   "lowest blackbear-asr @all nan-TW",
-  "lower blackbear-asr breeze-asr-26 nan-TW",
+  "level blackbear-asr breeze-asr-26 nan-TW",
   "lower breeze-asr-26 whisper-large-v2 nan-TW",
   "count_below @all nan-TW 30% == 2",
   "claims blackbear-asr nan-TW",
@@ -514,12 +520,12 @@ checks = [
   "rate whisper-large-v2 nan-TW == nth @all nan-TW 3",
 ]
 text.zh = """{name @best nan-TW} 的 CER 最低，{rate @best nan-TW}[^blackbear]；Breeze-ASR-26 是 {rate breeze-asr-26 nan-TW}，\
-兩者相差 {diff blackbear-asr breeze-asr-26 nan-TW} 個百分點（差距的 95% 區間 {diff_ci breeze-asr-26 blackbear-asr nan-TW}），分得出高下。\
+兩者相差 {diff blackbear-asr breeze-asr-26 nan-TW} 個百分點，差距的 95% 區間 {diff_ci breeze-asr-26 blackbear-asr nan-TW} 包含零，分不出高下。\
 未宣稱支援台語的 Whisper large-v2 是 {rate whisper-large-v2 nan-TW}；宣稱支援的模型裡，第三低的已經是 {nth @claimed nan-TW 3}。\
 圖中宣稱支援台語的 {count @claimed nan-TW} 個模型裡，有 {count_above @claimed nan-TW 50%} 個的 CER 超過 50%。[^wording]"""
 text.en = """{name @best nan-TW} has the lowest CER, {rate @best nan-TW}[^blackbear]. Breeze-ASR-26 is at {rate breeze-asr-26 nan-TW}; \
-the two are {diff blackbear-asr breeze-asr-26 nan-TW} points apart (95% interval of the difference \
-{diff_ci breeze-asr-26 blackbear-asr nan-TW}), and can be told apart. Whisper large-v2, which does not claim Taigi, is at \
+the two are {diff blackbear-asr breeze-asr-26 nan-TW} points apart, and the 95% interval of the difference, \
+{diff_ci breeze-asr-26 blackbear-asr nan-TW}, includes zero, so they cannot be told apart. Whisper large-v2, which does not claim Taigi, is at \
 {rate whisper-large-v2 nan-TW}; among the models that claim Taigi, the third-lowest is already at {nth @claimed nan-TW 3}. \
 Of the {count @claimed nan-TW} models in the chart that claim Taigi, {count_above @claimed nan-TW 50%} have a CER above 50%.[^wording]"""
 
@@ -531,8 +537,9 @@ language = "nan-TW"
 unclaimed = "plot"
 title = { zh = "台語 CER（對照華語字幕）", en = "Taigi CER (against Mandarin captions)" }
 subtitle = { zh = "字元錯誤率，越低越好。長條下方的橫線與右側灰字是 95% 區間", en = "Character error rate. Lower is better. The line under each bar and the grey figures at right are the 95% interval." }
-checks = ["programmes nan-TW == 1"]
-caption = { zh = "來源：公視台語台《台灣記事簿》{episodes nan-TW} 集、{clips nan-TW} 個片段。", en = "Source: {episodes nan-TW} episodes of 《台灣記事簿》 on PTS Taigi, {clips nan-TW} clips." }
+checks = ["programmes nan-TW == 2"]
+caption.zh = "來源：公視《{programme nan-TW 1}》與《{programme nan-TW 2}》共 {episodes nan-TW} 集、{clips nan-TW} 個片段，各佔計分字數的 {programme_share nan-TW 1} 與 {programme_share nan-TW 2}。"
+caption.en = "Source: {episodes nan-TW} episodes of two PTS programmes, 《{programme nan-TW 1}》 and 《{programme nan-TW 2}》, {clips nan-TW} clips, holding {programme_share nan-TW 1} and {programme_share nan-TW 2} of the scored characters."
 [[block.annotation]]
 run = "blackbear-asr"
 footnote = "blackbear"
@@ -580,7 +587,7 @@ language = "hak-TW"
 unclaimed = "plot"
 title = { zh = "客語 CER（對照華語字幕）", en = "Hakka CER (against Mandarin captions)" }
 subtitle = { zh = "字元錯誤率，越低越好。長條下方的橫線與右側灰字是 95% 區間", en = "Character error rate. Lower is better. The line under each bar and the grey figures at right are the 95% interval." }
-caption = { zh = "來源：客家電視節目 {episodes hak-TW} 集、{clips hak-TW} 個片段。", en = "Source: {episodes hak-TW} episodes of Hakka TV programmes, {clips hak-TW} clips." }
+caption = { zh = "來源：客家電視 {programmes hak-TW} 個節目共 {episodes hak-TW} 集、{clips hak-TW} 個片段；最重的一集佔計分字數的 {episode_share hak-TW}。", en = "Source: {episodes hak-TW} episodes of {programmes hak-TW} Hakka TV programmes, {clips hak-TW} clips; the heaviest episode holds {episode_share hak-TW} of the scored characters." }
 [[block.annotation]]
 run = "blackbear-asr"
 footnote = "blackbear"
@@ -633,16 +640,19 @@ checks = [
 type = "heading"
 id = "whisper"
 text = { zh = "Whisper large-v3：台語、客語的 CER 比 v2 高", en = "Whisper large-v3: higher CER than v2 on Taigi and Hakka" }
-checks = ["lower whisper-large-v2 whisper-large-v3 nan-TW", "lower whisper-large-v2 whisper-large-v3 hak-TW"]
+checks = [
+  "lower whisper-large-v2 whisper-large-v3 nan-TW", "lower whisper-large-v2 whisper-large-v3 hak-TW",
+  "level whisper-large-v2 whisper-large-v3 zh-TW", "lower whisper-large-v3 whisper-large-v2 en",
+]
 
 [[block]]
 type = "prose"
-text.zh = """華語、英語，兩版分不出高下；台語 CER 從 {rate whisper-large-v2 nan-TW} 變成 {rate whisper-large-v3 nan-TW}\
+text.zh = """華語兩版分不出高下；英語是 large-v3 較低，差距的 95% 區間 {diff_ci whisper-large-v3 whisper-large-v2 en}。台語 CER 從 {rate whisper-large-v2 nan-TW} 變成 {rate whisper-large-v3 nan-TW}\
 （差距的 95% 區間 {diff_ci whisper-large-v3 whisper-large-v2 nan-TW}），客語從 {rate whisper-large-v2 hak-TW} 變成 \
 {rate whisper-large-v3 hak-TW}（差距的 95% 區間 {diff_ci whisper-large-v3 whisper-large-v2 hak-TW}）。\
 Whisper 沒有宣稱支援這兩種語言[^unclaimed]；\
-沿用 Whisper 處理台語、客語的團隊，換版本前要用自己的語言重測。"""
-text.en = """On Mandarin and English the two versions cannot be told apart. Taigi CER goes from {rate whisper-large-v2 nan-TW} to \
+沿用 Whisper 處理台語、客語的團隊，換版本前要拿自己處理的語言重新測過。"""
+text.en = """On Mandarin the two versions cannot be told apart; on English large-v3 is lower, with a 95% interval of the difference of {diff_ci whisper-large-v3 whisper-large-v2 en}. Taigi CER goes from {rate whisper-large-v2 nan-TW} to \
 {rate whisper-large-v3 nan-TW} (95% interval of the difference {diff_ci whisper-large-v3 whisper-large-v2 nan-TW}), and Hakka \
 from {rate whisper-large-v2 hak-TW} to {rate whisper-large-v3 hak-TW} (95% interval of the difference \
 {diff_ci whisper-large-v3 whisper-large-v2 hak-TW}). Whisper claims \
@@ -660,7 +670,7 @@ subtitle = { zh = "同樣的片段，兩個版本的錯誤率，越低越好", e
 caption = { zh = "Whisper 沒有宣稱支援台語或客語。", en = "Whisper does not claim Taigi or Hakka." }
 checks = [
   "level whisper-large-v2 whisper-large-v3 zh-TW",
-  "level whisper-large-v2 whisper-large-v3 en",
+  "lower whisper-large-v3 whisper-large-v2 en",
   "lower whisper-large-v2 whisper-large-v3 nan-TW",
   "lower whisper-large-v2 whisper-large-v3 hak-TW",
 ]
@@ -761,25 +771,25 @@ text.zh = "計分前先正規化（{normaliser}）：統一繁簡字體、全形
 text.en = "Text is normalised before scoring ({normaliser}): script, width and number forms are unified and punctuation removed. Simplified output is not penalised."
 [[block.item]]
 lead = { zh = "區間", en = "Intervals" }
-text.zh = "95% 區間把每一集當成一個群集，用線性化的群集穩健標準誤與自由度為「集數減一」的 t 分布計算，是近似值；單一錯誤率的區間在對數尺度上計算，所以不會低於零。它表示這個數字有多不確定：每種語言只測了 {episodes en} 到 {episodes zh-TW} 集，換一批同類節目，結果會變動；區間越寬，越不確定。它不是最好與最差片段的分數，也不包含字幕本身的錯誤。"
-# English has the fewest episodes and Mandarin the most.
+text.zh = "95% 區間把每一集當成一個群集，用線性化的群集穩健標準誤與自由度為「集數減一」的 t 分布計算，是近似值；單一錯誤率的區間在對數尺度上計算，所以不會低於零。它表示這個數字有多不確定：每種語言只測了 {episodes en} 到 {episodes hak-TW} 集，換一批同類節目，結果會變動；區間越寬，越不確定。它不是最好與最差片段的分數，也不包含字幕本身的錯誤。"
+# English has the fewest episodes (Taigi as many) and Hakka the most.
 checks = [
-  "episodes en <= episodes nan-TW", "episodes en <= episodes hak-TW",
-  "episodes zh-TW >= episodes nan-TW", "episodes zh-TW >= episodes hak-TW",
+  "episodes en <= episodes nan-TW", "episodes en <= episodes zh-TW",
+  "episodes hak-TW >= episodes nan-TW", "episodes hak-TW >= episodes zh-TW",
 ]
-text.en = "Each 95% interval is approximate: a linearised cluster-robust standard error with episodes as the clusters, and Student's t with one degree of freedom fewer than the number of episodes; an interval for a single error rate is computed on the log scale, so it stays above zero. An interval shows how uncertain the number is: each language has {episodes en} to {episodes zh-TW} episodes, and another set of similar episodes would give a different result; the wider the interval, the less certain. It is not the range between the best and worst clips, and it does not cover errors in the captions themselves."
+text.en = "Each 95% interval is approximate: a linearised cluster-robust standard error with episodes as the clusters, and Student's t with one degree of freedom fewer than the number of episodes; an interval for a single error rate is computed on the log scale, so it stays above zero. An interval shows how uncertain the number is: each language has {episodes en} to {episodes hak-TW} episodes, and another set of similar episodes would give a different result; the wider the interval, the less certain. It is not the range between the best and worst clips, and it does not cover errors in the captions themselves."
 [[block.item]]
 lead = { zh = "字幕時間", en = "Caption timing" }
 # The counts here (two corrected, one Taigi and one Hakka; two left as they are) cannot be computed by the build.
 # They come from dataset/sources.yaml: the sources that carry `caption_timing`, and the "Caption timing suspect"
 # comments. tests/test_announce.py::test_the_caption_timing_counts_match_the_source_registry pins them.
-text.zh = "字幕的時間檢查過。兩部影片（台語、客語各一部）的字幕與聲音對不齊，先訂好判斷規則、再用所有引擎試驗之後，已修正並重新切段；另外兩部時間可疑的影片，證據沒有達到規則的門檻，維持原樣。紀錄在儲存庫的 docs/research/06-caption-timing-trial.md。"
-text.en = "Caption timing was checked. Two videos, one Taigi and one Hakka, had captions out of step with the audio; they were corrected and re-cut after a trial on every engine whose rule was fixed before any engine ran. Two others with suspect timing were left as they are, because the evidence did not meet the rule. The record is docs/research/06-caption-timing-trial.md in the repository."
+text.zh = "字幕的時間檢查過。兩部影片（台語、客語各一部）的字幕與聲音對不齊，先訂好判斷規則、再用所有引擎試驗之後，已修正並重新切段；另外兩部時間可疑的影片，證據沒有達到規則的門檻，維持原樣。紀錄在儲存庫的 docs/research/06-caption-timing-trial.md。0.4.0 新增的影片也經過同樣的檢查，需要修正或對不齊的影片已換成候補影片。"
+text.en = "Caption timing was checked. Two videos, one Taigi and one Hakka, had captions out of step with the audio; they were corrected and re-cut after a trial on every engine whose rule was fixed before any engine ran. Two others with suspect timing were left as they are, because the evidence did not meet the rule. The record is docs/research/06-caption-timing-trial.md in the repository. The videos added in 0.4.0 went through the same check, and any that needed a correction or did not line up were replaced by reserve videos."
 [[block.item]]
 lead = { zh = "分不出高下", en = "Cannot be told apart" }
-checks = ["level whisper-large-v3 gpt-transcribe zh-TW"]
-text.zh = "兩個模型在同一批片段上成對比較：逐集算出兩者錯誤數的差，再用上面同樣的方法求差距的 95% 區間；區間包含零，就是分不出高下。例如 Whisper large-v3 與 gpt-transcribe 的華語 CER 是 {rate whisper-large-v3 zh-TW} 與 {rate gpt-transcribe zh-TW}，差距的區間是 {diff_ci whisper-large-v3 gpt-transcribe zh-TW} 個百分點。沒有做多重比較校正。"
-text.en = "Two models are compared in pairs on the same clips: the difference in their error counts is taken episode by episode, and the same method as above gives the 95% interval of the difference; when it includes zero, they cannot be told apart. For example, Whisper large-v3 and gpt-transcribe have Mandarin CER of {rate whisper-large-v3 zh-TW} and {rate gpt-transcribe zh-TW}, and the interval of the difference is {diff_ci whisper-large-v3 gpt-transcribe zh-TW} points. No correction is made for multiple comparisons."
+checks = ["level whisper-large-v2 gpt-transcribe zh-TW"]
+text.zh = "兩個模型在同一批片段上成對比較：逐集算出兩者錯誤數的差，再用上面同樣的方法求差距的 95% 區間；區間包含零，就是分不出高下。例如 Whisper large-v2 與 gpt-transcribe 的華語 CER 是 {rate whisper-large-v2 zh-TW} 與 {rate gpt-transcribe zh-TW}，差距的區間是 {diff_ci whisper-large-v2 gpt-transcribe zh-TW} 個百分點。沒有做多重比較校正。"
+text.en = "Two models are compared in pairs on the same clips: the difference in their error counts is taken episode by episode, and the same method as above gives the 95% interval of the difference; when it includes zero, they cannot be told apart. For example, Whisper large-v2 and gpt-transcribe have Mandarin CER of {rate whisper-large-v2 zh-TW} and {rate gpt-transcribe zh-TW}, and the interval of the difference is {diff_ci whisper-large-v2 gpt-transcribe zh-TW} points. No correction is made for multiple comparisons."
 [[block.item]]
 lead = { zh = "模型怎麼執行", en = "How models were run" }
 text.zh = "開放權重模型照開發者文件記載的方式執行；文件沒有提供推論程式時（例如 Breeze-ASR-26），用 Transformers 的預設解碼。商用服務透過官方 API。每個模型的設定，以及與開發者做法不同的地方，都記錄在儲存庫的 adapters/models/。是否宣稱支援某語言，依模型自己的文件認定。"
@@ -803,13 +813,13 @@ a.zh = "兩種數字不能直接比。公開宣傳的辨識率多半沒有說明
 a.en = "The two cannot be set side by side. A publicised recognition rate rarely says what recordings were tested or how it was computed; these are television programmes, and Taigi and Hakka are scored against Mandarin captions."
 [[block.item]]
 q = { zh = "長條比較短的模型，就一定比較好嗎？", en = "Is a model with a shorter bar always better?" }
-a.zh = "只有分得出高下的差距才算數。每種語言只有 {programmes zh-TW} 到 {programmes en} 個節目、{episodes en} 到 {episodes zh-TW} 集，題材集中在新聞雜誌與紀錄片；換成電話、會議或其他口音，結果可能不同。"
-# Mandarin has the fewest programmes and English the most.
+a.zh = "只有分得出高下的差距才算數。每種語言只有 {programmes nan-TW} 到 {programmes en} 個節目、{episodes en} 到 {episodes hak-TW} 集，題材是新聞雜誌、紀錄片與談話節目；換成電話、會議或其他口音，結果可能不同。"
+# Taigi has the fewest programmes and English the most.
 checks = [
-  "programmes zh-TW <= programmes nan-TW", "programmes zh-TW <= programmes hak-TW",
-  "programmes en >= programmes nan-TW", "programmes en >= programmes hak-TW",
+  "programmes nan-TW <= programmes zh-TW", "programmes nan-TW <= programmes hak-TW",
+  "programmes en >= programmes zh-TW", "programmes en >= programmes hak-TW",
 ]
-a.en = "Only gaps that can be told apart count. Each language has {programmes zh-TW} to {programmes en} programmes and {episodes en} to {episodes zh-TW} episodes, mostly news magazines and documentaries; phone calls, meetings or other accents could give different results."
+a.en = "Only gaps that can be told apart count. Each language has {programmes nan-TW} to {programmes en} programmes and {episodes en} to {episodes hak-TW} episodes, news magazines, documentaries and talk shows; phone calls, meetings or other accents could give different results."
 [[block.item]]
 q = { zh = "這些模型看過考題嗎？", en = "Have these models seen the test material?" }
 # `after revision` reads each run's [provenance].revision_date, when its weight files last changed, in UTC+8,
@@ -859,7 +869,7 @@ This benchmark reports what it measured and discloses what is known."""
 checks = [
   "episode_ratio_below blackbear-asr nan-TW 0.7",
   "episode_ratio_below blackbear-asr hak-TW 0.8",
-  "episode_ratio_above blackbear-asr zh-TW 0.9",
+  "episode_ratio_above blackbear-asr zh-TW 0.85",
   # 「台語、客語各只有 1 集」 / "only 1 such episode on Taigi and 1 on Hakka": the same count, and one, as worded.
   "count_after_revision blackbear-asr nan-TW == 1",
   "count_after_revision blackbear-asr hak-TW == 1",

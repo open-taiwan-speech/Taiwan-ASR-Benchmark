@@ -1285,6 +1285,18 @@ checks = ["programmes en == 2", "programmes zh-TW == 1", "clip_min >= 600", "cli
         build(world, write_copy(tmp_path / "bad.toml", extra.replace("clip_max <= 600", "clip_max <= 599")))
 
 
+def test_programmes_and_the_heaviest_episode_are_facts_by_share_of_the_scored_reference(board):
+    # English: six one-clip episodes of the same length, two of them from the second programme.
+    assert board.fact("programme en 1") == Value(PROGRAMME, PROGRAMME)
+    assert board.fact("programme_share en 1").zh == "67%"
+    assert board.fact("programme en 2") == Value(SECOND, SECOND)
+    assert board.fact("programme_share en 2").num == pytest.approx(100 / 3)
+    assert board.fact("episode_share en").en == "17%"
+    assert board.check("programme_share en 1 > 60") and not board.check("programme_share en 2 > 40")
+    with pytest.raises(FactError, match="no programme 3"):
+        board.fact("programme en 3")
+
+
 def test_licences_come_from_the_registry_and_noncommercial_is_checked():
     score = Score(0.5, None, "cer", "supported", None, None, None)
     entries = (

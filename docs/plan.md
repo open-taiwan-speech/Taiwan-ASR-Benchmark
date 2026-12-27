@@ -7,7 +7,7 @@
 
 讓台灣社群能用同一套資料與計分方式，驗證任何語音辨識引擎在台語、客語、繁體中文、英文上的表現，並提供一份可信的參考排行榜。
 
-## 目前狀態（2026-12-26）
+## 目前狀態（2026-12-27）
 
 每一條都附可查的依據：檔案路徑或指令。分數不寫在這裡，見 `docs/language-codes.md`、`docs/api-baselines.md` 與各 `adapters/models/*.toml`。公開 repo 之前的工作（pull request、留言與 commit 歷史）保存在私人封存中；下文提到的 PR 留言都在那裡，以變更的主旨指稱。
 
@@ -17,10 +17,12 @@
 - 資料管線、來源登記，以及參考答案清理與可疑片段標記：`dataset/sources.yaml` 是權利資訊唯一的家，管線在 `dataset/`。
 - **資料集 0.3.0**（處理字幕與音訊對不齊的片段）：字幕時間校正試驗之後，校正兩支影片並重切 82 段。版本號在 `dataset/sources.yaml` 的 `version` 與 `dataset/rebuild_manifest/params.json` 的 `dataset_version`；段數在 `dataset/rebuild_manifest/segments.jsonl`（2,179 行）。方法見 `dataset/README.md`〈Caption timing〉，試驗見 `docs/research/06-caption-timing-trial.md`。
 - 資料集 0.3.0 已上傳 Hugging Face `open-taiwan-speech/taiwan-asr-benchmark`，申請制（gated）。上傳工具是 `dataset/push.py`，細節見下方步驟 5 的狀態。
+- **資料集 0.4.0**（擴充來源）：新增 49 支 2026 年上傳的影片，每支只取字幕中 12 分鐘的一段，共 86 支影片、3,938 段（計分 3,363 段）、19.13 小時（計分 16.46 小時）；0.3.0 的 2,179 段與音檔不變。華語 1,070 段（計分 1,040）、21 支影片、3 個節目；英語 1,067 段（951）、21 支（20 支有計分片段）、4 個計分節目；台語 735 段（623）、20 支、2 個節目；客語 1,066 段（749）、24 支、3 個節目。新影片由 `dataset/select.py` 依固定種子從頻道清單抽出，建置後未通過檢查的影片換成備選，名單與原因在 `dataset/selection/0.4.0/replacements.tsv`。段數在 `dataset/rebuild_manifest/segments.jsonl`（3,938 行）。上傳 Hugging Face 待 owner 審查。
+- 0.4.0 的預覽執行：結果頁的 20 個模型與 5 個實驗項目，0.3.0 的片段沿用 0.3.0 的輸出（逐行相同，過濾回 0.3.0 的片段後重算的分數與 0.3.0 的 `summary.public.json` 完全一致），新增的片段在 2026-12-26 至 27 以相同的模型版本、解碼設定與 adapter 程式另外執行，兩者拼起來。跨模型的語言檢查排除了 2 個新增片段（多數模型聽到的是華語），列在 `dataset/review.tsv`。結果頁與公開檢視器已建置但未部署，待 owner 審查。
 - 17 個開放權重模型的 adapter 與登記表：`uv run python -m adapters list` 列出 25 筆，其中 17 筆是開放權重的參考模型、3 筆商用 API、5 筆標為實驗的項目。
 - 三個商用 API 的 adapter 與 2026-12-26 預覽執行的紀錄：`adapters/models/{gpt-transcribe,gemini-transcribe-1,scribe-v3}.toml` 各有一筆 `[[api.runs]]`，細節見 `docs/api-baselines.md`。
 - 17 個開放權重模型與 3 個 API 都已在 2026-12-26 的預覽資料上跑完整份資料。逐句結果的去向見 D11，所以 repo 裡看得到的是紀錄：三個 API 的 `[[api.runs]]`、`docs/api-baselines.md`、`docs/language-codes.md` 的完整執行表，以及 `docs/research/06-caption-timing-trial.md` 逐一列出的試驗執行。
-- 資料集 0.3.0 的預覽分數已寫進登記表：25 個登記檔各有一筆 `[[results]]`，以 `python -m adapters record-result` 從 `summary.public.json` 寫入。
+- 資料集 0.3.0 的預覽分數已寫進登記表：25 個登記檔各有一筆 `[[results]]`，以 `python -m adapters record-result` 從 `summary.public.json` 寫入。0.4.0 的預覽分數也已用同一指令寫入，在 0.3.0 那筆旁邊各加一筆 0.4.0 的紀錄。
 - 語言代碼送什麼、改變什麼（含依原廠的方式執行 Taiwan Tongues，以及 Breeze-ASR-26 如何處理英文）：`docs/language-codes.md`。
 - 模型出處與釋出日期：25 個登記檔都有 `[provenance]`，`uv run python scripts/check_provenance.py` 可重查 Hub 上的日期。
 - 模型調查的更正：`docs/research/04-models.md` 第 9 節，記錄實跑之後調查的哪些結論要改。
@@ -39,7 +41,7 @@
 
 **還沒做**
 
-- 資料定版之後，每個模型要正式重跑一次。目前的預覽結果不是評測結果：0.3.0 的輸出是把預覽執行與 82 段重切片段的試驗執行拼起來的，沒有重跑任何模型（見 `docs/research/06-caption-timing-trial.md`〈Applied in 0.3.0〉，以及每個 `summary.public.json` 的 `run.notes`）。
+- 資料定版之後，每個模型要正式重跑一次。目前的預覽結果不是評測結果：0.3.0 的輸出是把預覽執行與 82 段重切片段的試驗執行拼起來的，沒有重跑任何模型（見 `docs/research/06-caption-timing-trial.md`〈Applied in 0.3.0〉，以及每個 `summary.public.json` 的 `run.notes`）。0.4.0 的這次執行同樣是拼起來的，不是正式重跑：0.3.0 的 2,179 段沿用 0.3.0 的輸出，只有新增的 1,759 段另外執行。
 - 步驟 9（排行榜）與步驟 10（launch）的項目，以及下架演練。
 
 ## 調查後，草稿需要改的四件事
@@ -148,7 +150,7 @@ Hugging Face 資料集的條件：
 ### 步驟 5 `feat/dataset-v0`（依賴步驟 4；受 D3、D9、D10 影響；需你審查）
 - [ ] 檔案：`dataset/card.md`、`dataset/push.py`、`dataset/rebuild_manifest/`
 - [ ] 變更：人工校對參考答案；把 37 支影片的片段推上 `open-taiwan-speech/taiwan-asr-benchmark`，先 private，再開啟 gated 與申請欄位；重建清單放進 GitHub
-- [x] 規模：依實測約為台語 1.9、客語 2.5、華語 3.3、英文 2.9 小時（有字幕的時數，清理後會略少）。資料集 0.3.0 實測為台語 1.85、客語 2.53、華語 3.15、英文 3.01 小時，合計 10.52 小時、2,179 段，計分 1,817 段（建置報告 `data/build_report.json` 的 `languages`）
+- [x] 規模：依實測約為台語 1.9、客語 2.5、華語 3.3、英文 2.9 小時（有字幕的時數，清理後會略少）。資料集 0.3.0 實測為台語 1.85、客語 2.53、華語 3.15、英文 3.01 小時，合計 10.52 小時、2,179 段，計分 1,817 段（建置報告 `data/build_report.json` 的 `languages`）。資料集 0.4.0 實測為台語 3.60、客語 5.39、華語 4.81、英文 5.33 小時，合計 19.13 小時、3,938 段，計分 3,363 段、16.46 小時
 - [ ] 實測驗證：`datasets.load_dataset` 能讀四個 config；每句都有 `source_video`、`start`、`end`、`rights_holder`、`reference_type`、`verification`
 - [ ] 一致性驗證：在另一個乾淨環境用重建腳本產生資料，逐句雜湊與 Hugging Face 上的版本 100% 相同；同一個模型在兩份資料上的分數差距在信賴區間內
 - [ ] 下架演練：從資料集移除單一節目的所有句子並升版本號，流程寫進 `dataset/README.md`
@@ -156,6 +158,7 @@ Hugging Face 資料集的條件：
 
 狀態（2026-12-26，`data/hf-upload` 已併入）：
 - 已上傳到 private 的 `open-taiwan-speech/taiwan-asr-benchmark`：0.3.0 版 2,179 段、10.52 小時，tag `v0.3.0` 與 `v0.3.0-69c5a33c`；0.2.0 版（2,183 段）留在 tag `v0.2.0` 與 `v0.2.0-a1f2a846`。公開前已改寫 Hub 歷史：每版只剩一個 commit，資料卡都是目前的措辭，0.2.0 的資料卡標明已被 0.3.0 取代。另建 private 的 `open-taiwan-speech/taiwan-asr-benchmark-results`，只有 0.2.0 時的資料卡。上傳工具是 `dataset/push.py`，資料卡範本在 `dataset/card/`（不是 `dataset/card.md`）。
+- Hub 上目前是 0.3.0；0.4.0 待 owner 審查後才上傳，指令見 `dataset/README.md`〈Publish to Hugging Face〉。
 - 2026-12-26 已在 private 狀態下開啟申請制（自動核准，API 讀回 `gated: auto`）。轉為公開由你操作，步驟見 `dataset/README.md` 的 Going live。
 - 「人工校對參考答案」已由 2026-12-25 的決定取代：參考答案是電視台字幕，不經人工校對；可疑片段由自動檢查排除。
 - 一致性：同一版 ffmpeg 從快取原始檔重建，2,183 個 FLAC 與四個 metadata 檔逐位元組相同（實測）。不同 ffmpeg 版本或重新下載的原始檔未實測。
@@ -164,7 +167,7 @@ Hugging Face 資料集的條件：
 ### 步驟 6 `feat/report-viewer`（已併入）
 - [x] 檔案：`src/twasr/report/`
 - [x] 變更：`twasr report` 產生單一 HTML：總表、逐句對齊（替換／插入／刪除上色）、本機音檔播放、依錯誤率排序與篩選；另有只含分數與圖表的 `--shareable`
-- [x] 實測驗證：這一步的 PR（commit 主旨 `feat(report): add twasr report viewer`）以 Playwright 驅動 headless Chrome 152 與 Firefox，對 8 個 run、2,183 句的報告實測，開啟、翻頁、從 `file://` 播放 FLAC 皆正常，無 console error；資料集只有 2,179 段，沒有 3,000 句的報告可測
+- [x] 實測驗證：這一步的 PR（commit 主旨 `feat(report): add twasr report viewer`）以 Playwright 驅動 headless Chrome 152 與 Firefox，對 8 個 run、2,183 句的報告實測，開啟、翻頁、從 `file://` 播放 FLAC 皆正常，無 console error；當時資料集只有 2,179 段，沒有 3,000 句的報告可測（0.4.0 有 3,938 段）
 
 ### 步驟 7 `feat/baselines`（模型與 API 的 adapter、API 預覽執行的紀錄已併入；`leaderboard/` 仍在 `feat/leaderboard` 分支）
 - [ ] 檔案：`adapters/` 已完成；`leaderboard/submissions/`、`leaderboard/results/` 在 `feat/leaderboard` 分支
@@ -197,4 +200,4 @@ Hugging Face 資料集的條件：
 - ~~Qwen3-ASR 台語輸出是否為簡體、Taiwan Tongues 台語輸出型態，都還是推測，步驟 7 實跑才知道。~~ 已證實（模型 adapter 實跑，以及之後的模型調查更正）：Qwen3-ASR 給台語音檔會用簡體寫台語用字，Taiwan Tongues 的原始輸出是繁體、台語與客語都寫成華語轉寫。見 `docs/research/04-models.md` 第 9 節與 `docs/language-codes.md`；`uv run python -m adapters list` 的 `zh script` 欄也看得到。
 - ~~瀏覽器播放本機音檔的行為未實測。~~ 已證實（步驟 6 的實測）：headless Chrome 152 與 Firefox 都能從 `file://` 播放報告連到的 FLAC，無 console error。
 - 重建與下載兩種方式的音檔編碼差異：上傳資料集到 Hugging Face 的那次變更實測同一版 ffmpeg 從快取原始檔重建的 FLAC 與上傳版逐位元組相同；不同 ffmpeg 版本、以及重新下載的原始檔，仍未實測。
-- 除 `nn7WZCnIeNg` 與 `pX48VUVOTD4` 外，未校正的字幕軌與語音的偏移都在 250 ms 以內或無法量測（兩支英文節目）；250 ms 以下的偏移是否影響分數，只有一個對照（`KRKnBpB00UU` 移 200 ms 無可測變化）。
+- 0.3.0 的字幕軌中，除 `nn7WZCnIeNg` 與 `pX48VUVOTD4` 外，未校正的字幕軌與語音的偏移都在 250 ms 以內或無法量測（兩支英文節目）。0.4.0 新增的字幕軌都以 `dataset.timing` 量過，量出需要校正、或沒有單一偏移能對齊的影片都換成備選；250 ms 以下的偏移是否影響分數，只有一個對照（`KRKnBpB00UU` 移 200 ms 無可測變化）。

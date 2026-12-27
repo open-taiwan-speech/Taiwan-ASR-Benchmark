@@ -131,3 +131,53 @@ metric = "wer"
 error_rate = 7.99
 ci95 = [6.36, 10.04]
 utterances = 476
+
+[[results]]
+date = "2026-12-27"
+dataset = "0.4.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "377a5ad846a925b37caea7e4f3973181b76671d0"
+status = "preview"
+complete = true
+clips = 3938
+passes = 1
+summary_sha256 = "919303d0774972ee19d2115a9ff8286b2bd29d44bc2a4610b40d5dbcb7425096"
+predictions_sha256 = "b62accb3077cda61e34554b577b9b57113f5079b953d96eee21fce160b757635"
+note = "Experiment, not the reference recipe. Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.4.0 without rerunning the model on the 2,179 clips of 0.3.0, whose outputs are those of the 0.3.0 run; the 1,759 clips 0.4.0 adds were run on 2026-12-26 and 2026-12-27 with the same model revision, decoding and adapter code (checked file by file). References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy."
+
+[results.languages.zh-TW]
+sent = "zh"
+reference_type = "verbatim"
+metric = "cer"
+error_rate = 18.79
+ci95 = [16.82, 20.99]
+utterances = 1040
+script_fidelity = 0.9998
+
+[results.languages.nan-TW]
+sent = "zh"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 54.09
+ci95 = [50.76, 57.63]
+utterances = 623
+chrf = 0.2893
+script_fidelity = 1.0
+
+[results.languages.hak-TW]
+sent = "zh"
+reference_type = "mandarin_rendering"
+metric = "cer"
+error_rate = 62.00
+ci95 = [59.34, 64.77]
+utterances = 749
+chrf = 0.2707
+script_fidelity = 0.9999
+
+[results.languages.en]
+sent = "zh"
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 7.59
+ci95 = [6.70, 8.61]
+utterances = 951

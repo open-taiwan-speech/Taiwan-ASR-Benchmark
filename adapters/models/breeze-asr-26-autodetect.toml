@@ -85,3 +85,25 @@ metric = "wer"
 error_rate = 102.38
 ci95 = [88.02, 119.08]
 utterances = 476
+
+[[results]]
+date = "2026-12-27"
+dataset = "0.4.0"
+normaliser = "twasr-norm-1.1"
+model_revision = "7b992682e7f5ceedd0a41ebec240f01ba469d19e"
+status = "preview"
+complete = true
+clips = 1067
+passes = 1
+summary_sha256 = "fdaae1a08fc2b68cf48647118f13ba9c54bd990b992eef69b75e75c458ce56a5"
+predictions_sha256 = "1066cb03659036e464146bc013fa11a905b2c4fcd30a5b6cc2abcc07736f6840"
+note = "Experiment, not the reference recipe, scored over the English clips only. Preview, not an official result: the official runs follow once the dataset is final. Assembled for 0.4.0 without rerunning the model on the 2,179 clips of 0.3.0, whose outputs are those of the 0.3.0 run; the 1,759 clips 0.4.0 adds were run on 2026-12-26 and 2026-12-27 with the same model revision, decoding and adapter code (checked file by file). References are broadcaster captions with no human verification, and the nan-TW and hak-TW references are Mandarin renderings, so those rates are not plain transcription accuracy."
+not_run = ["zh-TW", "nan-TW", "hak-TW"]
+
+[results.languages.en]
+sent = ""
+reference_type = "verbatim"
+metric = "wer"
+error_rate = 102.42
+ci95 = [94.08, 111.49]
+utterances = 951

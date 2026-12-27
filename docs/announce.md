@@ -130,6 +130,9 @@ A pair without an interval counts as level and prints a warning.
 | `published_months SCOPE` | the first and last upload month of a language's episodes, or of every scored episode with `total`, `2025-12 至 2026-12` / `2025-12 to 2026-12`, or one month; an error when an episode has no date |
 | `channels SCOPE` | the channels a language's episodes, or every scored episode with `total`, come from, as the dataset metadata names them, most clips first; an error when the metadata names none |
 | `programmes LANG` | how many programmes the language's episodes come from, as the dataset metadata names them |
+| `programme LANG N` | the name of the language's Nth programme by its share of the scored reference, as the dataset metadata names it |
+| `programme_share LANG N` | that programme's share of the language's scored reference (characters or words, as the language's metric counts them), `64%` |
+| `episode_share LANG` | the largest share of the language's scored reference that one episode holds, `16%` |
 | `clip_min`, `clip_max` | the shortest and longest scored clip, in seconds, one decimal |
 | `licenses SET` | the registry `license` of the set's runs in any language, such as `CC-BY-NC-4.0`; an error when a run has none |
 | `run_dates` | the dates the runs were made (`run.json` `date`), as one date or a range; an error when a run records none |

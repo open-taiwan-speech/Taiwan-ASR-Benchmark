@@ -127,11 +127,11 @@ dataset.json                 這份資料的版本
 
 ### 參考答案怎麼來的
 
-每支影片的參考答案取自電視台隨影片上傳的字幕，從不使用 YouTube 自動字幕。程式丟掉標示為音樂的字幕，去掉音效標記與編輯加註的括號，標點、數字與文字保持原樣；結果是 `text`，字幕原文是 `text_raw`。接著把相鄰字幕合併成 5 到 30 秒的片段，片段不跨過被丟掉的字幕或超過 1 秒的停頓，再依字幕時間切出音檔。片段的參考答案是中點落在片段內的字幕。參考答案沒有任何一個字是人打的、改的或校對過的。
+每支影片的參考答案取自電視台隨影片上傳的字幕，從不使用 YouTube 自動字幕。程式丟掉標示為音樂的字幕，去掉音效標記與編輯加註的括號，標點、數字與文字保持原樣；結果是 `text`，字幕原文是 `text_raw`。接著把相鄰字幕合併成 5 到 30 秒的片段，片段不跨過被丟掉的字幕或超過 1 秒的停頓，再依字幕時間切出音檔。片段的參考答案是中點落在片段內的字幕。參考答案的每個字都不是人打的、改的或校對過的。
 
 每個片段都有 `reference_type`：
 
-- `verbatim`（我們的島與英語節目）：字幕本意是照說的寫，但會省略口頭禪與重說，部分英語字幕也經過潤飾。
+- `verbatim`（華語節目我們的島、獨立特派員、公視P#新聞實驗室與英語節目）：字幕本意是照說的寫，但會省略口頭禪與重說，部分英語字幕也經過潤飾。
 - `mandarin_rendering`（台語與客語節目）：電視台用華語為台語、客語發音的節目上字幕。參考答案用華語說出講者用台語或客語說的話，用詞、語序與數字寫法都可能與語音不同。這些片段的 CER 是引擎輸出的華語文字與電視台華語轉寫之間的距離：越低越好，但它不是台語或客語詞彙辨識正確的比例。輸出台語或客語漢字、或羅馬字的引擎，無論聽得多準，分數都會很差。
 
 ### 字幕時間
@@ -152,7 +152,7 @@ ${exclusions_zh}
 - `repeated_cue`：一句字幕與前一句一字不差。可能真的說了兩次，也可能字幕重複顯示。
 - `language_mismatch`：說的不是節目的語言，實際語言見 `spoken_language`。
 - `reference_mismatch`：參考答案與語音對不上，例如模型幾乎聽不到語音，或字幕是改寫而非聽寫。
-- `boundary_mismatch`：字詞跨過切點。在兩句字幕相接的切點，兩個無關的模型都在參考答案的同一端少了或多了字。只用於我們的島與英語節目。
+- `boundary_mismatch`：字詞跨過切點。在兩句字幕相接的切點，兩個無關的模型都在參考答案的同一端少了或多了字。只用於華語與英語節目。
 
 維護者的標記（`review: manual`）把 Sustainable Footprints 整集排除，因為它的字幕是改寫的。`markup` 與 `repeated_cue` 只看字幕。另外三種比對模型的辨識結果：Whisper large-v3 與 Qwen3-ASR-1.7B，台語節目另加 Breeze-ASR-26。規則與門檻見 GitHub repo 的 `dataset/README.md`。
 
@@ -216,6 +216,7 @@ ${sources_zh}
 
 | 版本 | Tag | 片段 | 計分片段 | 改動 |
 | --- | --- | ---: | ---: | --- |
+| 0.4.0 | `${version_tag}`、`${revision}` | 3,938 | 3,363 | 新增 49 支 2026 年上傳的影片，每支只取字幕中 12 分鐘的一段，由 `dataset/select.py` 依固定種子的規則從各台頻道的清單抽出。建置後未通過檢查的影片換成備選影片：字幕時間需要校正或沒有單一偏移能對齊、不到一半的片段是節目的語言，或英語字幕偏離語音。標記準確度新增一列判讀：英語節目中聽到華語（`language_mismatch`）。0.3.0 的 2,179 個片段不變，音檔逐位元組相同。 |
 | 0.3.0 | `v0.3.0`、`v0.3.0-69c5a33c` | 2,179 | 1,817 | 兩支影片校正字幕時間後重切：客家新聞雜誌 `F8QY8oPtM-Y`（43 個片段）與台灣記事簿 `CS9gbgFOjDI`（43 → 39 個片段），片段 id 全部換新並重新標記。新增 `boundary_mismatch` 標記，排除 The Chain Maker 的 19 個片段。維護者把 Sustainable Footprints（`E_cGvcUsyaI`，88 個片段）整集排除。英語計分片段 546 → 476，台語片段 371 → 367。其餘 2,097 個片段的音檔逐位元組相同。 |
 | 0.2.0 | `v0.2.0`、`v0.2.0-a1f2a846` | 2,183 | 1,887 | 第一次上傳。 |
 
@@ -303,7 +304,7 @@ Each video's references come from the caption track its broadcaster uploaded wit
 
 Every clip carries `reference_type`:
 
-- `verbatim` (我們的島 and the English programmes): the captions are meant to be what was said, though editors leave out fillers and false starts, and some English captions are tidied.
+- `verbatim` (the Mandarin programmes 我們的島, 獨立特派員 and 公視P#新聞實驗室, and the English programmes): the captions are meant to be what was said, though editors leave out fillers and false starts, and some English captions are tidied.
 - `mandarin_rendering` (the Taigi and Hakka programmes): the broadcasters caption Taigi and Hakka speech in Mandarin. The reference says in Mandarin what the speaker said in Taigi or Hakka, and its words, word order and number formats may all differ from the speech. A CER on these clips is the distance between an engine's Mandarin text and the broadcaster's Mandarin rendering. Lower is better, but it is not the share of Taigi or Hakka words recognised, and an engine that writes Taigi or Hakka characters, or romanisation, scores badly however well it hears.
 
 ### Caption timing
@@ -324,7 +325,7 @@ ${exclusions_en}
 - `repeated_cue`: a caption cue repeats the one before it word for word. The speaker may have said it twice, or the captions may show one utterance twice.
 - `language_mismatch`: the speech is not in the programme's language. `spoken_language` says which it is.
 - `reference_mismatch`: the reference does not follow the speech, for example the models hear almost no speech, or the captions are rewritten rather than transcribed.
-- `boundary_mismatch`: words cross the cut. Where two captions touch, two unrelated models both leave out, or both add, words at the same end of the reference. 我們的島 and the English programmes only.
+- `boundary_mismatch`: words cross the cut. Where two captions touch, two unrelated models both leave out, or both add, words at the same end of the reference. Mandarin and English programmes only.
 
 The maintainer's rows (`review: manual`) exclude the whole of Sustainable Footprints, whose captions are rewritten. `markup` and `repeated_cue` come from the captions alone. The other three compare each reference with transcripts by Whisper large-v3 and Qwen3-ASR-1.7B, and by Breeze-ASR-26 for Taigi programmes. The rules and thresholds are in `dataset/README.md` of the GitHub repository.
 
@@ -388,6 +389,7 @@ The same clips can be rebuilt from the public videos with the pipeline in the Gi
 
 | Version | Tags | Clips | Scored | Changes |
 | --- | --- | ---: | ---: | --- |
+| 0.4.0 | `${version_tag}`, `${revision}` | 3,938 | 3,363 | 49 videos added, all uploaded in 2026, each cut to a 12-minute window of its captions, drawn by a seeded rule from a survey of the broadcasters' channels (`dataset/select.py`). Videos that failed a check after the build were replaced by reserves: their caption timing needed a correction or fit no single offset, fewer than half their clips were in the programme's language, or their English captions departed from the speech. A new flag reading: Mandarin heard in an English programme (`language_mismatch`). The 2,179 clips of 0.3.0 are unchanged, their audio byte for byte. |
 | 0.3.0 | `v0.3.0`, `v0.3.0-69c5a33c` | 2,179 | 1,817 | Two videos re-cut with corrected caption timing: 客家新聞雜誌 `F8QY8oPtM-Y` (43 clips) and 台灣記事簿 `CS9gbgFOjDI` (43 → 39 clips), all with new ids and flagged again. New flag `boundary_mismatch`, which excludes 19 clips of The Chain Maker. The maintainer excluded Sustainable Footprints (`E_cGvcUsyaI`, 88 clips) whole. English scored 546 → 476, Taigi clips 371 → 367. The other 2,097 clips keep their audio byte for byte. |
 | 0.2.0 | `v0.2.0`, `v0.2.0-a1f2a846` | 2,183 | 1,887 | First upload. |
 

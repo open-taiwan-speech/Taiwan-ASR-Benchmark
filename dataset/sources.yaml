@@ -10,12 +10,14 @@
 #   reference_type      mandarin_rendering (Taigi and Hakka captions are Mandarin
 #                       renderings, not verbatim) or verbatim
 #   subtitle_track      the manual (uploader) caption track to use; auto captions never
-#   channel, programme  as published; episode is the programme's episode number
+#   channel, programme  as published; episode is the programme's episode number, or
+#                       the broadcast date where the programme numbers none
 #   genre               news, documentary or talk
 #   publish_date        YouTube upload date
 #   rights_holder       required; rights_note and terms_url when known
 #   exclude             optional spans to drop that no caption marker identifies,
-#                       e.g. an unmarked sung lyric
+#                       e.g. an unmarked sung lyric; reason episode_cap marks the part
+#                       of a long episode outside its 12-minute window (dataset/select.py)
 #   caption_timing      optional {offset_ms, drift_ms_per_min}: where the track's times
 #                       fall in the audio (speech = caption + offset + drift per minute).
 #                       Copy it from `python -m dataset.timing`; see dataset/README.md
@@ -23,7 +25,7 @@
 # Bump `version` whenever the set of segments changes, including a takedown.
 # Takedown procedure: dataset/README.md.
 
-version: "0.3.0"
+version: "0.4.0"
 
 sources:
   - video_id: KRKnBpB00UU
@@ -550,4 +552,816 @@ sources:
     publish_date: 2026-12-23
     rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
     terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+
+  - video_id: pzpJUgEzfZY
+    url: https://www.youtube.com/watch?v=pzpJUgEzfZY
+    language: en
+    reference_type: verbatim
+    subtitle_track: en-US
+    channel: "TaiwanPlus"
+    programme: "Cover to Cover"
+    episode: "2026-05-05"
+    genre: talk
+    publish_date: 2026-05-05
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:02:57.625", reason: episode_cap}
+      - {start: "00:14:57.625", end: "00:24:45.000", reason: episode_cap}
+
+  - video_id: pqwRbLFr8_0
+    url: https://www.youtube.com/watch?v=pqwRbLFr8_0
+    language: en
+    reference_type: verbatim
+    subtitle_track: en
+    channel: "CONNECTED on TaiwanPlus"
+    programme: "T-Flash"
+    episode: "10"
+    genre: news
+    publish_date: 2026-11-14
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:06:46.597", reason: episode_cap}
+      - {start: "00:18:46.597", end: "00:23:55.000", reason: episode_cap}
+
+  - video_id: _DM0NS6nBTo
+    url: https://www.youtube.com/watch?v=_DM0NS6nBTo
+    language: en
+    reference_type: verbatim
+    subtitle_track: en
+    channel: "CONNECTED on TaiwanPlus"
+    programme: "T-Flash"
+    episode: "23"
+    genre: news
+    publish_date: 2026-12-21
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:09:39.195", reason: episode_cap}
+      - {start: "00:21:39.195", end: "00:24:28.000", reason: episode_cap}
+
+  - video_id: 4kUnXcdu15M
+    url: https://www.youtube.com/watch?v=4kUnXcdu15M
+    language: en
+    reference_type: verbatim
+    subtitle_track: en
+    channel: "CONNECTED on TaiwanPlus"
+    programme: "T-Flash"
+    episode: "1"
+    genre: news
+    publish_date: 2026-10-19
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:10:15.421", reason: episode_cap}
+      - {start: "00:22:15.421", end: "00:27:59.000", reason: episode_cap}
+
+  - video_id: _t6bythvZ1w
+    url: https://www.youtube.com/watch?v=_t6bythvZ1w
+    language: en
+    reference_type: verbatim
+    subtitle_track: en
+    channel: "CONNECTED on TaiwanPlus"
+    programme: "T-Flash"
+    episode: "22"
+    genre: news
+    publish_date: 2026-12-18
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:06:16.015", reason: episode_cap}
+      - {start: "00:18:16.015", end: "00:28:00.000", reason: episode_cap}
+
+  - video_id: DBrWXs_GfVg
+    url: https://www.youtube.com/watch?v=DBrWXs_GfVg
+    language: en
+    reference_type: verbatim
+    subtitle_track: en
+    channel: "CONNECTED on TaiwanPlus"
+    programme: "T-Flash"
+    episode: "15"
+    genre: news
+    publish_date: 2026-11-23
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:05:47.759", reason: episode_cap}
+      - {start: "00:17:47.759", end: "00:28:00.000", reason: episode_cap}
+
+  - video_id: oy9LLwJzbTY
+    url: https://www.youtube.com/watch?v=oy9LLwJzbTY
+    language: en
+    reference_type: verbatim
+    subtitle_track: en
+    channel: "CONNECTED on TaiwanPlus"
+    programme: "The Chain Maker"
+    episode: "2026-11-12"
+    genre: talk
+    publish_date: 2026-11-12
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:02:25.346", reason: episode_cap}
+      - {start: "00:14:25.346", end: "00:22:57.000", reason: episode_cap}
+
+  - video_id: pPw6-e_zbPs
+    url: https://www.youtube.com/watch?v=pPw6-e_zbPs
+    language: en
+    reference_type: verbatim
+    subtitle_track: en
+    channel: "CONNECTED on TaiwanPlus"
+    programme: "The Chain Maker"
+    episode: "2026-08-02"
+    genre: talk
+    publish_date: 2026-08-02
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+
+  - video_id: zQyYvyiZ21I
+    url: https://www.youtube.com/watch?v=zQyYvyiZ21I
+    language: en
+    reference_type: verbatim
+    subtitle_track: en
+    channel: "CONNECTED on TaiwanPlus"
+    programme: "The Chain Maker"
+    episode: "2026-12-04"
+    genre: talk
+    publish_date: 2026-12-04
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:08:26.289", reason: episode_cap}
+      - {start: "00:20:26.289", end: "00:28:00.000", reason: episode_cap}
+
+  - video_id: 5IPOlTaCkEI
+    url: https://www.youtube.com/watch?v=5IPOlTaCkEI
+    language: en
+    reference_type: verbatim
+    subtitle_track: en-US
+    channel: "TaiwanPlus"
+    programme: "The Bikeman in Taiwan"
+    episode: "2026-02-19"
+    genre: documentary
+    publish_date: 2026-02-19
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:01:40.828", reason: episode_cap}
+      - {start: "00:13:40.828", end: "00:19:10.000", reason: episode_cap}
+
+  - video_id: OOtNNyB4iUY
+    url: https://www.youtube.com/watch?v=OOtNNyB4iUY
+    language: en
+    reference_type: verbatim
+    subtitle_track: en-US
+    channel: "TaiwanPlus"
+    programme: "The Bikeman in Taiwan"
+    episode: "2026-03-05"
+    genre: documentary
+    publish_date: 2026-03-05
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:04:07.307", reason: episode_cap}
+      - {start: "00:16:07.307", end: "00:19:40.000", reason: episode_cap}
+
+  - video_id: T0eDdYKgnT8
+    url: https://www.youtube.com/watch?v=T0eDdYKgnT8
+    language: en
+    reference_type: verbatim
+    subtitle_track: en-US
+    channel: "TaiwanPlus"
+    programme: "The Bikeman in Taiwan"
+    episode: "2026-02-12"
+    genre: documentary
+    publish_date: 2026-02-12
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:04:08.199", reason: episode_cap}
+      - {start: "00:16:08.199", end: "00:20:00.000", reason: episode_cap}
+
+  - video_id: pzTCi34AlFY
+    url: https://www.youtube.com/watch?v=pzTCi34AlFY
+    language: en
+    reference_type: verbatim
+    subtitle_track: en-US
+    channel: "TaiwanPlus"
+    programme: "The Bikeman in Taiwan"
+    episode: "2026-03-12"
+    genre: documentary
+    publish_date: 2026-03-12
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://taiwanplus.com/copyright
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:06:44.000", reason: episode_cap}
+      - {start: "00:18:44.000", end: "00:20:00.000", reason: episode_cap}
+
+  - video_id: wY2jgSKhLN4
+    url: https://www.youtube.com/watch?v=wY2jgSKhLN4
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家新聞 Hakka News"
+    programme: "新聞做麼个"
+    episode: "32"
+    genre: talk
+    publish_date: 2026-09-04
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:28:12.947", reason: episode_cap}
+      - {start: "00:40:12.947", end: "00:49:15.000", reason: episode_cap}
+
+  - video_id: JZf95_ruNbk
+    url: https://www.youtube.com/watch?v=JZf95_ruNbk
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家新聞 Hakka News"
+    programme: "新聞做麼个"
+    episode: "24"
+    genre: talk
+    publish_date: 2026-07-10
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:31:44.009", reason: episode_cap}
+      - {start: "00:43:44.009", end: "00:49:20.000", reason: episode_cap}
+
+  - video_id: FuGzSBskLhc
+    url: https://www.youtube.com/watch?v=FuGzSBskLhc
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家新聞 Hakka News"
+    programme: "新聞做麼个"
+    episode: "33"
+    genre: talk
+    publish_date: 2026-09-11
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:04:25.526", reason: episode_cap}
+      - {start: "00:16:25.526", end: "00:48:50.000", reason: episode_cap}
+
+  - video_id: XZ4Z2gJ5GiE
+    url: https://www.youtube.com/watch?v=XZ4Z2gJ5GiE
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家新聞 Hakka News"
+    programme: "新聞做麼个"
+    episode: "23"
+    genre: talk
+    publish_date: 2026-07-03
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:32:57.359", reason: episode_cap}
+      - {start: "00:44:57.359", end: "00:49:45.000", reason: episode_cap}
+
+  - video_id: _n5pOS-HmGw
+    url: https://www.youtube.com/watch?v=_n5pOS-HmGw
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家新聞 Hakka News"
+    programme: "新聞做麼个"
+    episode: "29"
+    genre: talk
+    publish_date: 2026-08-14
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:31:39.540", reason: episode_cap}
+      - {start: "00:43:39.540", end: "00:48:45.000", reason: episode_cap}
+
+  - video_id: sYxS5a5MBHM
+    url: https://www.youtube.com/watch?v=sYxS5a5MBHM
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家新聞 Hakka News"
+    programme: "新聞做麼个"
+    episode: "9"
+    genre: talk
+    publish_date: 2026-03-27
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:29:16.056", reason: episode_cap}
+      - {start: "00:41:16.056", end: "00:49:25.000", reason: episode_cap}
+
+  - video_id: DNsyXhR8mPk
+    url: https://www.youtube.com/watch?v=DNsyXhR8mPk
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家電視 HakkaTV"
+    programme: "誰來作客"
+    episode: "82"
+    genre: talk
+    publish_date: 2026-03-04
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:19:33.416", reason: episode_cap}
+      - {start: "00:31:33.416", end: "00:50:20.000", reason: episode_cap}
+
+  - video_id: yTw9-cO9br8
+    url: https://www.youtube.com/watch?v=yTw9-cO9br8
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家電視 HakkaTV"
+    programme: "誰來作客"
+    episode: "112"
+    genre: talk
+    publish_date: 2026-09-30
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:21:59.770", reason: episode_cap}
+      - {start: "00:33:59.770", end: "00:49:20.000", reason: episode_cap}
+
+  - video_id: 7X0SI0dgf-k
+    url: https://www.youtube.com/watch?v=7X0SI0dgf-k
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家電視 HakkaTV"
+    programme: "誰來作客"
+    episode: "106"
+    genre: talk
+    publish_date: 2026-08-19
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:27:01.693", reason: episode_cap}
+      - {start: "00:39:01.693", end: "00:50:10.000", reason: episode_cap}
+
+  - video_id: I6HZfosuLLg
+    url: https://www.youtube.com/watch?v=I6HZfosuLLg
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家電視 HakkaTV"
+    programme: "誰來作客"
+    episode: "116"
+    genre: talk
+    publish_date: 2026-10-28
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:13:12.495", reason: episode_cap}
+      - {start: "00:25:12.495", end: "00:49:45.000", reason: episode_cap}
+
+  - video_id: 04LoWpGBU_8
+    url: https://www.youtube.com/watch?v=04LoWpGBU_8
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家電視 HakkaTV"
+    programme: "誰來作客"
+    episode: "95"
+    genre: talk
+    publish_date: 2026-06-03
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:06:40.499", reason: episode_cap}
+      - {start: "00:18:40.499", end: "00:48:55.000", reason: episode_cap}
+
+  - video_id: IH2Gy6iCt1o
+    url: https://www.youtube.com/watch?v=IH2Gy6iCt1o
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh
+    channel: "客家電視 HakkaTV"
+    programme: "誰來作客"
+    episode: "88"
+    genre: talk
+    publish_date: 2026-04-15
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:15:26.235", reason: episode_cap}
+      - {start: "00:27:26.235", end: "00:49:15.000", reason: episode_cap}
+
+  - video_id: oqNTnvfEiFA
+    url: https://www.youtube.com/watch?v=oqNTnvfEiFA
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "客家新聞 Hakka News"
+    programme: "客家新聞雜誌"
+    episode: "1007"
+    genre: news
+    publish_date: 2026-07-24
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:00:10.171", reason: episode_cap}
+      - {start: "00:12:10.171", end: "00:15:57.000", reason: episode_cap}
+
+  - video_id: 2fn9OQA63Z4
+    url: https://www.youtube.com/watch?v=2fn9OQA63Z4
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "客家新聞 Hakka News"
+    programme: "客家新聞雜誌"
+    episode: "990"
+    genre: news
+    publish_date: 2026-03-20
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+
+  - video_id: Rokfznwt_nY
+    url: https://www.youtube.com/watch?v=Rokfznwt_nY
+    language: hak-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "客家新聞 Hakka News"
+    programme: "客家新聞雜誌"
+    episode: "994"
+    genre: news
+    publish_date: 2026-04-28
+    rights_holder: "客家電視台 (Hakka TV)"
+    rights_note: "Hakka TV programmes are produced by the PTS Foundation under a commission from 客家委員會 (Hakka Affairs Council); which of the two holds copyright is unknown. See docs/research/02-licensing.md section 1.2."
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:01:05.476", reason: episode_cap}
+      - {start: "00:13:05.476", end: "00:16:16.000", reason: episode_cap}
+
+  - video_id: iKKBJZgrv-Y
+    url: https://www.youtube.com/watch?v=iKKBJZgrv-Y
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "青春咱的夢"
+    programme: "少年！恁的夢"
+    episode: "3"
+    genre: documentary
+    publish_date: 2026-01-19
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:01:08.645", reason: episode_cap}
+      - {start: "00:13:08.645", end: "00:17:22.000", reason: episode_cap}
+
+  - video_id: LVxCH4lLIyE
+    url: https://www.youtube.com/watch?v=LVxCH4lLIyE
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "青春咱的夢"
+    programme: "少年！恁的夢"
+    episode: "5"
+    genre: documentary
+    publish_date: 2026-02-02
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:03:08.050", reason: episode_cap}
+      - {start: "00:15:08.050", end: "00:16:51.000", reason: episode_cap}
+
+  - video_id: TVGvznijTjI
+    url: https://www.youtube.com/watch?v=TVGvznijTjI
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "青春咱的夢"
+    programme: "少年！恁的夢"
+    episode: "4"
+    genre: documentary
+    publish_date: 2026-01-26
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:04:38.215", reason: episode_cap}
+      - {start: "00:16:38.215", end: "00:18:56.000", reason: episode_cap}
+
+  - video_id: iBlhuDwX-J8
+    url: https://www.youtube.com/watch?v=iBlhuDwX-J8
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "青春咱的夢"
+    programme: "少年！恁的夢"
+    episode: "11"
+    genre: documentary
+    publish_date: 2026-03-23
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:01:35.706", reason: episode_cap}
+      - {start: "00:13:35.706", end: "00:14:43.000", reason: episode_cap}
+
+  - video_id: KcVnuVhlaUw
+    url: https://www.youtube.com/watch?v=KcVnuVhlaUw
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "青春咱的夢"
+    programme: "少年！恁的夢"
+    episode: "7"
+    genre: documentary
+    publish_date: 2026-02-23
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:00:26.802", reason: episode_cap}
+      - {start: "00:12:26.802", end: "00:16:12.000", reason: episode_cap}
+
+  - video_id: IjDI7aMgTfI
+    url: https://www.youtube.com/watch?v=IjDI7aMgTfI
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "青春咱的夢"
+    programme: "少年！恁的夢"
+    episode: "2"
+    genre: documentary
+    publish_date: 2026-01-12
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:01:14.423", reason: episode_cap}
+      - {start: "00:13:14.423", end: "00:16:39.000", reason: episode_cap}
+
+  - video_id: XdMv9IDux6I
+    url: https://www.youtube.com/watch?v=XdMv9IDux6I
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "青春咱的夢"
+    programme: "少年！恁的夢"
+    episode: "8"
+    genre: documentary
+    publish_date: 2026-03-02
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:01:21.954", reason: episode_cap}
+      - {start: "00:13:21.954", end: "00:16:00.000", reason: episode_cap}
+
+  - video_id: 1Po5x4wDSSk
+    url: https://www.youtube.com/watch?v=1Po5x4wDSSk
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "青春咱的夢"
+    programme: "少年！恁的夢"
+    episode: "6"
+    genre: documentary
+    publish_date: 2026-02-09
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:01:02.663", reason: episode_cap}
+      - {start: "00:13:02.663", end: "00:16:02.000", reason: episode_cap}
+
+  - video_id: QDBhdnH42IM
+    url: https://www.youtube.com/watch?v=QDBhdnH42IM
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "青春咱的夢"
+    programme: "少年！恁的夢"
+    episode: "1"
+    genre: documentary
+    publish_date: 2026-01-05
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:02:26.318", reason: episode_cap}
+      - {start: "00:14:26.318", end: "00:16:35.000", reason: episode_cap}
+
+  - video_id: u4ei2qo88U4
+    url: https://www.youtube.com/watch?v=u4ei2qo88U4
+    language: nan-TW
+    reference_type: mandarin_rendering
+    subtitle_track: zh-TW
+    channel: "青春咱的夢"
+    programme: "少年！恁的夢"
+    episode: "10"
+    genre: documentary
+    publish_date: 2026-03-16
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:02:54.109", reason: episode_cap}
+      - {start: "00:14:54.109", end: "00:16:12.000", reason: episode_cap}
+
+  - video_id: e-eROy-u6P8
+    url: https://www.youtube.com/watch?v=e-eROy-u6P8
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公共電視-獨立特派員 PTS INNEWS"
+    programme: "獨立特派員"
+    episode: "2026-01-28"
+    genre: news
+    publish_date: 2026-01-28
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:00:31.632", reason: episode_cap}
+      - {start: "00:12:31.632", end: "00:18:18.000", reason: episode_cap}
+
+  - video_id: fmKwM73N9Ls
+    url: https://www.youtube.com/watch?v=fmKwM73N9Ls
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公共電視-獨立特派員 PTS INNEWS"
+    programme: "獨立特派員"
+    episode: "2026-07-08"
+    genre: news
+    publish_date: 2026-07-08
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:02:39.468", reason: episode_cap}
+      - {start: "00:14:39.468", end: "00:18:29.000", reason: episode_cap}
+
+  - video_id: JtbIN6vSibQ
+    url: https://www.youtube.com/watch?v=JtbIN6vSibQ
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公共電視-獨立特派員 PTS INNEWS"
+    programme: "獨立特派員"
+    episode: "2026-06-10"
+    genre: news
+    publish_date: 2026-06-10
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:03:36.843", reason: episode_cap}
+      - {start: "00:15:36.843", end: "00:18:08.000", reason: episode_cap}
+
+  - video_id: grd0Lq3GAZ4
+    url: https://www.youtube.com/watch?v=grd0Lq3GAZ4
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公共電視-獨立特派員 PTS INNEWS"
+    programme: "獨立特派員"
+    episode: "2026-03-18"
+    genre: news
+    publish_date: 2026-03-18
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:03:03.662", reason: episode_cap}
+      - {start: "00:15:03.662", end: "00:18:03.000", reason: episode_cap}
+
+  - video_id: ZAgt29d-rfw
+    url: https://www.youtube.com/watch?v=ZAgt29d-rfw
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公共電視-獨立特派員 PTS INNEWS"
+    programme: "獨立特派員"
+    episode: "2026-10-21"
+    genre: news
+    publish_date: 2026-10-21
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:02:46.165", reason: episode_cap}
+      - {start: "00:14:46.165", end: "00:16:41.000", reason: episode_cap}
+
+  - video_id: RiMPCnc9pk8
+    url: https://www.youtube.com/watch?v=RiMPCnc9pk8
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公共電視-獨立特派員 PTS INNEWS"
+    programme: "獨立特派員"
+    episode: "2026-05-20"
+    genre: news
+    publish_date: 2026-05-20
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+    exclude:
+      - {start: "00:00:00.000", end: "00:00:07.235", reason: episode_cap}
+      - {start: "00:12:07.235", end: "00:15:01.000", reason: episode_cap}
+
+  - video_id: SOHOhT_rOjc
+    url: https://www.youtube.com/watch?v=SOHOhT_rOjc
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公視P#新聞實驗室"
+    programme: "公視P#新聞實驗室"
+    episode: "2026-11-25"
+    genre: news
+    publish_date: 2026-11-25
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+
+  - video_id: qzDgXezV-Ho
+    url: https://www.youtube.com/watch?v=qzDgXezV-Ho
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公視P#新聞實驗室"
+    programme: "公視P#新聞實驗室"
+    episode: "2026-04-29"
+    genre: news
+    publish_date: 2026-04-29
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+
+  - video_id: FdRMnni2Ju0
+    url: https://www.youtube.com/watch?v=FdRMnni2Ju0
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公視P#新聞實驗室"
+    programme: "公視P#新聞實驗室"
+    episode: "2026-12-16"
+    genre: news
+    publish_date: 2026-12-16
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+
+  - video_id: qIkA9HaLKRU
+    url: https://www.youtube.com/watch?v=qIkA9HaLKRU
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公視P#新聞實驗室"
+    programme: "公視P#新聞實驗室"
+    episode: "2026-10-07"
+    genre: news
+    publish_date: 2026-10-07
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
+    license: YouTube Standard License, all rights reserved
+
+  - video_id: a67lafD74C8
+    url: https://www.youtube.com/watch?v=a67lafD74C8
+    language: zh-TW
+    reference_type: verbatim
+    subtitle_track: zh-TW
+    channel: "公視P#新聞實驗室"
+    programme: "公視P#新聞實驗室"
+    episode: "2026-02-04"
+    genre: news
+    publish_date: 2026-02-04
+    rights_holder: "財團法人公共電視文化事業基金會 (Public Television Service Foundation, PTS)"
+    terms_url: https://www.pts.org.tw/zh_tw/about/terms
     license: YouTube Standard License, all rights reserved

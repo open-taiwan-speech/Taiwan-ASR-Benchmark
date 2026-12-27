@@ -20,7 +20,7 @@ import yt_dlp
 from dataset.registry import Source
 from dataset.segments import FRAME_MS, Span
 
-# Prefer the track YouTube marks original: four of the 37 videos also carry AI-dubbed tracks.
+# Prefer the track YouTube marks original: four of the 37 videos of 0.3.0 also carry AI-dubbed tracks.
 AUDIO_FORMAT = "bestaudio[format_note*=original]/bestaudio"
 SAMPLE_RATE = 16_000
 _FLAC_OUT = ["-ac", "1", "-ar", str(SAMPLE_RATE), "-sample_fmt", "s16", "-c:a", "flac"]
