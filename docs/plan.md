@@ -17,12 +17,12 @@
 - 資料管線、來源登記，以及參考答案清理與可疑片段標記：`dataset/sources.yaml` 是權利資訊唯一的家，管線在 `dataset/`。
 - **資料集 0.3.0**（處理字幕與音訊對不齊的片段）：字幕時間校正試驗之後，校正兩支影片並重切 82 段。版本號在 `dataset/sources.yaml` 的 `version` 與 `dataset/rebuild_manifest/params.json` 的 `dataset_version`；段數在 `dataset/rebuild_manifest/segments.jsonl`（2,179 行）。方法見 `dataset/README.md`〈Caption timing〉，試驗見 `docs/research/06-caption-timing-trial.md`。
 - 資料集 0.3.0 已上傳 Hugging Face `open-taiwan-speech/taiwan-asr-benchmark`，申請制（gated）。上傳工具是 `dataset/push.py`，細節見下方步驟 5 的狀態。
-- **資料集 0.4.0**（擴充來源）：新增 49 支 2026 年上傳的影片，每支只取字幕中 12 分鐘的一段，共 86 支影片、3,938 段（計分 3,365 段）、19.13 小時（計分 16.47 小時）；0.3.0 的 2,179 段與音檔不變。華語 1,070 段（計分 1,040）、21 支影片、3 個節目；英語 1,067 段（952）、21 支（20 支有計分片段）、4 個計分節目；台語 735 段（624）、20 支、2 個節目；客語 1,066 段（749）、24 支、3 個節目。新影片由 `dataset/select.py` 依固定種子從頻道清單抽出，建置後未通過檢查的影片換成備選，名單與原因在 `dataset/selection/0.4.0/replacements.tsv`。段數在 `dataset/rebuild_manifest/segments.jsonl`（3,938 行）。上傳 Hugging Face 待 owner 審查。
-- 0.4.0 的預覽執行：結果頁的 20 個模型與 5 個實驗項目，0.3.0 的片段沿用 0.3.0 的輸出，新增的片段另外執行，兩者拼起來。
+- **資料集 0.4.0**（擴充來源）：新增 49 支 2026 年上傳的影片，每支只取字幕中 12 分鐘的一段，共 86 支影片、3,938 段（計分 3,363 段）、19.13 小時（計分 16.46 小時）；0.3.0 的 2,179 段與音檔不變。華語 1,070 段（計分 1,040）、21 支影片、3 個節目；英語 1,067 段（951）、21 支（20 支有計分片段）、4 個計分節目；台語 735 段（623）、20 支、2 個節目；客語 1,066 段（749）、24 支、3 個節目。新影片由 `dataset/select.py` 依固定種子從頻道清單抽出，建置後未通過檢查的影片換成備選，名單與原因在 `dataset/selection/0.4.0/replacements.tsv`。段數在 `dataset/rebuild_manifest/segments.jsonl`（3,938 行）。上傳 Hugging Face 待 owner 審查。
+- 0.4.0 的預覽執行：結果頁的 20 個模型與 5 個實驗項目，0.3.0 的片段沿用 0.3.0 的輸出（逐行相同，過濾回 0.3.0 的片段後重算的分數與 0.3.0 的 `summary.public.json` 完全一致），新增的片段在 2026-12-26 至 27 以相同的模型版本、解碼設定與 adapter 程式另外執行，兩者拼起來。跨模型的語言檢查排除了 2 個新增片段（多數模型聽到的是華語），列在 `dataset/review.tsv`。結果頁與公開檢視器已建置但未部署，待 owner 審查。
 - 17 個開放權重模型的 adapter 與登記表：`uv run python -m adapters list` 列出 25 筆，其中 17 筆是開放權重的參考模型、3 筆商用 API、5 筆標為實驗的項目。
 - 三個商用 API 的 adapter 與 2026-12-26 預覽執行的紀錄：`adapters/models/{gpt-transcribe,gemini-transcribe-1,scribe-v3}.toml` 各有一筆 `[[api.runs]]`，細節見 `docs/api-baselines.md`。
 - 17 個開放權重模型與 3 個 API 都已在 2026-12-26 的預覽資料上跑完整份資料。逐句結果的去向見 D11，所以 repo 裡看得到的是紀錄：三個 API 的 `[[api.runs]]`、`docs/api-baselines.md`、`docs/language-codes.md` 的完整執行表，以及 `docs/research/06-caption-timing-trial.md` 逐一列出的試驗執行。
-- 資料集 0.3.0 的預覽分數已寫進登記表：25 個登記檔各有一筆 `[[results]]`，以 `python -m adapters record-result` 從 `summary.public.json` 寫入。0.4.0 的預覽分數記錄時，會在 0.3.0 那筆旁邊加一筆 0.4.0 的紀錄。
+- 資料集 0.3.0 的預覽分數已寫進登記表：25 個登記檔各有一筆 `[[results]]`，以 `python -m adapters record-result` 從 `summary.public.json` 寫入。0.4.0 的預覽分數也已用同一指令寫入，在 0.3.0 那筆旁邊各加一筆 0.4.0 的紀錄。
 - 語言代碼送什麼、改變什麼（含依原廠的方式執行 Taiwan Tongues，以及 Breeze-ASR-26 如何處理英文）：`docs/language-codes.md`。
 - 模型出處與釋出日期：25 個登記檔都有 `[provenance]`，`uv run python scripts/check_provenance.py` 可重查 Hub 上的日期。
 - 模型調查的更正：`docs/research/04-models.md` 第 9 節，記錄實跑之後調查的哪些結論要改。
