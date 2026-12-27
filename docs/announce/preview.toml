@@ -226,7 +226,7 @@ zh = "「未宣稱支援」：模型自己的文件沒有說支援該語言。�
 en = "\"Language not claimed\": the model's own documentation does not say it supports the language. It was tested anyway; the number is for reference and is never counted in the leading group."
 [footnotes.blackbear]
 # Both quotes checked against BlackBear's model card at the pinned revision.
-zh = "BlackBear 的模型卡寫明「訓練資料的內容與來源不公開」，並說明它的臺語劇測試集是「去掉與訓練字幕重複的句子」，可見訓練資料含有臺語節目字幕（推斷），與本評測的來源同類；它的領先可能有一部分來自這一點，這份資料無法分辨。它的客語模式由開發者標為實驗性。"
+zh = "BlackBear 的模型卡寫明「訓練資料的內容與來源不公開」，並說明它的臺語劇測試集是「去掉與訓練字幕重複的句子」，可見訓練資料含有臺語節目字幕（推斷），與本評測的來源同類；它的領先或許部分來自這一點，這份資料無法分辨。它的客語模式由開發者標為實驗性。"
 en = "BlackBear's model card says 'the content and sources of the training data are not disclosed' (訓練資料的內容與來源不公開) and describes its Taigi drama test set as having 'sentences that also appear in the training subtitles removed', which implies (our inference) that it trained on Taigi programme subtitles, the same kind of material as this benchmark's sources. Part of its lead may come from that; this data cannot tell. Its makers label its Hakka mode experimental."
 [footnotes.wording]
 zh = "抽樣檢查時觀察到 Qwen3-ASR、FireRedASR2 傾向把台語直接寫成漢字，而不是改寫成華語。簡體字不扣分（計分前先統一字體），但用詞與華語字幕不同會算成錯，所以它們的台語 CER 偏高不等於聽不懂台語。這是抽樣觀察，沒有全面量化。"
