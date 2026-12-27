@@ -243,8 +243,8 @@ def test_the_committed_copy_says_what_holds_today():
         "數字還會變",
     ):
         assert words in deck
-    lead = {"count @level zh-TW >= 2", "count @level en >= 2", "count @level nan-TW == 0", "count @level hak-TW == 0"}
-    assert lead <= set(copy.page["checks"])  # the deck's "several lead" and "one leads alone"
+    lead = {"count @level zh-TW == 1", "count @level en == 1", "count @level nan-TW == 1", "count @level hak-TW == 0"}
+    assert lead <= set(copy.page["checks"])  # the deck's "two share the lead" and "one leads alone"
 
 
 def test_the_page_says_nothing_about_taking_content_down():
