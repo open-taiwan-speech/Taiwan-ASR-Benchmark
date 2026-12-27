@@ -24,7 +24,7 @@ tags = [
 title = { zh = "實測 {models} 個語音辨識模型：華語、英語、台語、客語", en = "{models} speech recognition models, tested on Mandarin, English, Taigi and Hakka" }
 # One sentence: what was compared and how it is scored. The caveats are in the strip under the tiles.
 deck.zh = "{open_models} 個開放權重模型、{api_models} 個商用 API，聽同一批電視節目片段，以電視台字幕計分，錯誤率越低越好。"
-deck.en = "{open_models} open-weight models and {api_models} commercial APIs transcribed the same clips of TV programmes, scored against the broadcasters' captions; lower error is better."
+deck.en = "{open_models} open-weight models and {api_models} commercial APIs transcribed the same TV clips, scored against broadcaster captions; lower error is better."
 # The browser tab and the link preview: the head's title and description, and the name on the card's right edge.
 head_title = { zh = "實測 {models} 個語音辨識模型：華語、英語、台語、客語", en = "{models} speech recognition models: Mandarin, English, Taigi, Hakka" }
 description.zh = "{models} 個語音辨識模型在華語、英語、台語、客語的錯誤率。以電視台字幕計分，字幕未經人工校對；台語、客語對照華語字幕。預覽結果。"

@@ -55,7 +55,13 @@ Block types: `stats`, `caveats`, `findings`, `heading`, `prose`, `chart` (`matri
 Its `annotation` entries (`run`, `footnote`) put that footnote's mark on each named run, so a note about some
 models (BlackBear's training data; the models that write Taigi in its own characters) sits on their bars.
 A `findings` block may end with `note`, one small line after the last finding, for what its counts leave
-out. A `table` block may carry `experiments_note`, printed directly under the table when it has experiments, and
+out. A `heading` with `fold = true` closes what follows it, up to the next heading, behind one disclosure whose
+summary is the heading: the HTML has it open, so a page read with script off shows everything, and the script
+closes it on load. A link, a footnote mark or an address that points inside opens it first (the top bar's
+方法與限制, a tile's footnote mark, `#about`). The preview folds the method, the questions, the notes and About; a
+`faq` or `footnotes` block under such a heading leaves out its own `title`. A `matrix` chart's `sort` names one of
+its languages: with script the rows start sorted by it, and the sort control changes it; without script they stay
+in the table's order. A `table` block may carry `experiments_note`, printed directly under the table when it has experiments, and
 `mismatch_title` and `mismatch_note`, the header and sentence of the group of runs trained on a different kind of
 speech (below).
 
@@ -254,8 +260,8 @@ language, so every mark is named by the row it sits in. Experiments and runs lis
 - With script a sort control (名稱 and one button per language) sorts the rows; by a language, the runs that claim
   it come first by value, then the others, with no position numbers. Without script the control is hidden.
 - A line under the control says what the order is: by type and name, not a ranking, and where to look for who is
-  lowest in one language (the sort, with script; the language charts). Sorted by a language it says so instead,
-  for example 「依台語 CER 由低到高（未宣稱支援的排在後面）」.
+  lowest in one language (without script, the language charts). Sorted by a language it says so instead, in a
+  few words: 「依台語 CER 由低到高」.
 - A row a reader opens lands with its summary below the top bar and the sticky column head: by tap (only when
   it was under the head), by a `#m-<run>` address, by the chip, or by a model's name in a bar chart. With script
   the page measures the head and scrolls; without, the row's `scroll-margin-top` and the page's
@@ -383,8 +389,9 @@ the key from mark to name. The table's rows have none.
   (naming the skipped runs and saying the paired comparison, not bar length or overlapping intervals, decides),
   when a value passes 100%, and when a row is tagged experimental. The table prints the first in a general form.
 - Experiments appear only in the table's second block.
-- The standing note prints under every chart and the table; the rendering note wherever Taigi or Hakka appears.
-  Taigi and Hakka scores are described as distance from a Mandarin caption, never as accuracy.
+- The standing note prints under every chart and the table, as one line that starts with the rendering note
+  wherever Taigi or Hakka appears. Taigi and Hakka scores are described as distance from a Mandarin caption,
+  never as accuracy.
 - On a phone a bars or pair chart puts each name on its own line right above its bar (2 px), with the row's
   spacing and a hairline above the name, so a name is never nearer another row's bar.
 - A bars axis ends at a tidy value no higher than 125%. A longer bar is cut with a mark and its value is printed
@@ -530,12 +537,16 @@ background in the light and in the dark theme, read from `--plane` in `page.css`
 
 ### The first screen
 
-`tests/manual/first_screen.py PAGE.html` opens the page on 390 × 844 and 360 × 800 touch phones, in Chinese and
-English, and prints where each of these ends: what was tested, on what data, when, that the captions are not
-checked by a person, that Taigi and Hakka are scored against Mandarin captions, and what a preview is. It also
-checks that the top bar's "get data" action is in view, that each destination row and its link are at least
-44 px tall, and that nothing is wider than the screen. It fails when a Chinese fact at 390 px ends below the
-first screen or any of those checks fails. It prints fact names and sizes, never the page's text.
+The page reads like a leaderboard (owner's review of 2026-12-27): the deck says what was compared in one
+sentence, the tiles give the numbers, and the strip right under them (a `caveats` block) says each caveat once:
+the captions are not checked by a person, Taigi and Hakka are scored against Mandarin captions, and the results
+are a preview. `tests/manual/first_screen.py PAGE.html` opens the page on 390 × 844 and 360 × 800 touch phones,
+in Chinese and English, and prints where each of these ends: what was tested, on what data, the first score, and
+the three caveats. It also checks that the top bar's "get data" action is in view, that each destination row and
+its link are at least 44 px tall, and that nothing is wider than the screen. It fails when what was tested, the
+data or the first score ends below the first Chinese screen at 390 px, when a caveat is missing, or when any of
+those checks fails; the caveats follow the tiles, so on a phone they end on the second screen. It prints fact
+names and sizes, never the page's text.
 
 ### Speed
 

@@ -2,17 +2,17 @@
 
     uv run --with playwright python tests/manual/first_screen.py PAGE.html [--json]
 
-A reader who arrives from a shared link on a phone should learn five things before scrolling: what was
-tested (how many models, speech recognition, four languages), on what data (television programmes, how many
-clips), when the models were run, that the reference captions are not checked by a person, and that Taigi
-and Hakka are scored against Mandarin captions; and what "preview" means where the word first appears.
+A reader who arrives from a shared link on a phone should see, before scrolling, what was tested (how many
+models, speech recognition, four languages), on what data (television programmes) and the first score; the
+strip under the tiles then says each caveat once: the reference captions are not checked by a person, Taigi
+and Hakka are scored against Mandarin captions, and the results are a preview (owner's review of 2026-12-27).
 
 For 390 x 844 and 360 x 800 touch phones, in Chinese and English, it finds the first visible occurrence of
 each phrase a fact needs and prints where the fact ends: its bottom edge in px from the top of the page and
 in screens. A fact ends inside the first screen when that bottom is within the viewport's height. The
 phrases match the copy file's wording, so a rewrite of the hero may need them updated here. It prints fact
-names and sizes only, never the page's text. It fails (exit 1) when a Chinese fact at 390 px ends below the
-first screen, or a phrase cannot be found.
+names and sizes only, never the page's text. It fails (exit 1) when a phrase cannot be found, or when one of
+the FIRST facts in Chinese at 390 px ends below the first screen.
 """
 
 import asyncio
@@ -26,20 +26,21 @@ FACTS = {
     "zh": {
         "tested": [["個語音辨識模型"], ["客語"]],
         "data": [["電視節目片段"]],
-        "when": [["模型於"]],
+        "score": [["95% 區間"]],
         "unchecked": [["未經人工校對"]],
         "rendering": [["華語字幕"]],
         "preview": [["數字還會變"]],
     },
     "en": {
         "tested": [["speech recognition models"], ["Taigi and Hakka"]],
-        "data": [["clips of TV programmes"]],
-        "when": [["were run"]],
-        "unchecked": [["not checked by a person"]],
+        "data": [["TV clips"]],
+        "score": [["95% interval"]],
+        "unchecked": [["not checked by a person", "not human-checked"]],
         "rendering": [["Mandarin captions"]],
         "preview": [["will change", "may change"]],
     },
 }
+FIRST = ("tested", "data", "score")  # on the first screen; the caveats follow in the strip under the tiles
 PHONES = ((390, 844), (360, 800))
 
 # Where to get the data and reproduce: the header's action must be in view without scrolling (the hero's is
@@ -173,7 +174,10 @@ def main() -> int:
         row
         for row in rows
         if row["fact"] != "get"
-        and (row["ends_px"] is None or (row["lang"] == "zh" and row["width"] == 390 and not row["first_screen"]))
+        and (
+            row["ends_px"] is None
+            or (row["fact"] in FIRST and row["lang"] == "zh" and row["width"] == 390 and not row["first_screen"])
+        )
     ]
     return 1 if failed else 0
 
