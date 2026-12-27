@@ -150,7 +150,7 @@ episode; it is inferred to be Sustainable Footprints, the one English programme
 whose captions `dataset/README.md` ("What the references are") describes as
 rewritten. Dataset 0.3.0 leaves that episode out of scoring whole, so English is
 scored on 476 clips over 7 episodes; dataset 0.4.0 keeps it out and scores
-English on 952 clips over 20 videos. Whether the known failure still bites has
+English on 951 clips over 20 videos. Whether the known failure still bites has
 not been measured on 0.3.0 or 0.4.0. Read the English interval as weaker than
 95% until it is.
 

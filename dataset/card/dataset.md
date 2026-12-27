@@ -216,7 +216,7 @@ ${sources_zh}
 
 | 版本 | Tag | 片段 | 計分片段 | 改動 |
 | --- | --- | ---: | ---: | --- |
-| 0.4.0 | `${version_tag}`、`${revision}` | 3,938 | 3,365 | 新增 49 支 2026 年上傳的影片，每支只取字幕中 12 分鐘的一段，由 `dataset/select.py` 依固定種子的規則從各台頻道的清單抽出。建置後未通過檢查的影片換成備選影片：字幕時間需要校正或沒有單一偏移能對齊、不到一半的片段是節目的語言，或英語字幕偏離語音。標記準確度新增一列判讀：英語節目中聽到華語（`language_mismatch`）。0.3.0 的 2,179 個片段不變，音檔逐位元組相同。 |
+| 0.4.0 | `${version_tag}`、`${revision}` | 3,938 | 3,363 | 新增 49 支 2026 年上傳的影片，每支只取字幕中 12 分鐘的一段，由 `dataset/select.py` 依固定種子的規則從各台頻道的清單抽出。建置後未通過檢查的影片換成備選影片：字幕時間需要校正或沒有單一偏移能對齊、不到一半的片段是節目的語言，或英語字幕偏離語音。標記準確度新增一列判讀：英語節目中聽到華語（`language_mismatch`）。0.3.0 的 2,179 個片段不變，音檔逐位元組相同。 |
 | 0.3.0 | `v0.3.0`、`v0.3.0-69c5a33c` | 2,179 | 1,817 | 兩支影片校正字幕時間後重切：客家新聞雜誌 `F8QY8oPtM-Y`（43 個片段）與台灣記事簿 `CS9gbgFOjDI`（43 → 39 個片段），片段 id 全部換新並重新標記。新增 `boundary_mismatch` 標記，排除 The Chain Maker 的 19 個片段。維護者把 Sustainable Footprints（`E_cGvcUsyaI`，88 個片段）整集排除。英語計分片段 546 → 476，台語片段 371 → 367。其餘 2,097 個片段的音檔逐位元組相同。 |
 | 0.2.0 | `v0.2.0`、`v0.2.0-a1f2a846` | 2,183 | 1,887 | 第一次上傳。 |
 
@@ -389,7 +389,7 @@ The same clips can be rebuilt from the public videos with the pipeline in the Gi
 
 | Version | Tags | Clips | Scored | Changes |
 | --- | --- | ---: | ---: | --- |
-| 0.4.0 | `${version_tag}`, `${revision}` | 3,938 | 3,365 | 49 videos added, all uploaded in 2026, each cut to a 12-minute window of its captions, drawn by a seeded rule from a survey of the broadcasters' channels (`dataset/select.py`). Videos that failed a check after the build were replaced by reserves: their caption timing needed a correction or fit no single offset, fewer than half their clips were in the programme's language, or their English captions departed from the speech. A new flag reading: Mandarin heard in an English programme (`language_mismatch`). The 2,179 clips of 0.3.0 are unchanged, their audio byte for byte. |
+| 0.4.0 | `${version_tag}`, `${revision}` | 3,938 | 3,363 | 49 videos added, all uploaded in 2026, each cut to a 12-minute window of its captions, drawn by a seeded rule from a survey of the broadcasters' channels (`dataset/select.py`). Videos that failed a check after the build were replaced by reserves: their caption timing needed a correction or fit no single offset, fewer than half their clips were in the programme's language, or their English captions departed from the speech. A new flag reading: Mandarin heard in an English programme (`language_mismatch`). The 2,179 clips of 0.3.0 are unchanged, their audio byte for byte. |
 | 0.3.0 | `v0.3.0`, `v0.3.0-69c5a33c` | 2,179 | 1,817 | Two videos re-cut with corrected caption timing: 客家新聞雜誌 `F8QY8oPtM-Y` (43 clips) and 台灣記事簿 `CS9gbgFOjDI` (43 → 39 clips), all with new ids and flagged again. New flag `boundary_mismatch`, which excludes 19 clips of The Chain Maker. The maintainer excluded Sustainable Footprints (`E_cGvcUsyaI`, 88 clips) whole. English scored 546 → 476, Taigi clips 371 → 367. The other 2,097 clips keep their audio byte for byte. |
 | 0.2.0 | `v0.2.0`, `v0.2.0-a1f2a846` | 2,183 | 1,887 | First upload. |
 
