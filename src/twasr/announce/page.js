@@ -587,9 +587,9 @@
     window.addEventListener("load", fromHash);
   }
 
-  // Folded sections (details.sect: the method, questions, notes, about) are open in the HTML, so a page read
-  // with script off shows everything; the script closes them, except one an address points into. The table
-  // folds on a phone behind a checkbox. A link or an address that points inside either opens it first, so the
+  // Folded sections (details.sect: the method, questions, notes, about; details.how: how to read the table) are
+  // open in the HTML, so a page read with script off shows everything; the script closes them, except one an
+  // address points into. The table folds on a phone behind a checkbox. A link or an address that points inside either opens it first, so the
   // browser has somewhere to scroll to.
   function unfold(id) {
     var target = id && document.getElementById(id);
@@ -598,14 +598,15 @@
     var body = target.closest(".fold-body");
     var input = body && body.parentNode.querySelector(".fold-input");
     if (input && !input.checked) { input.checked = true; opened = true; }
-    var sect = target.closest("details.sect");
+    var sect = target.closest(FOLDS);
     if (sect && !sect.open) { sect.open = true; opened = true; }
     return opened ? target : null;
   }
-  var sections = document.querySelectorAll("details.sect");
+  var FOLDS = "details.sect, details.how";
+  var sections = document.querySelectorAll(FOLDS);
   var landing = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   sections.forEach(function (sect) { if (!(landing && sect.contains(landing))) sect.open = false; });
-  if (landing && landing.closest && landing.closest("details.sect")) landing.scrollIntoView();
+  if (landing && landing.closest && landing.closest(FOLDS)) landing.scrollIntoView();
   if (sections.length || document.querySelector(".fold-input")) {
     document.addEventListener("click", function (event) {
       var link = event.target.closest ? event.target.closest('a[href^="#"]') : null;

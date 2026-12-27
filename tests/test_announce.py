@@ -878,7 +878,7 @@ def test_a_chart_explains_a_value_above_100_percent_and_an_experimental_tag():
     over = Score(1.912, None, "cer", "unsupported", None, None, None)
     trial = Score(0.4, None, "cer", "experimental", None, None, None)
     assert renderer.chart_notes([plain]) == ""
-    assert "超過 100% 不是筆誤" in renderer.chart_notes([plain, over])
+    assert "超過 100%：要改的字比字幕的字還多" in renderer.chart_notes([plain, over])
     assert "實驗性：" in renderer.chart_notes([trial]) and "超過 100%" not in renderer.chart_notes([trial])
 
 
@@ -1388,7 +1388,17 @@ def test_a_folded_heading_holds_the_blocks_up_to_the_next_heading(world, tmp_pat
     assert html.count('<details class="sect"') == 1 and end < html.index('<h2 id="run">') < html.index("重現的步驟。")
     assert html.index('id="fig-all"') < start  # nothing before the folded heading is wrapped
     script = (ASSETS / "page.js").read_text(encoding="utf-8")
-    assert 'target.closest("details.sect")' in script and "sect.open = false" in script
+    assert 'var FOLDS = "details.sect, details.how"' in script and "target.closest(FOLDS)" in script
+    assert "sect.open = false" in script
+
+
+def test_how_to_read_the_table_is_one_disclosure_and_what_scores_rest_on_stays_in_view(page):
+    notes = page.html.split('<div class="table-notes">')[1].split("</footer>")[0]
+    start = notes.index('<details class="how" open><summary>')
+    assert "這張表怎麼讀" in notes[start:] and "How to read this table" in notes[start:]
+    assert start < notes.index("底色：") < notes.index("未宣稱支援：模型沒有宣稱支援")
+    before = notes[: notes.index("常設註記甲。")]  # the standing note, outside every disclosure
+    assert before.count("<details") == before.count("</details>")
 
 
 def test_a_heading_folds_only_with_true_or_false(tmp_path):

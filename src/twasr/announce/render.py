@@ -93,6 +93,7 @@ UI: dict[str, tuple[str, str]] = {
         "Experimental: the makers label their support for the language experimental, "
         "or their documentation does not list the language code sent; still compared.",
     ),
+    "how_to_read": ("這張表怎麼讀", "How to read this table"),
     "fold_open": ("展開完整分數表（{n} 個模型）", "Show the complete score table ({n} models)"),
     "fold_close": ("收合完整分數表（{n} 個模型）", "Hide the complete score table ({n} models)"),
     "sent_note": (
@@ -105,9 +106,8 @@ UI: dict[str, tuple[str, str]] = {
         "90% or more is Traditional, 10% or less Simplified, mixed between. Simplified output is not penalised.",
     ),
     "over_100": (
-        "超過 100% 不是筆誤：模型寫出的字比字幕多很多（例如不斷重複同一句）時，錯誤率會超過 100%。",
-        "Above 100% is not a typo: when a model writes far more than the caption holds "
-        "(repeating one sentence over and over, say), its error rate passes 100%.",
+        "超過 100%：要改的字比字幕的字還多，例如模型不斷重複同一句。",
+        "Above 100%: more edits than the caption has characters, as when a model repeats one sentence.",
     ),
     "dot_over": ("超過 100%：點停在 100% 處，右邊加 ›", "Above 100%: the dot stops at 100%, with › after it"),
     "gaps_table": (
@@ -163,9 +163,8 @@ UI: dict[str, tuple[str, str]] = {
         "The maker states no release date; estimated from the public record on Hugging Face",
     ),
     "release_note": (
-        "開發者後面的年月是模型公開發布的月份；標「約」的，是開發者沒有公布日期，依 Hugging Face 上的公開紀錄估計。",
-        "The month after each maker is when the model was made public; “about” marks a model whose maker states no "
-        "date, estimated from the public record on Hugging Face.",
+        "開發者後面的年月是模型公開發布的月份；「約」是依 Hugging Face 公開紀錄估計。",
+        "The month after each maker is when the model was made public; “about” is estimated from Hugging Face.",
     ),
     "kind": ("類型", "Type"),
     "model_id": ("模型 ID", "Model ID"),
@@ -2107,9 +2106,11 @@ class Renderer:
             f'<div class="table-scroll" tabindex="0" role="region" aria-label="{esc(" / ".join(UI["model"]))}">'
             f'<table role="table" class="scores"><thead role="rowgroup"><tr role="row">{"".join(heads)}</tr></thead>'
             f'<tbody role="rowgroup" class="main">{body}</tbody>{extra}</table></div></div>'
-            f'<div class="table-notes">{after_table}{"".join(legend)}{self.bases(main + apart + experiments)}'
-            f"{self.apart_bases(apart)}{speed_note}"
-            f"{self.notes(codes)}</div></div>"
+            # How to read the table sits in a disclosure, open in the HTML and closed by the script (as a folded
+            # section is); what every score rests on stays in view under it.
+            f'<div class="table-notes">{after_table}<details class="how" open><summary>{ui("how_to_read")}</summary>'
+            f"{''.join(legend)}{self.bases(main + apart + experiments)}{self.apart_bases(apart)}</details>"
+            f"{speed_note}{self.notes(codes)}</div></div>"
         )
 
     def training(self, entry: Entry) -> str:

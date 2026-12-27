@@ -1049,6 +1049,10 @@ audio { width: 100%; margin: 0.5rem 0; }
 .table-notes { margin-top: 0.9rem; max-width: var(--column); }
 .table-notes .experiments-note { color: var(--ink); }
 .table-notes .note { font-size: 0.875rem; line-height: 1.6; color: var(--ink-2); }
+.how > summary { cursor: pointer; list-style: none; padding: 0.5rem 0; font-size: 0.875rem; font-weight: 700; }
+.how > summary::-webkit-details-marker { display: none; }
+.how > summary::before { content: "\25B8\00a0"; color: var(--ink-2); }
+.how[open] > summary::before { content: "\25BE\00a0"; }
 .flags ul { margin: 0.2rem 0 0.5rem; padding-left: 1.1rem; }
 .flags li { margin: 0 0 0.3rem; }
 
