@@ -187,6 +187,11 @@ experiments. It works with script off and holds the one copy of the table; the n
 visible. With script, a link or an address that points inside the fold opens it before the browser scrolls. A
 selected model's card is marked whether the fold is open or not. Wider screens and print never fold.
 
+Under the table the experiments note stays in view, then one disclosure, 「這張表怎麼讀」 / "How to read this
+table", holds the notes on the tint, the gaps in a leading group, "not claimed", the experimental tag, dates,
+training data and script, and the lists of each label's basis. Like a folded section it is open in the HTML and
+closed by the script. The standing note stays in view under it.
+
 - **Training data** reads the registry's `[contamination]` flag, in one vocabulary for every model: `clean`
   and `low` are 已公開 / Disclosed, `unknown` 未公開 / Not disclosed, `possible` 未公開（網路影音） / Not
   disclosed (web-scale audio), `high` 未公開（提及同類字幕） / Not disclosed (card mentions subtitles of this
