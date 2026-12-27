@@ -90,7 +90,7 @@ const STR = {
     pick: '模型 {0}',
     shows_group: '顯示方式',
     shows: { marked: '對照字幕', written: '模型原文', differ: '只看兩者不同' },
-    differ_note: '框起來的是兩個模型寫得不一樣的地方；空框表示另一個模型在這裡多寫了字。',
+    differ_note: '框起來的是兩個模型寫得不同之處；空框表示另一個模型在這裡多寫了字。',
     identical: '這兩個模型在這一句寫得完全一樣。',
     no_output: '沒有輸出。',
     not_run_here: '這個模型沒有跑這個語言。',
